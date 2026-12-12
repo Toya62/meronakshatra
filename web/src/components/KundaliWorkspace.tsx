@@ -238,7 +238,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
           </div>
 
           {selectedHouse !== null && selectedVarga === "D1" && (
-            <div style={{ flex: "0 1 380px", minWidth: "min(100%, 320px)" }}>
+            <div style={{ flex: "0 1 340px", minWidth: "min(100%, 300px)" }}>
               <HouseSidebar
                 chart={chartData}
                 house={selectedHouse}

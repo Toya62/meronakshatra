@@ -36,7 +36,6 @@ export const HouseSidebar: React.FC<Props> = ({ chart, house, onClose, onSelectH
   const planetsHere = allPlanets.filter((p) => p.house === house);
 
   const aspects = chart.vedic_aspects || [];
-  const outgoing = aspects.filter((a) => a.source_house === house);
   const incoming = aspects.filter(
     (a) => a.target_house === house && a.source_house !== house
   );
@@ -80,10 +79,10 @@ export const HouseSidebar: React.FC<Props> = ({ chart, house, onClose, onSelectH
       className="card"
       aria-label={isNe ? `भाव ${num(house)} विवरण` : `House ${house} details`}
       style={{
-        padding: "var(--space-5)",
+        padding: "var(--space-4)",
         display: "flex",
         flexDirection: "column",
-        gap: "var(--space-4)",
+        gap: "var(--space-3)",
         alignSelf: "start",
         position: "sticky",
         top: "var(--space-4)",
@@ -168,33 +167,6 @@ export const HouseSidebar: React.FC<Props> = ({ chart, house, onClose, onSelectH
           </div>
         )}
       </div>
-
-      {/* Outgoing aspects: what the lines show */}
-      {outgoing.length > 0 && (
-        <div>
-          <h4 style={sectionTitle}>
-            {isNe ? "रेखाहरूले के देखाउँछन्" : "What these lines show"}
-          </h4>
-          <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", lineHeight: 1.55, margin: "0 0 var(--space-2)" }}>
-            {isNe
-              ? "ग्रहले आफू बसेको भाव मात्र होइन, दृष्टि पर्ने भावहरूलाई पनि प्रभाव पार्छ। नीलो भावहरू त्यही हुन्।"
-              : "A planet influences not only the house it sits in, but also the houses it aspects. Those are the blue houses on the chart."}
-          </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-            {outgoing.map((a, i) => (
-              <div
-                key={`${a.planet}-${a.target_house}-${i}`}
-                style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}
-              >
-                <span style={{ fontSize: "var(--type-small)", fontWeight: 600, color: "var(--text-high)" }}>
-                  {planetName(a.planet)} →
-                </span>
-                {houseChip(a.target_house)}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Incoming aspects */}
       {incoming.length > 0 && (

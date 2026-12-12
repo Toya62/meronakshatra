@@ -5,13 +5,15 @@ import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { BirthDataInput, SadeSatiScanReport, TransitReport, TransitWindowReport } from "@/lib/types";
 import { fetchSadeSatiScan, fetchTransits, fetchTransitWindow } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
-import { Compass, AlertTriangle, ShieldCheck, Sparkles, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { Compass, AlertTriangle, ShieldCheck, Sparkles, Calendar } from "lucide-react";
 import { houseLabels } from "@/lib/houseLabels";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   birth: BirthDataInput;
   onNavigateToChart?: () => void;
+  initialReport?: TransitReport | null;
+  initialScan?: SadeSatiScanReport | null;
 }
 
 const SIGN_NUM: Record<string, number> = {
@@ -30,7 +32,7 @@ const HOUSE_CENTRES: [number, number][] = [
   [200, 308], [300, 354], [354, 300], [308, 200], [354, 100], [300, 46],
 ];
 
-export const TransitsView: React.FC<Props> = ({ birth }) => {
+export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialScan }) => {
   const { t, lang, num, deg } = useLanguage();
   const [transitDate, setTransitDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [report, setReport] = useState<TransitReport | null>(null);
@@ -42,6 +44,10 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
   const [windowReport, setWindowReport] = useState<TransitWindowReport | null>(null);
   const [windowLoading, setWindowLoading] = useState(false);
   const [windowError, setWindowError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialScan) setScan(initialScan);
+  }, [initialScan]);
 
   const loadScan = async () => {
     setScanLoading(true);
@@ -68,7 +74,7 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
   };
 
   useEffect(() => {
-    loadScan();
+    if (!initialScan) loadScan();
     loadWindow();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [birth]);
@@ -87,7 +93,12 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
   };
 
   useEffect(() => {
+    if (initialReport && transitDate === todayStr && !report) {
+      setReport(initialReport);
+      return;
+    }
     loadTransits(transitDate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [birth, transitDate]);
 
   const isNe = lang === "ne";
@@ -124,11 +135,10 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
             <Calendar size={13} aria-hidden="true" /> {t.transits.transitDate}
           </label>
           <button type="button" className="chip" onClick={() => stepMonth(-1)} aria-label={isNe ? "एक महिना अगाडि" : "One month back"}>
-            <ChevronLeft size={13} aria-hidden="true" />
-            <ChevronLeft size={13} aria-hidden="true" style={{ marginLeft: "-9px" }} />
+            {isNe ? "-१ महिना" : "-1m"}
           </button>
           <button type="button" className="chip" onClick={() => stepDate(-1)} aria-label={isNe ? "एक दिन अगाडि" : "One day back"}>
-            <ChevronLeft size={13} aria-hidden="true" />
+            {isNe ? "-१ दिन" : "-1d"}
           </button>
           <input
             type="date"
@@ -138,11 +148,10 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
             aria-label="Transit evaluation date"
           />
           <button type="button" className="chip" onClick={() => stepDate(1)} aria-label={isNe ? "एक दिन पछाडि" : "One day forward"}>
-            <ChevronRight size={13} aria-hidden="true" />
+            {isNe ? "+१ दिन" : "+1d"}
           </button>
           <button type="button" className="chip" onClick={() => stepMonth(1)} aria-label={isNe ? "एक महिना पछाडि" : "One month forward"}>
-            <ChevronRight size={13} aria-hidden="true" />
-            <ChevronRight size={13} aria-hidden="true" style={{ marginLeft: "-9px" }} />
+            {isNe ? "+१ महिना" : "+1m"}
           </button>
           <button
             type="button"
@@ -292,13 +301,13 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
 
           {/* Transit chart over natal houses */}
           <div className="card" style={{ padding: "var(--space-5)" }}>
-            <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, margin: "0 0 var(--space-1)", color: "var(--text-high)" }}>
+            <h3 className="timing-section-title" style={{ marginBottom: "var(--space-1)" }}>
               {isNe ? "गोचर कुण्डली" : "Transit chart"}
             </h3>
             <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", margin: "0 0 var(--space-3)" }}>
               {isNe
-                ? "जन्म लग्नबाट भावहरू। नीलो अक्षर गोचर ग्रह हुन्, अङ्क राशि हो।"
-                : "Houses from the natal Lagna. Blue letters are transiting planets, the number is the sign."}
+                ? "जन्म लग्नबाट भावहरू। सुनौलो अक्षर गोचर ग्रह हुन्, अङ्क राशि हो।"
+                : "Houses from the natal Lagna. Gold letters are transiting planets, the number is the sign."}
             </p>
             <div style={{ display: "flex", justifyContent: "center" }}>
               <svg
@@ -324,7 +333,7 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
                   return (
                     <g key={house}>
                       {isDouble && (
-                        <circle cx={cx} cy={cy} r="34" fill="var(--gold-dim)" stroke="var(--gold-border)" strokeDasharray="4 3" />
+                        <circle cx={cx} cy={cy} r="26" fill="var(--gold-dim)" stroke="var(--gold-border)" strokeDasharray="4 3" />
                       )}
                       <text x={cx} y={cy - 16} textAnchor="middle" fontSize="11" fill="var(--text-low)" fontFamily="var(--font-mono)">
                         {num(signNum)}
@@ -335,13 +344,15 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
                         textAnchor="middle"
                         fontSize="15"
                         fontWeight="700"
-                        fill="var(--cyan-vivid)"
+                        fill="var(--gold-bright)"
                       >
                         {inHouse.map((p) => `${PLANET_ABBR[p.name] || p.name}${p.retrograde ? "℞" : ""}`).join(" ")}
                       </text>
-                      <text x={cx} y={cy + 26} textAnchor="middle" fontSize="10" fill="var(--text-mid)">
-                        {houseLabels(isNe)[i]}
-                      </text>
+                      {[1, 4, 7, 10].includes(house) && (
+                        <text x={cx} y={cy + 26} textAnchor="middle" fontSize="10" fill="var(--text-mid)">
+                          {houseLabels(isNe)[i]}
+                        </text>
+                      )}
                     </g>
                   );
                 })}
@@ -356,7 +367,7 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
 
           {/* Planetary Transits Table */}
           <div className="card" style={{ padding: "var(--space-5)" }}>
-            <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, marginBottom: "var(--space-3)", color: "var(--text-high)" }}>
+            <h3 className="timing-section-title" style={{ marginBottom: "var(--space-3)" }}>
               {t.transits.currentPositions}
             </h3>
             <div style={{ overflowX: "auto" }}>
@@ -384,7 +395,7 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
                         {lang === "ne" ? (t.planets.names[p.name as keyof typeof t.planets.names] || p.name) : p.name}
                       </td>
                       <td style={{ padding: "var(--space-3) var(--space-2)" }}>
-                        <span className="badge badge-cyan">
+                        <span className="badge badge-gold">
                           {lang === "ne" ? (t.zodiac.signs[p.sign as keyof typeof t.zodiac.signs] || p.sign) : p.sign}
                         </span>
                       </td>
@@ -420,7 +431,7 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
           {/* Upcoming ingresses and stations */}
           <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
             <div>
-              <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, color: "var(--text-high)", margin: 0 }}>
+              <h3 className="timing-section-title">
                 {isNe ? "आगामी परिवर्तनहरू" : "Upcoming changes"}
               </h3>
               <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
@@ -456,20 +467,7 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
                   )}
                   <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
                     {events.map((e, idx) => (
-                      <div
-                        key={`${e.planet}-${e.date}-${idx}`}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          flexWrap: "wrap",
-                          gap: "var(--space-2)",
-                          padding: "var(--space-2) var(--space-3)",
-                          borderRadius: "var(--radius-sm)",
-                          background: "var(--bg-subtle)",
-                          border: "1px solid var(--border-subtle)",
-                        }}
-                      >
+                      <div key={`${e.planet}-${e.date}-${idx}`} className="event-row">
                         <span style={{ fontSize: "var(--type-small)", color: "var(--text-high)" }}>
                           <strong>
                             {isNe
@@ -517,7 +515,7 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
           {/* Dated Sade Sati periods and double-transit windows */}
           <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
             <div>
-              <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, color: "var(--text-high)", margin: 0 }}>
+              <h3 className="timing-section-title">
                 {lang === "ne" ? "साढेसाती अवधि र दोहोरो गोचर" : "Sade Sati periods and double transit"}
               </h3>
               <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
@@ -551,17 +549,7 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
                     return (
                       <div
                         key={`${p.phase}-${p.start}-${idx}`}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          flexWrap: "wrap",
-                          gap: "var(--space-2)",
-                          padding: "var(--space-2) var(--space-3)",
-                          borderRadius: "var(--radius-sm)",
-                          background: isCurrent ? "var(--gold-dim)" : "var(--bg-subtle)",
-                          border: isCurrent ? "1px solid var(--gold-border)" : "1px solid var(--border-subtle)",
-                        }}
+                        className={`event-row${isCurrent ? " is-current" : ""}`}
                       >
                         <span style={{ fontWeight: 600, color: isCurrent ? "var(--gold-bright)" : "var(--text-high)", fontSize: "var(--type-small)" }}>
                           {p.phase} · {lang === "ne" ? (t.zodiac.signs[p.saturn_sign as keyof typeof t.zodiac.signs] || p.saturn_sign) : p.saturn_sign}
@@ -586,17 +574,7 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
                       return (
                         <div
                           key={`${w.start}-${idx}`}
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            flexWrap: "wrap",
-                            gap: "var(--space-2)",
-                            padding: "var(--space-2) var(--space-3)",
-                            borderRadius: "var(--radius-sm)",
-                            background: isCurrent ? "var(--gold-dim)" : "var(--bg-subtle)",
-                            border: isCurrent ? "1px solid var(--gold-border)" : "1px solid var(--border-subtle)",
-                          }}
+                          className={`event-row${isCurrent ? " is-current" : ""}`}
                         >
                           <span style={{ fontWeight: 600, color: isCurrent ? "var(--gold-bright)" : "var(--text-high)", fontSize: "var(--type-small)" }}>
                             {lang === "ne"

@@ -2411,3 +2411,43 @@ body {
     animation: none;
   }
 }
+
+/* Timing shared rows and cards (Dasha, Gochar, summary strip) */
+.timing-section-title {
+  font-family: var(--font-serif);
+  font-size: var(--type-heading);
+  font-weight: 700;
+  color: var(--text-high);
+  margin: 0;
+}
+.period-row {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.period-row.is-current {
+  background: var(--gold-dim);
+  border-color: var(--gold-border);
+}
+.event-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+.event-row.is-current {
+  background: var(--gold-dim);
+  border-color: var(--gold-border);
+}
+.current-period-card {
+  background: var(--bg-subtle);
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+}

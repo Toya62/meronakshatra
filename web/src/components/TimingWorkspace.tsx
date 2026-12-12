@@ -113,7 +113,7 @@ export const TimingWorkspace: React.FC<Props> = ({
       label: isNe ? "हालको दशा" : "Current dasha",
       value: `${planetName(dashas.current_md.lord)} / ${planetName(dashas.current_ad.lord)}${
         dashas.current_pd ? ` / ${planetName(dashas.current_pd.lord)}` : ""
-      }`,
+      }${dashas.current_sd ? ` / ${planetName(dashas.current_sd.lord)}` : ""}`,
     });
   }
   if (report) {
@@ -159,8 +159,8 @@ export const TimingWorkspace: React.FC<Props> = ({
                 style={{
                   fontSize: "var(--type-micro)",
                   color: "var(--text-mid)",
-                  letterSpacing: "0.06em",
-                  textTransform: "uppercase",
+                  letterSpacing: isNe ? undefined : "0.06em",
+                  textTransform: isNe ? undefined : "uppercase",
                 }}
               >
                 {item.label}
@@ -199,7 +199,12 @@ export const TimingWorkspace: React.FC<Props> = ({
       )}
 
       {activeSub === "transits" && (
-        <TransitsView birth={birthData} onNavigateToChart={onNavigateToKundali} />
+        <TransitsView
+          birth={birthData}
+          onNavigateToChart={onNavigateToKundali}
+          initialReport={report}
+          initialScan={scan}
+        />
       )}
     </div>
   );

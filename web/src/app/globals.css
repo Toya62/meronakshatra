@@ -2391,3 +2391,17 @@ body {
     animation: none;
   }
 }
+
+/* Compatibility score ring draws to the percentage. */
+@keyframes scoreArcDraw {
+  from { stroke-dasharray: 0 100; }
+  to { stroke-dasharray: var(--score-pct, 0) 100; }
+}
+.score-arc {
+  animation: scoreArcDraw 900ms var(--motion-ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .score-arc {
+    animation: none;
+  }
+}

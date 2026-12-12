@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Activity, Calendar, Compass, Crown, Eye, Heart, LayoutGrid, LogIn, LogOut, User } from "lucide-react";
 import type { WorkspaceId } from "@/lib/workspaceRouting";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -46,6 +46,15 @@ export const Navbar: React.FC<Props> = ({
   const isNe = lang === "ne";
   const { user, tenant, openAuthModal, openPricingModal, logout } = useAuth();
 
+  // Header deepens once the page scrolls under it.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
     <header
       className="app-header"
@@ -54,10 +63,16 @@ export const Navbar: React.FC<Props> = ({
         alignItems: "center",
         justifyContent: "space-between",
         padding: "0 var(--space-6)",
-        background: "color-mix(in srgb, var(--bg-base) 88%, transparent)",
+        background: scrolled
+          ? "color-mix(in srgb, var(--bg-base) 96%, transparent)"
+          : "color-mix(in srgb, var(--bg-base) 82%, transparent)",
         backdropFilter: "blur(14px)",
         WebkitBackdropFilter: "blur(14px)",
-        borderBottom: "1px solid var(--gold-border)",
+        borderBottom: scrolled
+          ? "1px solid var(--gold-border)"
+          : "1px solid transparent",
+        boxShadow: scrolled ? "0 8px 24px rgba(0, 0, 0, 0.22)" : "none",
+        transition: "background var(--motion-micro) ease, border-color var(--motion-micro) ease, box-shadow var(--motion-micro) ease",
         position: "sticky",
         top: 0,
         zIndex: 100,

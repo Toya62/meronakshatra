@@ -378,7 +378,14 @@ html.theme-transitioning *::after {
     padding: 12px !important;
     gap: 12px !important;
   }
-  .app-header {
+  .app-main {
+  max-width: 1350px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 2rem 1.25rem;
+}
+
+.app-header {
     padding: 0 12px !important;
     gap: 8px !important;
   }
@@ -1055,7 +1062,14 @@ button:focus-visible {
     overflow-x: hidden;
   }
 
-  .app-header {
+  .app-main {
+  max-width: 1350px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 2rem 1.25rem;
+}
+
+.app-header {
     height: var(--header-h) !important;
     padding-top: var(--safe-top) !important;
     padding-left: calc(var(--space-4) + var(--safe-left)) !important;
@@ -1117,7 +1131,14 @@ button:focus-visible {
     --type-display: 1.45rem;
   }
 
-  .app-header {
+  .app-main {
+  max-width: 1350px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 2rem 1.25rem;
+}
+
+.app-header {
     padding: 0 var(--space-3) !important;
   }
 
@@ -1344,6 +1365,13 @@ body {
   background-attachment: fixed;
 }
 
+.app-main {
+  max-width: 1350px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 2rem 1.25rem;
+}
+
 .app-header {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -1418,7 +1446,14 @@ table th {
     overflow-x: hidden;
   }
 
-  .app-header {
+  .app-main {
+  max-width: 1350px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 2rem 1.25rem;
+}
+
+.app-header {
     padding: 0 12px !important;
     gap: 6px !important;
   }
@@ -1700,7 +1735,14 @@ table th {
 }
 
 @media (max-width: 640px) {
-  .app-header {
+  .app-main {
+  max-width: 1350px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 2rem 1.25rem;
+}
+
+.app-header {
     padding: 0 10px !important;
     gap: 6px !important;
   }

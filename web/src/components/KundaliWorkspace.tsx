@@ -17,6 +17,8 @@ import { KpView } from "@/components/KpView";
 import { BhavaChalitView } from "@/components/BhavaChalitView";
 import { VARGA_NAMES } from "@/lib/varga";
 import { houseLabels } from "@/lib/houseLabels";
+import { HouseSidebar } from "@/components/HouseSidebar";
+import { SIGN_LORDS, ZODIAC_ORDER } from "@/lib/beginnerGuide";
 
 interface Props {
   subTab: string;
@@ -59,6 +61,35 @@ export const KundaliWorkspace: React.FC<Props> = ({
   }, [beginnerLabels]);
 
   const rightVarga = selectedVarga === "D9" ? "D10" : "D9";
+
+  // Beginner exploration: tapped house on the D1 chart, its aspect
+  // targets (blue houses + lines) and where its lord sits.
+  const [selectedHouse, setSelectedHouse] = useState<number | null>(null);
+  useEffect(() => {
+    setSelectedHouse(null);
+  }, [chartData, selectedVarga]);
+
+  const aspectTargets =
+    selectedHouse !== null && chartData
+      ? Array.from(
+          new Set(
+            (chartData.vedic_aspects || [])
+              .filter((a) => a.source_house === selectedHouse)
+              .map((a) => a.target_house)
+          )
+        )
+      : [];
+
+  const rulerHouse = (() => {
+    if (selectedHouse === null || !chartData) return null;
+    const ascIdx = ZODIAC_ORDER.indexOf(chartData.ascendant.sign);
+    const sign = ZODIAC_ORDER[(ascIdx + selectedHouse - 1) % 12];
+    const lord = SIGN_LORDS[sign];
+    const planet = [...chartData.planets, chartData.rahu, chartData.ketu]
+      .filter(Boolean)
+      .find((p) => p.name === lord);
+    return planet?.house ?? null;
+  })();
 
   const tabs: WorkspaceTabItem[] = [
     { id: "overview", label: isNe ? `${selectedVarga} + ${rightVarga} र ग्रह` : `${selectedVarga} + ${rightVarga} & Grahas` },
@@ -146,8 +177,22 @@ export const KundaliWorkspace: React.FC<Props> = ({
               {isNe ? "भाव अर्थहरू" : "House meanings"}
             </button>
           </div>
+          <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", margin: 0 }}>
+            {isNe
+              ? "कुनै पनि भावमा क्लिक गर्नुहोस्: त्यसको अर्थ, जोडिएका भावहरू र स्वामी कहाँ छ देखिन्छ।"
+              : "Tap any house on the Lagna chart to see what it means, which houses it connects to, and where its lord sits."}
+          </p>
+
           {/* Authentic Side-by-Side D1 Lagna + Independent Right-Chart Varga */}
-          <div className="dual-chart-grid">
+          <div
+            style={{
+              display: "flex",
+              gap: "var(--space-4)",
+              alignItems: "flex-start",
+              flexWrap: "wrap",
+            }}
+          >
+          <div className="dual-chart-grid" style={{ flex: "1 1 560px", minWidth: 0 }}>
             <div className="card" style={{ padding: "var(--space-4)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", minHeight: "34px", marginBottom: "var(--space-2)" }}>
                 <span className="serif-section" style={{ fontSize: "0.95rem", color: "var(--gold-bright)", whiteSpace: "nowrap" }}>
@@ -164,6 +209,10 @@ export const KundaliWorkspace: React.FC<Props> = ({
                 selectedVarga={selectedVarga}
                 onVargaChange={onVargaChange}
                 size={480}
+                selectedHouse={selectedVarga === "D1" ? selectedHouse : null}
+                onSelectHouse={selectedVarga === "D1" ? setSelectedHouse : undefined}
+                aspectTargets={selectedVarga === "D1" ? aspectTargets : []}
+                rulerHouse={selectedVarga === "D1" ? rulerHouse : null}
               />
             </div>
 
@@ -186,6 +235,18 @@ export const KundaliWorkspace: React.FC<Props> = ({
                 size={480}
               />
             </div>
+          </div>
+
+          {selectedHouse !== null && selectedVarga === "D1" && (
+            <div style={{ flex: "0 1 380px", minWidth: "min(100%, 320px)" }}>
+              <HouseSidebar
+                chart={chartData}
+                house={selectedHouse}
+                onClose={() => setSelectedHouse(null)}
+                onSelectHouse={setSelectedHouse}
+              />
+            </div>
+          )}
           </div>
 
           {beginnerLabels && (

@@ -215,12 +215,14 @@ export const LandingHome: React.FC<Props> = ({
             <Eyebrow>{isNe ? "वैदिक पञ्चाङ्ग र कुण्डली" : "Vedic Ephemeris & Jyotish"}</Eyebrow>
             <h1 className="hero-brand">NAKSHATRA</h1>
             <p className="hero-brand-sub">
-              {isNe ? "तपाईंको कुण्डली, सरल भाषामा।" : "Your Kundli, in plain language."}
+              {isNe
+                ? "तपाईंको जन्म कुण्डली, तपाईंको दशा, र स्पष्ट उत्तर।"
+                : "Your birth chart, your timing, your answers."}
             </p>
             <p className="hero-tagline">
               {isNe
-                ? "गहन वैदिक ज्योतिष, प्रमाणित गणनासहित।"
-                : "Depth-first Vedic astrology, verified to the arcminute."}
+                ? "स्विस इफेमेरिस गणनामा आधारित जन्म कुण्डली, दशा, गोचर, मिलान र दैनिक पात्रो।"
+                : "Built on Swiss Ephemeris math for Kundali charts, life transits, compatibility, and daily Patro in English and Nepali."}
             </p>
           </div>
 

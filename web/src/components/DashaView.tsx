@@ -53,6 +53,99 @@ function progressOf(start: string, end: string): number {
   return Math.min(100, Math.max(0, ((now - s) / (e - s)) * 100));
 }
 
+interface LifeTimelineRow {
+  key: string;
+  title: string;
+  start: string;
+  end: string;
+  isCurrent: boolean;
+}
+
+function LifeTimelineStrip({
+  rows,
+  isNe,
+  onSelect,
+  parseDate,
+}: {
+  rows: LifeTimelineRow[];
+  isNe: boolean;
+  onSelect: (key: string) => void;
+  parseDate: (s: string) => number;
+}) {
+  if (rows.length === 0) return null;
+  const nowMs = Date.now();
+  return (
+    <div className="card" style={{ padding: "var(--space-5)" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "var(--space-3)", flexWrap: "wrap" }}>
+        <h4 className="timing-section-title" style={{ margin: 0 }}>
+          {isNe ? "जीवन रेखा" : "Life timeline"}
+        </h4>
+        <span style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>
+          {isNe ? "विस्तार हेर्न कुनै दशामा क्लिक गर्नुहोस्" : "Click a period to inspect below"}
+        </span>
+      </div>
+      <div style={{ display: "flex", gap: "8px", overflowX: "auto", paddingBottom: "6px" }}>
+        {rows.map((row) => {
+          const sMs = parseDate(row.start);
+          const eMs = parseDate(row.end);
+          const pct = row.isCurrent && eMs > sMs
+            ? Math.min(100, Math.max(0, ((nowMs - sMs) / (eMs - sMs)) * 100))
+            : 0;
+          const shortTitle = row.title
+            .replace(" Mahadasha", "")
+            .replace(" महादशा", "");
+          return (
+            <button
+              key={row.key}
+              type="button"
+              onClick={() => onSelect(row.key)}
+              aria-current={row.isCurrent ? "step" : undefined}
+              className="transition-smooth"
+              style={{
+                minWidth: "118px",
+                flex: "1 0 auto",
+                position: "relative",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "flex-start",
+                gap: "4px",
+                padding: "10px 12px",
+                borderRadius: "10px",
+                background: row.isCurrent ? "var(--gold-dim)" : "var(--bg-subtle)",
+                border: row.isCurrent
+                  ? "1px solid var(--gold-vivid)"
+                  : "1px solid var(--border-subtle)",
+                cursor: "pointer",
+                textAlign: "left",
+                overflow: "hidden",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", gap: "6px" }}>
+                <span style={{ fontSize: "0.8125rem", fontWeight: row.isCurrent ? 700 : 600, color: row.isCurrent ? "var(--gold-bright)" : "var(--text-high)", whiteSpace: "nowrap" }}>
+                  {shortTitle}
+                </span>
+                {row.isCurrent && (
+                  <span style={{ fontSize: "9px", fontWeight: 700, padding: "1px 5px", borderRadius: "999px", background: "var(--gold-primary)", color: "#fff", letterSpacing: "0.04em" }}>
+                    {isNe ? "चालु" : "NOW"}
+                  </span>
+                )}
+              </div>
+              <span className="tabular-nums" style={{ fontSize: "11px", color: "var(--text-mid)", fontFamily: "var(--font-mono)" }}>
+                {row.start.slice(0, 4)}–{row.end.slice(0, 4)}
+              </span>
+              {row.isCurrent && (
+                <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "3px", background: "rgba(255,255,255,0.08)" }}>
+                  <div style={{ width: `${pct.toFixed(1)}%`, height: "100%", background: "var(--gold-vivid)" }} />
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart }) => {
   const { t, lang, num } = useLanguage();
   const isNe = lang === "ne";
@@ -375,67 +468,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart })
             </div>
           </div>
 
-          {rows.length > 0 && (
-            <div className="card" style={{ padding: "var(--space-5)" }}>
-              <h4 className="timing-section-title" style={{ marginBottom: "var(--space-3)" }}>
-                {isNe ? "जीवन रेखा" : "Life timeline"}
-              </h4>
-              <div style={{ overflowX: "auto", paddingBottom: "4px" }}>
-                <div style={{ position: "relative", minWidth: "640px" }}>
-                  <div style={{ display: "flex", height: "44px", borderRadius: "var(--radius-sm)", overflow: "hidden", border: "1px solid var(--border-subtle)" }}>
-                    {rows.map((row) => {
-                      const widthPct =
-                        totalSpan > 0
-                          ? ((parseDate(row.end) - parseDate(row.start)) / totalSpan) * 100
-                          : 0;
-                      return (
-                        <button
-                          key={row.key}
-                          type="button"
-                          onClick={() => jumpToRow(row.key)}
-                          title={`${row.title}: ${row.start.slice(0, 10)} → ${row.end.slice(0, 10)}`}
-                          aria-label={`${row.title}: ${row.start.slice(0, 10)} → ${row.end.slice(0, 10)}`}
-                          style={{
-                            width: `${widthPct}%`,
-                            flexShrink: 0,
-                            background: row.isCurrent ? "var(--gold-dim)" : "var(--bg-subtle)",
-                            border: "none",
-                            borderRight: "1px solid var(--border-subtle)",
-                            color: row.isCurrent ? "var(--gold-bright)" : "var(--text-mid)",
-                            fontSize: "var(--type-micro)",
-                            fontWeight: row.isCurrent ? 700 : 500,
-                            cursor: "pointer",
-                            padding: "2px",
-                            overflow: "hidden",
-                            whiteSpace: "nowrap",
-                            textOverflow: "ellipsis",
-                          }}
-                        >
-                          {widthPct >= 5 ? row.title.replace(" Mahadasha", "").replace(" महादशा", "") : ""}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div
-                    aria-hidden="true"
-                    style={{
-                      position: "absolute",
-                      top: "-4px",
-                      bottom: "-4px",
-                      left: `${todayPct}%`,
-                      width: "2px",
-                      background: "var(--text-high)",
-                    }}
-                  />
-                </div>
-              </div>
-              <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", margin: "var(--space-2) 0 0" }}>
-                {isNe
-                  ? "सेतो रेखा आजको दिन हो। कुनै खण्डमा क्लिक गर्दा त्यो महादशा खुल्छ।"
-                  : "The white line is today. Click a segment to open that mahadasha below."}
-              </p>
-            </div>
-          )}
+          <LifeTimelineStrip rows={rows} isNe={isNe} onSelect={jumpToRow} parseDate={parseDate} />
 
           <div className="card" style={{ padding: "var(--space-5)" }}>
             <h4 className="timing-section-title" style={{ marginBottom: "var(--space-3)" }}>
@@ -634,67 +667,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart })
             </div>
           </div>
 
-          {rows.length > 0 && (
-            <div className="card" style={{ padding: "var(--space-5)" }}>
-              <h4 className="timing-section-title" style={{ marginBottom: "var(--space-3)" }}>
-                {isNe ? "जीवन रेखा" : "Life timeline"}
-              </h4>
-              <div style={{ overflowX: "auto", paddingBottom: "4px" }}>
-                <div style={{ position: "relative", minWidth: "640px" }}>
-                  <div style={{ display: "flex", height: "44px", borderRadius: "var(--radius-sm)", overflow: "hidden", border: "1px solid var(--border-subtle)" }}>
-                    {rows.map((row) => {
-                      const widthPct =
-                        totalSpan > 0
-                          ? ((parseDate(row.end) - parseDate(row.start)) / totalSpan) * 100
-                          : 0;
-                      return (
-                        <button
-                          key={row.key}
-                          type="button"
-                          onClick={() => jumpToRow(row.key)}
-                          title={`${row.title}: ${row.start.slice(0, 10)} → ${row.end.slice(0, 10)}`}
-                          aria-label={`${row.title}: ${row.start.slice(0, 10)} → ${row.end.slice(0, 10)}`}
-                          style={{
-                            width: `${widthPct}%`,
-                            flexShrink: 0,
-                            background: row.isCurrent ? "var(--gold-dim)" : "var(--bg-subtle)",
-                            border: "none",
-                            borderRight: "1px solid var(--border-subtle)",
-                            color: row.isCurrent ? "var(--gold-bright)" : "var(--text-mid)",
-                            fontSize: "var(--type-micro)",
-                            fontWeight: row.isCurrent ? 700 : 500,
-                            cursor: "pointer",
-                            padding: "2px",
-                            overflow: "hidden",
-                            whiteSpace: "nowrap",
-                            textOverflow: "ellipsis",
-                          }}
-                        >
-                          {widthPct >= 5 ? row.title.replace(" Mahadasha", "").replace(" महादशा", "") : ""}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div
-                    aria-hidden="true"
-                    style={{
-                      position: "absolute",
-                      top: "-4px",
-                      bottom: "-4px",
-                      left: `${todayPct}%`,
-                      width: "2px",
-                      background: "var(--text-high)",
-                    }}
-                  />
-                </div>
-              </div>
-              <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", margin: "var(--space-2) 0 0" }}>
-                {isNe
-                  ? "सेतो रेखा आजको दिन हो। कुनै खण्डमा क्लिक गर्दा त्यो महादशा खुल्छ।"
-                  : "The white line is today. Click a segment to open that mahadasha below."}
-              </p>
-            </div>
-          )}
+          <LifeTimelineStrip rows={rows} isNe={isNe} onSelect={jumpToRow} parseDate={parseDate} />
 
           <div className="card" style={{ padding: "var(--space-5)" }}>
             <h4 className="timing-section-title" style={{ marginBottom: "var(--space-3)" }}>

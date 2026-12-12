@@ -13,6 +13,10 @@ interface Props {
   onVargaChange: (varga: string) => void;
   showVargaSelector?: boolean;
   size?: number;
+  selectedHouse?: number | null;
+  onSelectHouse?: (house: number | null) => void;
+  aspectTargets?: number[];
+  rulerHouse?: number | null;
 }
 
 const VARGAS = [
@@ -26,6 +30,10 @@ export const KundaliView: React.FC<Props> = ({
   onVargaChange,
   showVargaSelector = true,
   size = 520,
+  selectedHouse = null,
+  onSelectHouse,
+  aspectTargets = [],
+  rulerHouse = null,
 }) => {
   const { lang } = useLanguage();
   const [exporting, setExporting] = useState<"png" | "svg" | null>(null);
@@ -143,7 +151,16 @@ export const KundaliView: React.FC<Props> = ({
       </div>
 
       {/* Render North Indian Chart */}
-      <NorthIndianChart ref={svgRef} chart={chart} varga={selectedVarga} size={size} />
+      <NorthIndianChart
+        ref={svgRef}
+        chart={chart}
+        varga={selectedVarga}
+        size={size}
+        selectedHouse={selectedHouse}
+        onSelectHouse={onSelectHouse}
+        aspectTargets={aspectTargets}
+        rulerHouse={rulerHouse}
+      />
     </div>
   );
 };

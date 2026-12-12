@@ -11,6 +11,13 @@ interface Props {
   chart: ChartData;
   varga?: string;
   size?: number;
+  /** Beginner exploration: house the reader tapped, if any. */
+  selectedHouse?: number | null;
+  onSelectHouse?: (house: number | null) => void;
+  /** Houses aspected by grahas in the selected house (drawn + tinted). */
+  aspectTargets?: number[];
+  /** House where the selected house's lord sits. */
+  rulerHouse?: number | null;
 }
 
 interface GrahaStyle {
@@ -81,7 +88,8 @@ interface PlanetBadgeData {
   dignity: DignityInfo;
 }
 
-export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga = "D1", size = 520 }, ref) => {
+export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
+  ({ chart, varga = "D1", size = 520, selectedHouse = null, onSelectHouse, aspectTargets = [], rulerHouse = null }, ref) => {
   const { t, lang, num } = useLanguage();
   const [hoveredHouse, setHoveredHouse] = useState<number | null>(null);
 
@@ -281,6 +289,14 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
     },
   ];
 
+  const handleHouseTap = (house: number) => {
+    if (onSelectHouse) {
+      onSelectHouse(selectedHouse === house ? null : house);
+    } else {
+      setHoveredHouse((prev) => (prev === house ? null : house));
+    }
+  };
+
   const activeHouseData = hoveredHouse ? houseData[hoveredHouse - 1] : null;
   const activeBhavaMeta = hoveredHouse ? BHAVA_METADATA[hoveredHouse] : null;
 
@@ -332,6 +348,19 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
             <stop offset="100%" stopColor="rgba(223, 177, 91, 0.08)" />
           </radialGradient>
 
+          {/* Aspect line arrowhead */}
+          <marker
+            id="aspectArrow"
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto-start-reverse"
+          >
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--gold-vivid)" />
+          </marker>
+
           {/* Elevated pill card shadow for crisp separation */}
           <filter id="pillShadow" x="-10%" y="-15%" width="120%" height="135%">
             <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" floodColor="rgba(0, 0, 0, 0.08)" />
@@ -353,8 +382,13 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
         {/* 1. Chamber Background Highlights & Hover Targets */}
         {chambers.map((ch) => {
           const isHovered = hoveredHouse === ch.house;
+          const isSelected = selectedHouse === ch.house;
+          const isAspectTarget = aspectTargets.includes(ch.house);
+          const isRulerHouse = rulerHouse === ch.house && !isSelected;
           let chamberFill = "transparent";
-          if (isHovered) chamberFill = "url(#hoverGlow)";
+          if (isSelected) chamberFill = "rgba(216, 178, 110, 0.28)";
+          else if (isAspectTarget) chamberFill = "rgba(56, 189, 248, 0.16)";
+          else if (isHovered) chamberFill = "url(#hoverGlow)";
           else if (ch.type === "kendra-trikona" || ch.type === "kendra") chamberFill = "url(#kendraGlow)";
           else if (ch.type === "trikona") chamberFill = "url(#trikonaGlow)";
           else if (ch.type === "dusthana") chamberFill = "var(--bg-subtle)";
@@ -364,11 +398,22 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
               key={`bg-${ch.house}`}
               points={ch.polygon}
               fill={chamberFill}
-              stroke={isHovered ? "var(--gold-vivid)" : "none"}
-              strokeWidth={isHovered ? "2.5" : "0"}
+              stroke={
+                isSelected
+                  ? "var(--gold-bright)"
+                  : isAspectTarget
+                    ? "var(--cyan-vivid)"
+                    : isRulerHouse
+                      ? "var(--gold-vivid)"
+                      : isHovered
+                        ? "var(--gold-vivid)"
+                        : "none"
+              }
+              strokeWidth={isSelected ? "3" : isAspectTarget || isRulerHouse || isHovered ? "2" : "0"}
+              strokeDasharray={isAspectTarget || isRulerHouse ? "6 4" : undefined}
               onMouseEnter={() => setHoveredHouse(ch.house)}
               onMouseLeave={() => setHoveredHouse(null)}
-              onClick={() => setHoveredHouse((prev) => prev === ch.house ? null : ch.house)}
+              onClick={() => handleHouseTap(ch.house)}
               style={{ cursor: "pointer", transition: "all 0.2s ease" }}
               pointerEvents="all"
             />
@@ -389,6 +434,29 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
           pointerEvents="none"
         />
 
+        {/* 2b. Aspect lines from the selected house to the houses it influences */}
+        {selectedHouse !== null &&
+          aspectTargets.map((target, lineIdx) => {
+            const from = chambers[selectedHouse - 1]?.contentPos;
+            const to = chambers[target - 1]?.contentPos;
+            if (!from || !to) return null;
+            return (
+              <line
+                key={`aspect-${selectedHouse}-${target}`}
+                className="aspect-line"
+                style={{ animationDelay: `${lineIdx * 60}ms` }}
+                x1={from.x}
+                y1={from.y}
+                x2={to.x}
+                y2={to.y}
+                stroke="var(--gold-vivid)"
+                strokeWidth="1.8"
+                markerEnd="url(#aspectArrow)"
+                pointerEvents="none"
+              />
+            );
+          })}
+
         {/* 3. Foreground: Rashi Seals, LAGNA Apex & Borderless Planet Tokens */}
         {chambers.map((ch) => {
           const data = houseData[ch.house - 1];
@@ -403,11 +471,11 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
               aria-label={`House ${ch.house}`}
               onMouseEnter={() => setHoveredHouse(ch.house)}
               onMouseLeave={() => setHoveredHouse(null)}
-              onClick={() => setHoveredHouse((prev) => prev === ch.house ? null : ch.house)}
+              onClick={() => handleHouseTap(ch.house)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  setHoveredHouse((prev) => prev === ch.house ? null : ch.house);
+                  handleHouseTap(ch.house);
                 }
               }}
               onFocus={() => setHoveredHouse(ch.house)}
@@ -468,8 +536,14 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                 </g>
               )}
 
-              {/* Borderless Typographic Planet Tokens with Density Breakpoints */}
-              <g transform={`translate(${ch.contentPos.x}, ${ch.contentPos.y})`}>
+              {/* Borderless Typographic Planet Tokens with Density Breakpoints.
+                  Keyed by varga so tokens settle in on D1/D9/D10 switch
+                  while the frame and labels never move. */}
+              <g
+                key={`tokens-${vKey}-${ch.house}`}
+                transform={`translate(${ch.contentPos.x}, ${ch.contentPos.y})`}
+              >
+                <g className="token-settle">
                 {(() => {
                   const n = planets.length;
                   if (n === 0) return null;
@@ -538,6 +612,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
                     );
                   });
                 })()}
+                </g>
               </g>
             </g>
           );
@@ -630,6 +705,38 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(({ chart, varga
           </div>
         )}
       </div>
+
+      {selectedHouse !== null && (
+        <div
+          style={{
+            marginTop: "6px",
+            fontSize: "12.5px",
+            color: "var(--text-mid)",
+            textAlign: "center",
+            display: "flex",
+            gap: "14px",
+            flexWrap: "wrap",
+            justifyContent: "center",
+          }}
+        >
+          <span>
+            <span style={{ color: "var(--gold-bright)", fontWeight: 700 }}>■</span>{" "}
+            {lang === "ne" ? `छानिएको भाव ${num(selectedHouse)}` : `Selected house ${selectedHouse}`}
+          </span>
+          {aspectTargets.length > 0 && (
+            <span>
+              <span style={{ color: "var(--cyan-vivid)", fontWeight: 700 }}>■</span>{" "}
+              {lang === "ne" ? "दृष्टि पर्ने भावहरू" : "Houses it influences"}
+            </span>
+          )}
+          {rulerHouse !== null && rulerHouse !== selectedHouse && (
+            <span>
+              <span style={{ color: "var(--gold-vivid)", fontWeight: 700 }}>┄</span>{" "}
+              {lang === "ne" ? `स्वामी बसेको भाव ${num(rulerHouse)}` : `Where its lord sits (house ${rulerHouse})`}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Symbol Legend Micro-Footer */}
       <div

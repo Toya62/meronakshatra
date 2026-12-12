@@ -15,6 +15,8 @@ import {
   ValidationResult,
   TimezoneOffsetInfo,
   TransitReport,
+  SadeSatiScanReport,
+  TransitWindowReport,
   YogaResult,
   DomainPrediction,
   RemediesReport,
@@ -104,9 +106,12 @@ export async function checkApiHealth(customUrl?: string): Promise<{ status: stri
 
 export async function fetchChart(input: BirthDataInput): Promise<ChartData> {
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/chart`, {
+  // Chart calculation is the slowest endpoint; allow a full minute so a
+  // slow backend becomes a retryable error, not an eternal skeleton.
+  const json = await fetchJsonWithTimeout<{ data: ChartData }>(`${baseUrl}/chart`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    timeoutMs: 60_000,
+    label: "chart",
     body: JSON.stringify({
       year: input.year,
       month: input.month,
@@ -123,13 +128,77 @@ export async function fetchChart(input: BirthDataInput): Promise<ChartData> {
     }),
   });
 
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || "Failed to calculate birth chart");
-  }
-
-  const json = await res.json();
   return normalizeChartData(json.data);
+}
+
+export async function fetchSadeSatiScan(
+  natal: BirthDataInput,
+  yearsBack: number = 10,
+  yearsForward: number = 10
+): Promise<SadeSatiScanReport> {
+  const baseUrl = getApiBaseUrl();
+  try {
+    const json = await fetchJsonWithTimeout<{ data: SadeSatiScanReport }>(
+      `${baseUrl}/transits/sade-sati-scan`,
+      {
+        method: "POST",
+        timeoutMs: 60_000,
+        body: JSON.stringify({
+          year: natal.year,
+          month: natal.month,
+          day: natal.day,
+          hour: natal.hour,
+          minute: natal.minute,
+          second: natal.second ?? 0,
+          latitude: natal.latitude,
+          longitude: natal.longitude,
+          timezone: natal.timezone,
+          place_name: natal.place_name,
+          ayanamsa: natal.ayanamsa || "jhora_lahiri",
+          house_system: natal.house_system || "WholeSign",
+          years_back: yearsBack,
+          years_forward: yearsForward,
+        }),
+      }
+    );
+    return json.data;
+  } catch (err) {
+    throw new Error(formatFetchError(err, "Sade Sati scan"));
+  }
+}
+
+export async function fetchTransitWindow(
+  natal: BirthDataInput,
+  days: number = 180
+): Promise<TransitWindowReport> {
+  const baseUrl = getApiBaseUrl();
+  try {
+    const json = await fetchJsonWithTimeout<{ data: TransitWindowReport }>(
+      `${baseUrl}/transits/window`,
+      {
+        method: "POST",
+        timeoutMs: 60_000,
+        body: JSON.stringify({
+          year: natal.year,
+          month: natal.month,
+          day: natal.day,
+          hour: natal.hour,
+          minute: natal.minute,
+          second: natal.second ?? 0,
+          latitude: natal.latitude,
+          longitude: natal.longitude,
+          timezone: natal.timezone,
+          place_name: natal.place_name,
+          ayanamsa: natal.ayanamsa || "jhora_lahiri",
+          house_system: natal.house_system || "WholeSign",
+          days,
+        }),
+      }
+    );
+    return json.data;
+  } catch (err) {
+    throw new Error(formatFetchError(err, "Transit window scan"));
+  }
 }
 
 export async function fetchTransits(

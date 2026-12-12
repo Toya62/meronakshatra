@@ -480,7 +480,7 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
                     </span>
                   </div>
                   <p style={{ fontSize: "var(--type-small)", color: "var(--emerald)", lineHeight: 1.5, margin: 0, fontWeight: 500 }}>
-                    🐾 {p.lal_kitab.creature_service}
+                    {p.lal_kitab.creature_service}
                   </p>
                 </div>
               </div>
@@ -512,7 +512,7 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
               {/* 5. Daytime & 43-Day Execution Rule Tag */}
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-2)", borderTop: "1px solid var(--border-subtle)", paddingTop: "var(--space-2)" }}>
                 <span className="chip" style={{ fontSize: "var(--type-micro)", color: "var(--gold-vivid)", background: "var(--gold-dim)", borderColor: "var(--gold-border)" }}>
-                  ☀️ {t.remedies.daytimeTag}
+                  {t.remedies.daytimeTag}
                 </span>
                 <span style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>
                   {lang === "ne" ? "४३ दिन नबिराई सम्पन्न गर्नुहोस्" : "Must be performed unbroken for 43 days"}

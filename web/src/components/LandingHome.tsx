@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   Calendar,
@@ -20,6 +20,7 @@ import { Eyebrow, FaqAccordion } from "@/ui";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { WorkspaceId } from "@/lib/workspaceRouting";
+import { houseLabels } from "@/lib/houseLabels";
 
 interface Props {
   birthData: BirthDataInput;
@@ -44,6 +45,67 @@ export const LandingHome: React.FC<Props> = ({
   const { openPricingModal } = useAuth();
   const isNe = lang === "ne";
   const [panchanga, setPanchanga] = useState<PanchangaData | null>(null);
+
+  // Living hero chart: a slow spotlight tours the occupied houses,
+  // drawing aspect lines, until the reader taps a house themselves.
+  const [tourHouse, setTourHouse] = useState<number | null>(null);
+  const [selectedHouse, setSelectedHouse] = useState<number | null>(null);
+  const [tourPaused, setTourPaused] = useState(false);
+  const tourIndexRef = useRef(0);
+
+  const occupiedHouses = useMemo(() => {
+    if (!sampleChart) return [];
+    const houses = new Set<number>();
+    [...sampleChart.planets, sampleChart.rahu, sampleChart.ketu]
+      .filter(Boolean)
+      .forEach((p) => houses.add(p.house));
+    return Array.from(houses).sort((a, b) => a - b);
+  }, [sampleChart]);
+
+  useEffect(() => {
+    if (!sampleChart || occupiedHouses.length === 0 || selectedHouse !== null || tourPaused) {
+      return;
+    }
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    const tick = () => {
+      if (document.hidden) return;
+      tourIndexRef.current = (tourIndexRef.current + 1) % occupiedHouses.length;
+      setTourHouse(occupiedHouses[tourIndexRef.current]);
+    };
+    setTourHouse(occupiedHouses[tourIndexRef.current % occupiedHouses.length]);
+    const id = window.setInterval(tick, 4000);
+    return () => window.clearInterval(id);
+  }, [sampleChart, occupiedHouses, selectedHouse, tourPaused]);
+
+  const activeHouse = selectedHouse ?? tourHouse;
+  const activeTargets =
+    activeHouse !== null && sampleChart
+      ? Array.from(
+          new Set(
+            (sampleChart.vedic_aspects || [])
+              .filter((a) => a.source_house === activeHouse)
+              .map((a) => a.target_house)
+          )
+        )
+      : [];
+  const activePlanets =
+    activeHouse !== null && sampleChart
+      ? [...sampleChart.planets, sampleChart.rahu, sampleChart.ketu]
+          .filter(Boolean)
+          .filter((p) => p.house === activeHouse)
+          .map((p) => p.name)
+      : [];
+  const labels = houseLabels(isNe);
+  const heroCaption =
+    activeHouse !== null
+      ? isNe
+        ? `${activePlanets.join(", ")} भाव ${activeHouse} (${labels[activeHouse - 1]}) मा। ${activeTargets.length > 0 ? `भाव ${activeTargets.join(", ")} मा पनि प्रभाव पार्छ।` : ""}`
+        : `${activePlanets.join(", ")} in House ${activeHouse}, ${labels[activeHouse - 1]}.${activeTargets.length > 0 ? ` Also influences Houses ${activeTargets.join(", ")}.` : ""}`
+      : isNe
+        ? "वास्तविक नमूना चार्ट, साइन-इन चाहिँदैन। कुनै भावमा क्लिक गर्नुहोस्।"
+        : "Real sample chart, no sign-in needed. Tap any house.";
 
   useEffect(() => {
     let active = true;
@@ -148,28 +210,45 @@ export const LandingHome: React.FC<Props> = ({
     <div className="view-stack" style={{ gap: "var(--space-8)" }}>
       {/* Above-the-fold Two-Column Hero */}
       <section className="landing-hero-grid" aria-label={isNe ? "जन्म कुण्डली सुरुवात" : "Birth Chart Calculator"}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", minWidth: 0 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)", minWidth: 0, justifyContent: "center" }}>
           <div>
             <Eyebrow>{isNe ? "वैदिक पञ्चाङ्ग र कुण्डली" : "Vedic Ephemeris & Jyotish"}</Eyebrow>
-            <h1
-              style={{
-                fontFamily: "var(--font-serif)",
-                fontSize: "clamp(1.75rem, 2.8vw, 2.45rem)",
-                fontWeight: 700,
-                lineHeight: 1.15,
-                color: "var(--text-high)",
-                margin: "8px 0 10px",
-              }}
-            >
+            <h1 className="hero-brand">NAKSHATRA</h1>
+            <p className="hero-brand-sub">
               {isNe
-                ? "गहन वैदिक ज्योतिष, प्रमाणित गणनासहित।"
-                : "Depth-first Vedic Astrology, verified to the arcminute."}
-            </h1>
-            <p style={{ margin: 0, fontSize: "var(--type-small)", color: "var(--text-mid)", maxWidth: "56ch" }}>
-              {isNe
-                ? "लग्न, नवांश, षड्बल, के.पी. र विंशोत्तरी दशा: बिना साइन-इन तुरुन्तै हेर्नुहोस्।"
-                : "KP, Shadbala, Bhava Chalit, Ashtakavarga, and Vimshottari Dashas computed via Swiss Ephemeris: free to try with no sign-up."}
+                ? "तपाईंको जन्म कुण्डली, तपाईंको दशा, र स्पष्ट उत्तर।"
+                : "Your birth chart, your timing, your answers."}
             </p>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+            <button
+              type="button"
+              className="hero-cta-primary"
+              onClick={onLoadSample}
+              disabled={loadingChart}
+            >
+              <span>{isNe ? "नमूना कुण्डली हेर्नुहोस्" : "View a sample Kundli"}</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+            <div className="hero-cta-row">
+              <button
+                type="button"
+                className="hero-cta-secondary"
+                onClick={() => onNavigateWorkspace("today", "panchanga")}
+              >
+                <span>{isNe ? "आजको पञ्चाङ्ग" : "Today's Panchanga"}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="hero-cta-secondary"
+                onClick={openPricingModal}
+              >
+                <span>{isNe ? "योजनाहरू" : "Pricing"}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           <BirthForm
@@ -180,7 +259,12 @@ export const LandingHome: React.FC<Props> = ({
           />
         </div>
 
-        <div className="card" style={{ padding: "var(--space-4)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+        <div
+          className="card"
+          style={{ padding: "var(--space-4)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}
+          onMouseEnter={() => setTourPaused(true)}
+          onMouseLeave={() => setTourPaused(false)}
+        >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
             <Eyebrow>{isNe ? "प्रत्यक्ष नमूना D1" : "Live Sample D1"}</Eyebrow>
             <span className="badge badge-gold">
@@ -188,10 +272,28 @@ export const LandingHome: React.FC<Props> = ({
             </span>
           </div>
           {sampleChart ? (
-            <NorthIndianChart chart={sampleChart} varga="D1" size={440} />
+            <NorthIndianChart
+              chart={sampleChart}
+              varga="D1"
+              size={440}
+              selectedHouse={activeHouse}
+              onSelectHouse={setSelectedHouse}
+              aspectTargets={activeTargets}
+            />
           ) : (
             <div className="skeleton" style={{ height: "360px", borderRadius: "var(--radius-md)" }} />
           )}
+          <div className="hero-house-labels" aria-label={isNe ? "भाव अर्थहरू" : "House meanings"}>
+            {houseLabels(isNe).map((label, i) => (
+              <span key={label} className="hero-house-label">
+                <b>H{i + 1}</b>
+                <span>{label}</span>
+              </span>
+            ))}
+          </div>
+          <p className="hero-chart-caption" style={{ margin: 0 }} aria-live="polite">
+            {heroCaption}
+          </p>
         </div>
       </section>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Activity, Calendar, Compass, Crown, Eye, Heart, LayoutGrid, LogIn, LogOut, User } from "lucide-react";
 import type { WorkspaceId } from "@/lib/workspaceRouting";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -20,6 +20,7 @@ interface Props {
   sidebarSlim?: boolean;
   activeWorkspace?: WorkspaceId;
   onWorkspaceChange?: (workspace: WorkspaceId) => void;
+  onGoHome?: () => void;
 }
 
 const TOP_NAV_ITEMS: Array<{
@@ -41,10 +42,20 @@ export const Navbar: React.FC<Props> = ({
   onToggleMobile,
   activeWorkspace,
   onWorkspaceChange,
+  onGoHome,
 }) => {
   const { t, lang } = useLanguage();
   const isNe = lang === "ne";
   const { user, tenant, openAuthModal, openPricingModal, logout } = useAuth();
+
+  // Header deepens once the page scrolls under it.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
     <header
@@ -54,8 +65,16 @@ export const Navbar: React.FC<Props> = ({
         alignItems: "center",
         justifyContent: "space-between",
         padding: "0 var(--space-6)",
-        background: "var(--bg-base)",
-        borderBottom: "1px solid var(--border-subtle)",
+        background: scrolled
+          ? "color-mix(in srgb, var(--bg-base) 96%, transparent)"
+          : "color-mix(in srgb, var(--bg-base) 82%, transparent)",
+        backdropFilter: "blur(14px)",
+        WebkitBackdropFilter: "blur(14px)",
+        borderBottom: scrolled
+          ? "1px solid var(--gold-border)"
+          : "1px solid transparent",
+        boxShadow: scrolled ? "0 8px 24px rgba(0, 0, 0, 0.22)" : "none",
+        transition: "background var(--motion-micro) ease, border-color var(--motion-micro) ease, box-shadow var(--motion-micro) ease",
         position: "sticky",
         top: 0,
         zIndex: 100,
@@ -63,7 +82,21 @@ export const Navbar: React.FC<Props> = ({
       }}
     >
       {/* Left: Brand & Logo */}
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+      <button
+        type="button"
+        onClick={() => (onGoHome ? onGoHome() : onWorkspaceChange?.("kundali"))}
+        aria-label="Go to home page"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "var(--space-3)",
+          background: "transparent",
+          border: "none",
+          padding: 0,
+          cursor: "pointer",
+          textAlign: "left",
+        }}
+      >
         {/* Sacred Vedic Vector Emblem */}
         <NakshatraLogo size={38} />
 
@@ -95,7 +128,7 @@ export const Navbar: React.FC<Props> = ({
             {t.common.tagline}
           </p>
         </div>
-      </div>
+      </button>
 
       {/* Center: Top Workspace Navigation */}
       {onWorkspaceChange && (
@@ -104,11 +137,7 @@ export const Navbar: React.FC<Props> = ({
           className="navbar-primary-nav"
           style={{
             alignItems: "center",
-            gap: "4px",
-            background: "var(--bg-elevated)",
-            border: "1px solid var(--border-subtle)",
-            borderRadius: "var(--radius-md)",
-            padding: "3px",
+            gap: "2px",
           }}
         >
           {TOP_NAV_ITEMS.map((item) => {
@@ -124,14 +153,14 @@ export const Navbar: React.FC<Props> = ({
                   display: "inline-flex",
                   alignItems: "center",
                   gap: "6px",
-                  padding: "6px 12px",
-                  borderRadius: "calc(var(--radius-md) - 2px)",
+                  padding: "7px 14px",
+                  borderRadius: "var(--radius-pill)",
                   border: "none",
                   cursor: "pointer",
                   fontSize: "var(--type-small)",
                   fontWeight: active ? 600 : 500,
-                  background: active ? "var(--gold-primary)" : "transparent",
-                  color: active ? "#FFFFFF" : "var(--text-mid)",
+                  background: active ? "rgba(216, 178, 110, 0.14)" : "transparent",
+                  color: active ? "var(--gold-vivid)" : "var(--text-mid)",
                   transition: "background 0.16s ease, color 0.16s ease",
                   whiteSpace: "nowrap",
                 }}
@@ -141,6 +170,28 @@ export const Navbar: React.FC<Props> = ({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={openPricingModal}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "7px 14px",
+              borderRadius: "var(--radius-pill)",
+              border: "none",
+              cursor: "pointer",
+              fontSize: "var(--type-small)",
+              fontWeight: 500,
+              background: "transparent",
+              color: "var(--text-mid)",
+              transition: "background 0.16s ease, color 0.16s ease",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <Crown size={14} aria-hidden="true" />
+            <span>{isNe ? "योजना" : "Pricing"}</span>
+          </button>
         </nav>
       )}
 

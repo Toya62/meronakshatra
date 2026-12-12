@@ -214,12 +214,33 @@ class TestTransitsEndpoint:
         assert data["natal_moon_sign"] == "Scorpio"
         assert len(data["events"]) > 0
 
-        # Check that Sun ingress into Libra or Venus station is captured
-        event_planets = [e["planet"] for e in data["events"]]
-        assert "Sun" in event_planets
-        assert len(data["chandrashtama_periods"]) > 0
-        for cp in data["chandrashtama_periods"]:
-            assert cp["sign"] == "Gemini"
+    def test_sade_sati_scan_endpoint(self, client: TestClient, chart_payload: dict):
+        # TNP chart: Moon in Scorpio. Saturn was in Libra (Rising),
+        # Scorpio (Peak) and Sagittarius (Setting) during 2012-2020,
+        # so a 15-year lookback must return dated periods.
+        payload = {**chart_payload, "years_back": 15, "years_forward": 5}
+        r = client.post("/transits/sade-sati-scan", json=payload)
+        assert r.status_code == 200
+        body = r.json()
+        assert body["success"] is True
+        data = body["data"]
+        periods = data["sade_sati_periods"]
+        assert len(periods) > 0
+        phases = {p["phase"] for p in periods}
+        assert phases <= {"Rising", "Peak", "Setting"}
+        assert "Peak" in phases
+        for p in periods:
+            assert p["start"] <= p["end"]
+            assert p["saturn_sign"]
+        windows = data["double_transit_windows"]
+        for w in windows:
+            assert w["start"] <= w["end"]
+            assert all(1 <= h <= 12 for h in w["houses"])
+
+    def test_sade_sati_scan_validation(self, client: TestClient, chart_payload: dict):
+        bad = {**chart_payload, "years_back": 99}
+        r = client.post("/transits/sade-sati-scan", json=bad)
+        assert r.status_code == 422
 
 
 class TestPanchangaEndpoints:

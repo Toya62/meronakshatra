@@ -1428,12 +1428,24 @@ def calculate_chart(
         # Vargas (D16, D20, D24, D30, D40, D45) the varga formula maps two
         # opposite D1 signs to the same varga sign, so an independently
         # computed Ketu lands on Rahu's varga sign. Force Ketu to the sign
-        # opposite Rahu's varga sign in every varga.
+        # opposite Rahu's varga sign in every varga except D2.
+        #
+        # D2 (Hora) is the exception: a Hora chart only ever contains Leo
+        # (Sun hora) and Cancer (Moon hora), so opposition cannot hold.
+        # Opposite D1 signs at the same degree always split one node into
+        # Leo and the other into Cancer under the classical hora rule, and
+        # forcing Ketu opposite Rahu would put Ketu in Aquarius or
+        # Capricorn, signs that cannot occur in Hora.
         for v_name in vargas_data:
             rahu_varga_sign = vargas_data[v_name].get("North Node")
             if rahu_varga_sign is not None:
-                rahu_idx = ZODIAC_SIGNS.index(rahu_varga_sign)
-                vargas_data[v_name]["South Node"] = ZODIAC_SIGNS[(rahu_idx + 6) % 12]
+                if v_name == "D2":
+                    vargas_data[v_name]["South Node"] = (
+                        "Cancer" if rahu_varga_sign == "Leo" else "Leo"
+                    )
+                else:
+                    rahu_idx = ZODIAC_SIGNS.index(rahu_varga_sign)
+                    vargas_data[v_name]["South Node"] = ZODIAC_SIGNS[(rahu_idx + 6) % 12]
 
     # 10. Ashtakavarga
     ashtakavarga_data = None

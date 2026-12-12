@@ -495,3 +495,30 @@ def test_scan_transit_window_uses_natal_ayanamsa_and_restores_sidereal_mode(monk
         e.date for e in report_lahiri.events if e.event_type == "ingress" and e.planet == "Mars"
     }
     assert mars_raman != mars_lahiri
+
+
+# ---------------------------------------------------------------------------
+# (h) D2 Hora nodes — core.py varga node forcing must skip D2
+# ---------------------------------------------------------------------------
+
+
+def test_d2_hora_nodes_split_leo_cancer():
+    """Hora only contains Leo and Cancer; the nodes split one into each.
+
+    Regression: the varga node-forcing rule (Ketu opposite Rahu) used to
+    apply to D2 as well, putting Ketu in Aquarius or Capricorn, signs
+    that cannot occur in a Hora chart. Every other varga keeps the
+    opposition rule.
+    """
+    chart = _tnp_chart()
+    assert chart.vargas is not None
+
+    d2 = chart.vargas["D2"]
+    assert {d2["North Node"], d2["South Node"]} == {"Leo", "Cancer"}
+
+    for v_name, v_data in chart.vargas.items():
+        if v_name == "D2":
+            continue
+        rahu_idx = _ZODIAC.index(v_data["North Node"])
+        ketu_idx = _ZODIAC.index(v_data["South Node"])
+        assert ketu_idx == (rahu_idx + 6) % 12, v_name

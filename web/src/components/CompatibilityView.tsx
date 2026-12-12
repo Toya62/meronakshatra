@@ -353,6 +353,44 @@ Recommendation: ${report.recommendation}
               }`,
             }}
           >
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-4)" }}>
+              <svg width="88" height="88" viewBox="0 0 88 88" role="img" aria-label={`${report.ashtakoota.percentage}%`}>
+                <circle cx="44" cy="44" r="38" fill="none" stroke="var(--border-subtle)" strokeWidth="7" />
+                <circle
+                  className="score-arc"
+                  cx="44"
+                  cy="44"
+                  r="38"
+                  fill="none"
+                  pathLength={100}
+                  strokeDasharray={`${report.ashtakoota.percentage} 100`}
+                  strokeLinecap="round"
+                  strokeWidth="7"
+                  transform="rotate(-90 44 44)"
+                  style={
+                    {
+                      "--score-pct": report.ashtakoota.percentage,
+                      stroke:
+                        report.ashtakoota.verdict === "Uttama"
+                          ? "var(--gold-vivid)"
+                          : report.ashtakoota.verdict === "Madhyama"
+                            ? "var(--cyan-vivid)"
+                            : "var(--rose)",
+                    } as React.CSSProperties
+                  }
+                />
+                <text
+                  x="44"
+                  y="49"
+                  textAnchor="middle"
+                  fontSize="17"
+                  fontWeight="800"
+                  fill="var(--text-high)"
+                  fontFamily="var(--font-mono)"
+                >
+                  {num(Math.round(report.ashtakoota.percentage))}%
+                </text>
+              </svg>
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", marginBottom: "var(--space-1-5)" }}>
                 <span
@@ -390,6 +428,7 @@ Recommendation: ${report.recommendation}
               <p style={{ color: "var(--text-bright)", fontSize: "var(--type-data)", fontWeight: 500 }}>
                 {report.ashtakoota.summary}
               </p>
+            </div>
             </div>
 
             <div style={{ display: "flex", gap: "var(--space-2-5)" }}>

@@ -1,11 +1,16 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { VimshottariData, BirthDataInput, ChartData } from "@/lib/types";
-import { ExtendedDashasReport, ExtendedDashaSystem, fetchExtendedDashas } from "@/lib/api";
-import { TimelineView } from "@/components/TimelineView";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { VimshottariData, BirthDataInput, ChartData, DashaPeriod } from "@/lib/types";
+import {
+  ExtendedDashasReport,
+  ExtendedDashaPeriod,
+  ExtendedDashaSystem,
+  fetchExtendedDashas,
+} from "@/lib/api";
+import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { EmptyState } from "@/components/EmptyState";
-import { Clock, ChevronDown, ChevronRight, Activity, Calendar, Layers } from "lucide-react";
+import { Clock, ChevronDown, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
@@ -13,39 +18,191 @@ interface Props {
   birth?: BirthDataInput;
   chart?: ChartData | null;
   onNavigateToChart?: () => void;
+  system?: SystemId;
+  onSystemChange?: (system: SystemId) => void;
+  tribhagiVariant?: "balanced" | "unbalanced";
+  onTribhagiVariantChange?: (variant: "balanced" | "unbalanced") => void;
+  isLoading?: boolean;
 }
 
-export const DashaView: React.FC<Props> = ({ dashas, birth, chart, onNavigateToChart }) => {
+type SystemId = "vimshottari" | "yogini" | "tribhagi";
+
+interface RowPeriod {
+  key: string;
+  title: string;
+  start: string;
+  end: string;
+  durationYears?: number;
+  subs?: {
+    title: string;
+    start: string;
+    end: string;
+    isCurrent: boolean;
+    subs?: { title: string; start: string; end: string; isCurrent: boolean; subs?: { title: string; start: string; end: string; isCurrent: boolean }[] }[];
+  }[];
+  isCurrent: boolean;
+}
+
+const DAY_MS = 86400000;
+
+function parseDate(value: string): number {
+  return new Date(value.replace("Z", "")).getTime();
+}
+
+function progressOf(start: string, end: string): number {
+  const s = parseDate(start);
+  const e = parseDate(end);
+  const now = Date.now();
+  if (now <= s) return 0;
+  if (now >= e) return 100;
+  return Math.min(100, Math.max(0, ((now - s) / (e - s)) * 100));
+}
+
+interface LifeTimelineRow {
+  key: string;
+  title: string;
+  start: string;
+  end: string;
+  isCurrent: boolean;
+}
+
+function LifeTimelineStrip({
+  rows,
+  labels,
+  onSelect,
+  parseDate,
+  num,
+}: {
+  rows: LifeTimelineRow[];
+  labels: { title: string; hint: string; today: string; now: string; level: string };
+  onSelect: (key: string) => void;
+  parseDate: (s: string) => number;
+  num: (value: string | number) => string;
+}) {
+  if (rows.length === 0) return null;
+  const nowMs = Date.now();
+  const today = new Date().toISOString().slice(0, 10);
+  return (
+    <div className="card timing-card">
+      <div className="life-timeline-head">
+        <h4 className="timing-section-title">{labels.title}</h4>
+        <span className="today-marker" aria-label={`${labels.today}: ${num(today)}`}>
+          {labels.today} · {num(today)}
+        </span>
+        <span className="timing-muted">{labels.hint}</span>
+      </div>
+      <div className="life-timeline-track" role="group" aria-label={labels.title}>
+        {rows.map((row) => {
+          const sMs = parseDate(row.start);
+          const eMs = parseDate(row.end);
+          const pct = row.isCurrent && eMs > sMs
+            ? Math.min(100, Math.max(0, ((nowMs - sMs) / (eMs - sMs)) * 100))
+            : 0;
+          const shortTitle = row.title.replace(" Mahadasha", "").replace(" महादशा", "");
+          return (
+            <button
+              key={row.key}
+              type="button"
+              onClick={() => onSelect(row.key)}
+              aria-current={row.isCurrent ? "step" : undefined}
+              aria-label={`${shortTitle} ${labels.level}, ${row.start.slice(0, 10)} to ${row.end.slice(0, 10)}${row.isCurrent ? `, ${labels.today}` : ""}`}
+              className={`life-timeline-card transition-smooth${row.isCurrent ? " is-current" : ""}`}
+            >
+              <span className="life-timeline-card-top">
+                <span className="life-timeline-name">{shortTitle}</span>
+                {row.isCurrent && <span className="badge badge-gold">{labels.now}</span>}
+              </span>
+              <span className="dasha-level">{labels.level}</span>
+              <span className="life-timeline-years timing-mono">
+                {num(row.start.slice(0, 4))}–{num(row.end.slice(0, 4))}
+              </span>
+              {row.isCurrent && (
+                <span className="life-timeline-progress" aria-hidden="true">
+                  <div style={{ width: `${pct.toFixed(1)}%` }} />
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, system: controlledSystem, onSystemChange, tribhagiVariant: controlledVariant, onTribhagiVariantChange, isLoading }) => {
   const { t, lang, num } = useLanguage();
   const isNe = lang === "ne";
+  const [internalSystem, setInternalSystem] = useState<SystemId>("vimshottari");
+  const system = controlledSystem ?? internalSystem;
+  const setSystem = (next: SystemId) => { setInternalSystem(next); onSystemChange?.(next); };
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
-  const [activeMode, setActiveMode] = useState<"timeline" | "cards" | "yogini" | "tribhagi">("timeline");
-  const [tribhagiVariant, setTribhagiVariant] = useState<"balanced" | "unbalanced">("balanced");
+  const [expandedSub, setExpandedSub] = useState<string | null>(null);
+  const [expandedPd, setExpandedPd] = useState<string | null>(null);
+  const [internalVariant, setInternalVariant] = useState<"balanced" | "unbalanced">("balanced");
+  const tribhagiVariant = controlledVariant ?? internalVariant;
+  const setTribhagiVariant = (next: "balanced" | "unbalanced") => { setInternalVariant(next); onTribhagiVariantChange?.(next); };
   const [extendedData, setExtendedData] = useState<ExtendedDashasReport | null>(null);
   const [extLoading, setExtLoading] = useState(false);
+  const [extError, setExtError] = useState<string | null>(null);
+  const [extRetryTick, setExtRetryTick] = useState(0);
+  const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   useEffect(() => {
-    if (!birth || (activeMode !== "yogini" && activeMode !== "tribhagi") || extendedData) return;
+    if (!birth || system === "vimshottari" || extendedData) return;
     let active = true;
     setExtLoading(true);
+    setExtError(null);
     fetchExtendedDashas(birth)
       .then((res) => {
         if (active) setExtendedData(res);
       })
-      .catch(() => {})
+      .catch((err: unknown) => {
+        if (active) setExtError((err as Error).message);
+      })
       .finally(() => {
         if (active) setExtLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [birth, activeMode, extendedData]);
+  }, [birth, system, extendedData, extRetryTick]);
 
   useEffect(() => {
     setExtendedData(null);
+    setExtError(null);
+    setExpandedKey(null);
   }, [birth]);
 
-  if (!dashas) {
+  const planetName = (lord: string): string =>
+    isNe ? t.planets.names[lord as keyof typeof t.planets.names] || lord : lord;
+
+  const birthTime = useMemo(() => {
+    if (!birth) return null;
+    return new Date(birth.year, birth.month - 1, birth.day, birth.hour, birth.minute).getTime();
+  }, [birth]);
+
+  const ageAt = (start: string): string | null => {
+    if (birthTime === null) return null;
+    const years = (parseDate(start) - birthTime) / (365.25 * DAY_MS);
+    if (years < 0) return null;
+    const whole = Math.floor(years);
+    return t.dasha.ageYears.replace("{years}", num(whole));
+  };
+
+  const remaining = (end: string): string => {
+    const days = Math.round((parseDate(end) - Date.now()) / DAY_MS);
+    if (days <= 0) return t.dasha.ended;
+    if (days < 60) return isNe ? `${num(days)} दिन बाँकी` : `${days} days left`;
+    const months = Math.round(days / 30.44);
+    if (months < 24) return isNe ? `${num(months)} महिना बाँकी` : `${months} months left`;
+    const years = (days / 365.25).toFixed(1);
+    return isNe ? `${num(years)} वर्ष बाँकी` : `${years} years left`;
+  };
+
+  if (isLoading && !dashas) {
+    return <div className="skeleton dasha-skeleton" role="status" aria-label={t.dasha.loading} />;
+  }
+  if (!dashas || dashas.mahadashas.length === 0) {
     return (
       <EmptyState
         icon={Clock}
@@ -57,357 +214,400 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, chart, onNavigateToC
     );
   }
 
-  const computeProgress = (startStr: string, endStr: string): number => {
-    try {
-      const start = new Date(startStr.replace("Z", "")).getTime();
-      const end = new Date(endStr.replace("Z", "")).getTime();
-      const now = Date.now();
-      if (now <= start) return 0;
-      if (now >= end) return 100;
-      return Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100));
-    } catch {
-      return 0;
+  const extSystem: ExtendedDashaSystem | null = extendedData
+    ? system === "yogini"
+      ? extendedData.yogini
+      : tribhagiVariant === "balanced"
+        ? extendedData.tribhagi_balanced
+        : extendedData.tribhagi_unbalanced
+    : null;
+
+  const vimRows: RowPeriod[] = dashas.mahadashas.map((md: DashaPeriod, idx: number) => {
+    const isCurrent = dashas.current_md?.lord === md.lord && dashas.current_md?.start === md.start;
+    return {
+      key: `vim-${md.lord}-${md.start}-${idx}`,
+      title: isNe ? `${planetName(md.lord)} महादशा` : `${md.lord} Mahadasha`,
+      start: md.start,
+      end: md.end,
+      durationYears: md.duration_years,
+      isCurrent,
+      subs: md.subs?.map((ad) => ({
+        title: planetName(ad.lord),
+        start: ad.start,
+        end: ad.end,
+        isCurrent: dashas.current_ad?.lord === ad.lord && dashas.current_ad?.start === ad.start,
+        subs: ad.subs?.map((pd) => ({
+          title: planetName(pd.lord),
+          start: pd.start,
+          end: pd.end,
+          isCurrent: dashas.current_pd?.lord === pd.lord && dashas.current_pd?.start === pd.start,
+          subs: pd.subs?.map((sd) => ({
+            title: planetName(sd.lord),
+            start: sd.start,
+            end: sd.end,
+            isCurrent: dashas.current_sd?.lord === sd.lord && dashas.current_sd?.start === sd.start,
+          })),
+        })),
+      })),
+    };
+  });
+
+  const extRows: RowPeriod[] = (extSystem?.mahadashas ?? []).slice(0, 16).map(
+    (md: ExtendedDashaPeriod, idx: number) => {
+      const isCurrent =
+        extSystem?.current_md?.lord === md.lord && extSystem?.current_md?.start === md.start;
+      const title = md.yogini ? `${md.yogini} (${planetName(md.lord)})` : planetName(md.lord);
+      return {
+        key: `ext-${idx}-${md.start}`,
+        title,
+        start: md.start,
+        end: md.end,
+        durationYears: md.duration_years,
+        isCurrent,
+        subs: md.subs?.map((ad) => ({
+          title: ad.yogini ? `${ad.yogini} (${planetName(ad.lord)})` : planetName(ad.lord),
+          start: ad.start,
+          end: ad.end,
+          isCurrent:
+            extSystem?.current_ad?.lord === ad.lord && extSystem?.current_ad?.start === ad.start,
+        })),
+      };
     }
+  );
+
+  const rows = system === "vimshottari" ? vimRows : extRows;
+
+  const jumpToRow = (key: string) => {
+    setExpandedKey(key);
+    rowRefs.current.get(key)?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
-  const mdProgress = dashas.current_md ? computeProgress(dashas.current_md.start, dashas.current_md.end) : 0;
-  const adProgress = dashas.current_ad ? computeProgress(dashas.current_ad.start, dashas.current_ad.end) : 0;
-  const pdProgress = dashas.current_pd ? computeProgress(dashas.current_pd.start, dashas.current_pd.end) : 0;
+  type CurrentCard = { label: string; lord: string; start: string; end: string; color: string };
+  const currentCards: CurrentCard[] =
+    system === "vimshottari"
+      ? ([
+          dashas.current_md && {
+            label: t.dasha.mahadasha,
+            lord: planetName(dashas.current_md.lord),
+            start: dashas.current_md.start,
+            end: dashas.current_md.end,
+            color: "var(--gold-bright)",
+          },
+          dashas.current_ad && {
+            label: t.dasha.antardasha,
+            lord: planetName(dashas.current_ad.lord),
+            start: dashas.current_ad.start,
+            end: dashas.current_ad.end,
+            color: "var(--text-high)",
+          },
+          dashas.current_pd && {
+            label: t.dasha.pratyantardasha,
+            lord: planetName(dashas.current_pd.lord),
+            start: dashas.current_pd.start,
+            end: dashas.current_pd.end,
+            color: "var(--text-mid)",
+          },
+          dashas.current_sd && {
+            label: t.dasha.sookshma,
+            lord: planetName(dashas.current_sd.lord),
+            start: dashas.current_sd.start,
+            end: dashas.current_sd.end,
+            color: "var(--accent)",
+          },
+        ].filter(Boolean) as CurrentCard[])
+      : ([
+          extSystem?.current_md && {
+            label: t.dasha.mahadasha,
+            lord: extSystem.current_md.yogini
+              ? `${extSystem.current_md.yogini} (${planetName(extSystem.current_md.lord)})`
+              : planetName(extSystem.current_md.lord),
+            start: extSystem.current_md.start,
+            end: extSystem.current_md.end,
+            color: "var(--gold-bright)",
+          },
+          extSystem?.current_ad && {
+            label: t.dasha.antardasha,
+            lord: extSystem.current_ad.yogini
+              ? `${extSystem.current_ad.yogini} (${planetName(extSystem.current_ad.lord)})`
+              : planetName(extSystem.current_ad.lord),
+            start: extSystem.current_ad.start,
+            end: extSystem.current_ad.end,
+            color: "var(--text-high)",
+          },
+        ].filter(Boolean) as CurrentCard[]);
+
+  const systems: { id: SystemId; label: string }[] = [
+    { id: "vimshottari", label: t.dasha.vimshottariLabel },
+    { id: "yogini", label: t.dasha.yoginiLabel },
+    { id: "tribhagi", label: t.dasha.tribhagiLabel },
+  ];
+  const levelLabels = [t.dasha.mahadashaShort, t.dasha.antardashaShort, t.dasha.pratyantardashaShort, t.dasha.sookshmaShort];
+  const currentPath = currentCards.map((card) => `${card.lord} ${card.label.replace(/ \(.*\)$/, "")}`).join(" · ");
+
+  const onSystemKeyDown = (event: React.KeyboardEvent, index: number) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const delta = event.key === "ArrowRight" ? 1 : -1;
+    const next = systems[(index + delta + systems.length) % systems.length];
+    setSystem(next.id);
+    document.getElementById(`dasha-system-${next.id}`)?.focus();
+  };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      {/* Top View Selector Bar */}
-      {birth && (
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-2)" }}>
-          <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+    <div className="timing-stack">
+      <div className="timing-toolbar">
+        <div className="segmented" role="tablist" aria-label={t.dasha.dashaSystem}>
+          {systems.map((item, index) => (
             <button
-              onClick={() => setActiveMode("timeline")}
-              className={`chip${activeMode === "timeline" ? " active" : ""}`}
-              aria-pressed={activeMode === "timeline"}
+              key={item.id}
+              id={`dasha-system-${item.id}`}
+              type="button"
+              role="tab"
+              aria-selected={system === item.id}
+              tabIndex={system === item.id ? 0 : -1}
+              onClick={() => setSystem(item.id)}
+              onKeyDown={(event) => onSystemKeyDown(event, index)}
+              className={`chip${system === item.id ? " active" : ""}`}
             >
-              <Calendar size={14} aria-hidden="true" />
-              {t.dasha.viewTimeline}
+              {item.label}
             </button>
-            <button
-              onClick={() => setActiveMode("cards")}
-              className={`chip${activeMode === "cards" ? " active" : ""}`}
-              aria-pressed={activeMode === "cards"}
-            >
-              <Activity size={14} aria-hidden="true" />
-              {t.dasha.viewCards}
-            </button>
-            <button
-              onClick={() => setActiveMode("yogini")}
-              className={`chip${activeMode === "yogini" ? " active" : ""}`}
-              aria-pressed={activeMode === "yogini"}
-            >
-              <Layers size={14} aria-hidden="true" />
-              {isNe ? "योगिनी दशा (३६ वर्ष)" : "Yogini (36y)"}
-            </button>
-            <button
-              onClick={() => setActiveMode("tribhagi")}
-              className={`chip${activeMode === "tribhagi" ? " active" : ""}`}
-              aria-pressed={activeMode === "tribhagi"}
-            >
-              <Layers size={14} aria-hidden="true" />
-              {isNe ? "त्रिभागी दशा (८०/४० वर्ष)" : "Tribhagi (80y/40y)"}
-            </button>
-          </div>
+          ))}
         </div>
-      )}
-
-      {/* Render Mode 3 & 4: Yogini or Tribhagi Dasha */}
-      {(activeMode === "yogini" || activeMode === "tribhagi") && birth && (() => {
-        const sys: ExtendedDashaSystem | null = extendedData
-          ? activeMode === "yogini"
-            ? extendedData.yogini
-            : tribhagiVariant === "balanced"
-              ? extendedData.tribhagi_balanced
-              : extendedData.tribhagi_unbalanced
-          : null;
-        return (
-          <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-2)" }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: "var(--type-heading)", fontWeight: 700, color: "var(--text-high)" }}>
-                  {activeMode === "yogini"
-                    ? (isNe ? "योगिनी दशा प्रणाली (३६ वर्षीय चक्र)" : "Yogini Dasha System (36-Year Cycle)")
-                    : (isNe ? "त्रिभागी दशा प्रणाली" : "Tribhagi Dasha System")}
-                </h3>
-                {sys?.current_md && (
-                  <p style={{ margin: "4px 0 0", fontSize: "var(--type-small)", color: "var(--gold-bright)" }}>
-                    {isNe ? "वर्तमान:" : "Active:"}{" "}
-                    <strong>{sys.current_md.yogini ? `${sys.current_md.yogini} (${sys.current_md.lord})` : sys.current_md.lord}</strong>
-                    {sys.current_ad ? ` / ${sys.current_ad.yogini || sys.current_ad.lord}` : ""}
-                  </p>
-                )}
-              </div>
-              {activeMode === "tribhagi" && (
-                <div style={{ display: "flex", gap: "var(--space-1)" }}>
-                  <button
-                    type="button"
-                    onClick={() => setTribhagiVariant("balanced")}
-                    className={`chip${tribhagiVariant === "balanced" ? " active" : ""}`}
-                  >
-                    {isNe ? "सन्तुलित (८० वर्ष)" : "Balanced (80y)"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTribhagiVariant("unbalanced")}
-                    className={`chip${tribhagiVariant === "unbalanced" ? " active" : ""}`}
-                  >
-                    {isNe ? "असन्तुलित (४० वर्ष)" : "Unbalanced (40y)"}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {extLoading && <div className="skeleton" style={{ height: "160px", borderRadius: "var(--radius-md)" }} />}
-
-            {sys && !extLoading && (
-              <div style={{ borderTop: "1px solid var(--border-subtle)" }}>
-                {sys.mahadashas.slice(0, 12).map((md, idx) => {
-                  const rowKey = `${sys.system}-${idx}-${md.start}`;
-                  const isOpen = expandedKey === rowKey;
-                  const title = md.yogini
-                    ? `${md.yogini} (${isNe ? (t.planets.names[md.lord as keyof typeof t.planets.names] || md.lord) : md.lord})`
-                    : (isNe ? (t.planets.names[md.lord as keyof typeof t.planets.names] || md.lord) : md.lord);
-                  return (
-                    <div key={rowKey} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                      <button
-                        type="button"
-                        onClick={() => setExpandedKey(isOpen ? null : rowKey)}
-                        style={{
-                          width: "100%",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: "var(--space-2)",
-                          padding: "10px 4px",
-                          background: "transparent",
-                          border: "none",
-                          color: "var(--text-high)",
-                          cursor: "pointer",
-                          textAlign: "left",
-                          fontVariantNumeric: "tabular-nums",
-                        }}
-                      >
-                        <span style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 600 }}>
-                          {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-                          {title}
-                        </span>
-                        <span style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", fontFamily: "var(--font-mono)" }}>
-                          {num(md.start.slice(0, 10))} {" -> "} {num(md.end.slice(0, 10))} ({num(md.duration_years)} {t.dasha.years})
-                        </span>
-                      </button>
-                      {isOpen && md.subs && (
-                        <div style={{ padding: "0 12px 12px 26px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "6px" }}>
-                          {md.subs.map((ad, sIdx) => (
-                            <div
-                              key={sIdx}
-                              style={{
-                                padding: "6px 10px",
-                                borderRadius: "var(--radius-sm)",
-                                background: "var(--bg-subtle)",
-                                fontSize: "var(--type-micro)",
-                                display: "flex",
-                                justifyContent: "space-between",
-                                gap: "6px",
-                                fontVariantNumeric: "tabular-nums",
-                              }}
-                            >
-                              <strong style={{ color: "var(--gold-bright)" }}>
-                                {ad.yogini ? `${ad.yogini} (${ad.lord})` : ad.lord}
-                              </strong>
-                              <span style={{ color: "var(--text-mid)" }}>{num(ad.start.slice(0, 10))}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+        {system === "tribhagi" && (
+          <div className="segmented" role="group" aria-label={t.dasha.variant}>
+            {(["balanced", "unbalanced"] as const).map((variant) => (
+              <button
+                key={variant}
+                type="button"
+                onClick={() => setTribhagiVariant(variant)}
+                className={`chip${tribhagiVariant === variant ? " active" : ""}`}
+                aria-pressed={tribhagiVariant === variant}
+              >
+                {variant === "balanced" ? t.dasha.balanced : t.dasha.unbalanced}
+              </button>
+            ))}
           </div>
-        );
-      })()}
+        )}
+      </div>
 
-      {/* Render Mode 1: Rich Interactive 120-Year Life Timeline */}
-      {activeMode === "timeline" && birth && (
-        <TimelineView birth={birth} chart={chart} />
+      {system !== "vimshottari" && extLoading && (
+        <div className="skeleton dasha-skeleton" role="status" aria-label={t.dasha.loading} />
+      )}
+      {system !== "vimshottari" && extError && !extLoading && (
+        <ErrorRetryState message={extError} onRetry={() => setExtRetryTick((v) => v + 1)} />
+      )}
+      {system !== "vimshottari" && !extLoading && !extError && extSystem && rows.length === 0 && (
+        <p className="timing-small">{t.dasha.noPeriods}</p>
       )}
 
-      {/* Render Mode 2: Classical Progress & Tree View */}
-      {(!birth || activeMode === "cards") && (
+      {(system === "vimshottari" || (extSystem && !extLoading)) && (
         <>
-          {/* Header Overview Card */}
-          <div className="card" style={{ padding: "var(--space-5)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-4)", flexWrap: "wrap", gap: "var(--space-2)" }}>
+          <div className="card timing-card">
+            <div className="timing-row-between">
               <div>
-                <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, display: "flex", alignItems: "center", gap: "var(--space-2)", color: "var(--text-high)" }}>
+                <h3 className="timing-heading">
                   <Clock size={18} color="var(--gold-vivid)" aria-hidden="true" />
-                  {t.dasha.title}
+                  {system === "vimshottari" ? t.dasha.title : system === "yogini" ? t.dasha.yoginiTitle : t.dasha.tribhagiTitle}
                 </h3>
-                <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
-                  {t.dasha.subtitle}
-                </p>
+                <p className="timing-subtitle">{t.dasha.runningNow}</p>
               </div>
-
-              <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
-                <span className="badge badge-gold">
-                  {t.dasha.birthNakshatra}: {dashas.birth_nakshatra} ({lang === "ne" ? (t.planets.names[dashas.birth_nakshatra_lord as keyof typeof t.planets.names] || dashas.birth_nakshatra_lord) : dashas.birth_nakshatra_lord})
-                </span>
-                <span className="badge badge-cyan">
-                  {t.dasha.balance}: {lang === "ne" ? (t.planets.names[dashas.balance_lord as keyof typeof t.planets.names] || dashas.balance_lord) : dashas.balance_lord} ({num(dashas.balance_years.toFixed(2))} {t.dasha.years})
-                </span>
-              </div>
+              {system === "vimshottari" && (
+                <div className="timing-badge-row">
+                  <span className="badge badge-gold">
+                    {t.dasha.birthNakshatra}: {dashas.birth_nakshatra} ({planetName(dashas.birth_nakshatra_lord)})
+                  </span>
+                  <span className="badge">
+                    {t.dasha.balance}: {planetName(dashas.balance_lord)} ({num(dashas.balance_years.toFixed(2))} {t.dasha.years})
+                  </span>
+                </div>
+              )}
             </div>
 
-            {/* Current Periods Progress Grid */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "var(--space-4)" }}>
-              {/* MD */}
-              {dashas.current_md && (
-                <div style={{ background: "var(--bg-subtle)", padding: "var(--space-4)", borderRadius: "var(--radius-sm)", border: "1px solid var(--gold-border)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "var(--space-1)" }}>
-                    <span style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", letterSpacing: "0.05em" }}>{t.dasha.mahadasha}</span>
-                    <span style={{ fontSize: "var(--type-label)", color: "var(--gold-bright)", fontWeight: 700 }}>{num(mdProgress.toFixed(1))}%</span>
-                  </div>
-                  <h4 style={{ fontSize: "1.2rem", fontWeight: 700, color: "var(--gold-bright)", marginBottom: "var(--space-2)" }}>
-                    {lang === "ne" ? (t.planets.names[dashas.current_md.lord as keyof typeof t.planets.names] || dashas.current_md.lord) : dashas.current_md.lord}
-                  </h4>
-                  <div style={{ width: "100%", height: "6px", background: "var(--border-subtle)", borderRadius: "3px", overflow: "hidden", marginBottom: "var(--space-2)" }}>
-                    <div style={{ width: `${mdProgress}%`, height: "100%", background: "var(--gold-vivid)" }} />
-                  </div>
-                  <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", fontFamily: "var(--font-mono)" }}>
-                    {num(dashas.current_md.start.slice(0, 10))} → {num(dashas.current_md.end.slice(0, 10))}
-                  </p>
-                </div>
-              )}
+            {currentPath && (
+              <p className="dasha-current-path">
+                <strong>{t.dasha.currentPath}:</strong> {currentPath}
+              </p>
+            )}
 
-              {/* AD */}
-              {dashas.current_ad && (
-                <div style={{ background: "var(--bg-subtle)", padding: "var(--space-4)", borderRadius: "var(--radius-sm)", border: "1px solid rgba(56,189,248,0.25)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "var(--space-1)" }}>
-                    <span style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", letterSpacing: "0.05em" }}>{t.dasha.antardasha}</span>
-                    <span style={{ fontSize: "var(--type-label)", color: "var(--cyan-vivid)", fontWeight: 700 }}>{num(adProgress.toFixed(1))}%</span>
+            <div className="timing-grid">
+              {currentCards.map((card) => {
+                const pct = progressOf(card.start, card.end);
+                const now = Date.now();
+                const status = now < parseDate(card.start)
+                  ? t.dasha.startsOn.replace("{date}", num(card.start.slice(0, 10)))
+                  : now >= parseDate(card.end)
+                    ? t.dasha.ended
+                    : remaining(card.end);
+                const running = now >= parseDate(card.start) && now < parseDate(card.end);
+                return (
+                  <div key={card.label} className="current-period-card">
+                    <div className="current-period-head">
+                      <span className="dasha-level">{card.label.replace(/ \(.*\)$/, "")}</span>
+                      {running && <span className="badge badge-gold">{t.dasha.activeNow}</span>}
+                    </div>
+                    <h4 className="current-period-lord" style={{ color: card.color }}>{card.lord}</h4>
+                    {running ? (
+                      <>
+                        <div
+                          className="period-progress"
+                          role="progressbar"
+                          aria-label={`${card.lord} ${card.label}`}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={Math.round(pct)}
+                        >
+                          <div className="period-progress-fill" style={{ width: `${pct}%` }} />
+                        </div>
+                        <p className="timing-muted">{num(pct.toFixed(0))}%</p>
+                      </>
+                    ) : (
+                      <p className="timing-muted">{status}</p>
+                    )}
+                    <p className="timing-date">{num(card.start.slice(0, 10))} → {num(card.end.slice(0, 10))}</p>
+                    {running && <p className="timing-muted">{status}</p>}
                   </div>
-                  <h4 style={{ fontSize: "1.2rem", fontWeight: 700, color: "var(--cyan-vivid)", marginBottom: "var(--space-2)" }}>
-                    {lang === "ne" ? (t.planets.names[dashas.current_ad.lord as keyof typeof t.planets.names] || dashas.current_ad.lord) : dashas.current_ad.lord}
-                  </h4>
-                  <div style={{ width: "100%", height: "6px", background: "var(--border-subtle)", borderRadius: "3px", overflow: "hidden", marginBottom: "var(--space-2)" }}>
-                    <div style={{ width: `${adProgress}%`, height: "100%", background: "var(--cyan-vivid)" }} />
-                  </div>
-                  <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", fontFamily: "var(--font-mono)" }}>
-                    {num(dashas.current_ad.start.slice(0, 10))} → {num(dashas.current_ad.end.slice(0, 10))}
-                  </p>
-                </div>
-              )}
-
-              {/* PD */}
-              {dashas.current_pd && (
-                <div style={{ background: "var(--bg-subtle)", padding: "var(--space-4)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "var(--space-1)" }}>
-                    <span style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", letterSpacing: "0.05em" }}>{t.dasha.pratyantardasha}</span>
-                    <span style={{ fontSize: "var(--type-label)", color: "var(--text-high)", fontWeight: 700 }}>{num(pdProgress.toFixed(1))}%</span>
-                  </div>
-                  <h4 style={{ fontSize: "1.2rem", fontWeight: 700, color: "var(--text-high)", marginBottom: "var(--space-2)" }}>
-                    {lang === "ne" ? (t.planets.names[dashas.current_pd.lord as keyof typeof t.planets.names] || dashas.current_pd.lord) : dashas.current_pd.lord}
-                  </h4>
-                  <div style={{ width: "100%", height: "6px", background: "var(--border-subtle)", borderRadius: "3px", overflow: "hidden", marginBottom: "var(--space-2)" }}>
-                    <div style={{ width: `${pdProgress}%`, height: "100%", background: "var(--gold-vivid)" }} />
-                  </div>
-                  <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", fontFamily: "var(--font-mono)" }}>
-                    {num(dashas.current_pd.start.slice(0, 10))} → {num(dashas.current_pd.end.slice(0, 10))}
-                  </p>
-                </div>
-              )}
+                );
+              })}
             </div>
           </div>
 
-          {/* Mahadasha Timeline Accordion */}
-          <div className="card" style={{ padding: "var(--space-5)" }}>
-            <h4 style={{ fontSize: "var(--type-heading)", fontWeight: 700, marginBottom: "var(--space-3)", color: "var(--text-high)" }}>
-              {t.dasha.timelineTree}
-            </h4>
+          <LifeTimelineStrip
+            rows={rows}
+            labels={{ title: t.dasha.lifeTimeline, hint: t.dasha.clickPeriod, today: t.dasha.today, now: t.dasha.now, level: t.dasha.mahadashaShort }}
+            onSelect={jumpToRow}
+            parseDate={parseDate}
+            num={num}
+          />
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-              {dashas.mahadashas.map((md, idx) => {
-                const itemKey = `${md.lord}-${md.start}-${idx}`;
-                const isCurrent = dashas.current_md?.lord === md.lord;
-                const isExpanded = expandedKey === itemKey;
-
+          <div className="card timing-card">
+            <h4 className="timing-section-title">{t.dasha.timelineTree}</h4>
+            {currentPath && (
+              <p className="dasha-current-path">
+                <strong>{t.dasha.currentPath}:</strong> {currentPath}
+              </p>
+            )}
+            {rows.length === 0 ? (
+              <p className="timing-small">{t.dasha.noPeriods}</p>
+            ) : (
+            <div className="dasha-tree">
+              {rows.map((row) => {
+                const isExpanded = expandedKey === row.key;
+                const age = ageAt(row.start);
+                const rowName = `${row.title} ${levelLabels[0]}`;
                 return (
                   <div
-                    key={itemKey}
-                    style={{
-                      background: isCurrent ? "var(--gold-dim)" : "var(--bg-subtle)",
-                      border: isCurrent ? "1px solid var(--gold-border)" : "1px solid var(--border-subtle)",
-                      borderRadius: "var(--radius-sm)",
-                      overflow: "hidden",
+                    key={row.key}
+                    ref={(el) => {
+                      if (el) rowRefs.current.set(row.key, el);
+                      else rowRefs.current.delete(row.key);
                     }}
+                    className={`period-row${row.isCurrent ? " is-current" : ""}`}
                   >
-                    <div
-                      onClick={() => setExpandedKey(isExpanded ? null : itemKey)}
-                      style={{
-                        padding: "var(--space-3) var(--space-4)",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        cursor: "pointer",
-                      }}
-                      role="button"
+                    <button
+                      type="button"
+                      className="dasha-row-button"
+                      onClick={() => setExpandedKey(isExpanded ? null : row.key)}
                       aria-expanded={isExpanded}
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          setExpandedKey(isExpanded ? null : itemKey);
-                        }
-                      }}
+                      aria-current={row.isCurrent ? "true" : undefined}
+                      aria-label={(isExpanded ? t.dasha.collapsePeriod : t.dasha.expandPeriod).replace("{name}", rowName)}
                     >
-                      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+                      <span className="dasha-row-main">
                         {isExpanded ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
-                        <span style={{ fontWeight: 600, color: isCurrent ? "var(--gold-bright)" : "var(--text-high)" }}>
-                          {lang === "ne" ? `${t.planets.names[md.lord as keyof typeof t.planets.names] || md.lord} महादशा` : `${md.lord} Mahadasha`}
-                        </span>
-                        {isCurrent && <span className="badge badge-gold">{t.dasha.activeNow}</span>}
-                      </div>
-
-                      <span style={{ fontSize: "var(--type-label)", color: "var(--text-mid)", fontFamily: "var(--font-mono)" }}>
-                        {num(md.start.slice(0, 10))} → {num(md.end.slice(0, 10))} ({md.duration_years ? `${num(md.duration_years.toFixed(1))} ${t.dasha.years}` : ""})
+                        <span className="dasha-row-title">{row.title}</span>
+                        <span className="dasha-level">{levelLabels[0]}</span>
+                        {age && <span className="timing-muted">{age}</span>}
                       </span>
-                    </div>
+                      <span className="timing-date">
+                        {num(row.start.slice(0, 10))} → {num(row.end.slice(0, 10))}
+                        {row.durationYears ? ` (${num(row.durationYears.toFixed(1))} ${t.dasha.years})` : ""}
+                      </span>
+                    </button>
 
-                    {isExpanded && md.subs && (
-                      <div style={{ padding: "0 var(--space-4) var(--space-3) var(--space-6)", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 150px), 1fr))", gap: "var(--space-2)" }}>
-                        {md.subs.map((ad, adIdx) => (
-                          <div
-                            key={`${ad.lord}-${ad.start}-${adIdx}`}
-                            style={{
-                              background: "var(--bg-input)",
-                              padding: "var(--space-2) var(--space-3)",
-                              borderRadius: "var(--radius-sm)",
-                              border: "1px solid var(--border-subtle)",
-                            }}
-                          >
-                            <div style={{ fontWeight: 600, fontSize: "var(--type-label)", color: "var(--cyan-vivid)" }}>
-                              {lang === "ne" ? (t.planets.names[ad.lord as keyof typeof t.planets.names] || ad.lord) : ad.lord}
+                    {isExpanded && row.subs && (
+                      <div className="dasha-tree-children">
+                        {row.subs.map((sub, subIdx) => {
+                          const subKey = `${row.key}-ad-${subIdx}`;
+                          const subOpen = expandedSub === subKey;
+                          const subName = `${sub.title} ${levelLabels[1]}`;
+                          return (
+                            <div key={subKey} className={`period-row${sub.isCurrent ? " is-current" : ""}`}>
+                              <button
+                                type="button"
+                                className="dasha-row-button compact"
+                                onClick={() => sub.subs && setExpandedSub(subOpen ? null : subKey)}
+                                aria-expanded={sub.subs ? subOpen : undefined}
+                                aria-current={sub.isCurrent ? "true" : undefined}
+                                aria-label={sub.subs ? (subOpen ? t.dasha.collapsePeriod : t.dasha.expandPeriod).replace("{name}", subName) : subName}
+                              >
+                                <span className="dasha-row-main">
+                                  {sub.subs && (subOpen ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />)}
+                                  <span className="dasha-row-title">{sub.title}</span>
+                                  <span className="dasha-level">{levelLabels[1]}</span>
+                                </span>
+                                <span className="timing-date">{num(sub.start.slice(0, 10))} → {num(sub.end.slice(0, 10))}</span>
+                              </button>
+
+                              {subOpen && sub.subs && (
+                                <div className="dasha-tree-children level-2">
+                                  {sub.subs.map((pd, pdIdx) => {
+                                    const pdKey = `${subKey}-pd-${pdIdx}`;
+                                    const pdOpen = expandedPd === pdKey;
+                                    const pdName = `${pd.title} ${levelLabels[2]}`;
+                                    return (
+                                      <div key={pdKey} className={`period-row${pd.isCurrent ? " is-current" : ""}`}>
+                                        <button
+                                          type="button"
+                                          className="dasha-row-button compact"
+                                          onClick={() => pd.subs && setExpandedPd(pdOpen ? null : pdKey)}
+                                          aria-expanded={pd.subs ? pdOpen : undefined}
+                                          aria-current={pd.isCurrent ? "true" : undefined}
+                                          aria-label={pd.subs ? (pdOpen ? t.dasha.collapsePeriod : t.dasha.expandPeriod).replace("{name}", pdName) : pdName}
+                                        >
+                                          <span className="dasha-row-main">
+                                            {pd.subs && (pdOpen ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />)}
+                                            <span className="dasha-row-title">{pd.title}</span>
+                                            <span className="dasha-level">{levelLabels[2]}</span>
+                                          </span>
+                                          <span className="timing-date">{num(pd.start.slice(0, 10))} → {num(pd.end.slice(0, 10))}</span>
+                                        </button>
+
+                                        {pdOpen && pd.subs && (
+                                          <div className="dasha-sookshma-grid">
+                                            {pd.subs.map((sd, sdIdx) => (
+                                              <div
+                                                key={`${sd.title}-${sd.start}-${sdIdx}`}
+                                                className={`period-row dasha-sookshma-tile${sd.isCurrent ? " is-current" : ""}`}
+                                                aria-current={sd.isCurrent ? "true" : undefined}
+                                              >
+                                                <div className="dasha-row-main">
+                                                  <span className="dasha-row-title">{sd.title}</span>
+                                                  <span className="dasha-level">{levelLabels[3]}</span>
+                                                </div>
+                                                <div className="timing-date">{num(sd.start.slice(0, 10))} → {num(sd.end.slice(0, 10))}</div>
+                                              </div>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
+                                  <p className="timing-muted">{t.dasha.sookshmaNote}</p>
+                                </div>
+                              )}
                             </div>
-                            <div style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", fontFamily: "var(--font-mono)" }}>
-                              {num(ad.start.slice(0, 10))} → {num(ad.end.slice(0, 10))}
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>
                 );
               })}
             </div>
+            )}
           </div>
         </>
       )}
     </div>
   );
 };
+

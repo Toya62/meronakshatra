@@ -429,7 +429,10 @@ class TestVedicExtensions:
             rahu_sign = v.get("North Node")
             ketu_sign = v.get("South Node")
             assert rahu_sign is not None and ketu_sign is not None, v_name
-            assert signs.index(ketu_sign) == (signs.index(rahu_sign) + 6) % 12, v_name
+            if v_name == "D2":
+                assert {rahu_sign, ketu_sign} == {"Leo", "Cancer"}, v_name
+            else:
+                assert signs.index(ketu_sign) == (signs.index(rahu_sign) + 6) % 12, v_name
 
     def test_ashtakavarga(self):
         birth = BirthData(

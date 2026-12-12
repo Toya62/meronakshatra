@@ -128,6 +128,7 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
           a horizontal scrollbar. Nakshatra wraps; padding is compact. */}
       <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
         <table
+          className="stagger-rows"
           style={{
             width: "100%",
             borderCollapse: "collapse",

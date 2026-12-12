@@ -32,6 +32,7 @@ services:
     volumes:
       - ./corpus:/app/corpus
       - ./index:/app/index
+      - ./data:/app/data
 
   frontend:
     build:

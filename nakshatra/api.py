@@ -102,6 +102,7 @@ from nakshatra.transits import (
     TransitReport,
     TransitWindowReport,
     calculate_transits,
+    scan_sade_sati_and_double_transit,
     scan_transit_window,
 )
 from nakshatra.varshaphal import (
@@ -236,6 +237,57 @@ class TransitWindowResponse(BaseModel):
 
     success: bool = True
     data: TransitWindowReport
+    meta: dict = Field(default_factory=dict)
+
+
+class SadeSatiScanRequest(BaseModel):
+    """Dated Sade Sati / double-transit scan request."""
+
+    year: int = Field(..., ge=1, le=3000, description="Natal birth year")
+    month: int = Field(..., ge=1, le=12, description="Natal birth month")
+    day: int = Field(..., ge=1, le=31, description="Natal birth day")
+    hour: int = Field(..., ge=0, le=23, description="Natal birth hour (24-hour format)")
+    minute: int = Field(..., ge=0, le=59, description="Natal birth minute")
+    second: int = Field(0, ge=0, le=59, description="Natal birth second")
+    latitude: float = Field(..., ge=-90, le=90, description="Natal birth latitude")
+    longitude: float = Field(..., ge=-180, le=180, description="Natal birth longitude")
+    timezone: str = Field(..., description="IANA timezone")
+    place_name: str | None = Field(None, description="Place name")
+    ayanamsa: Ayanamsa = Field(Ayanamsa.JHORA_LAHIRI)
+    house_system: HouseSystem = Field(HouseSystem.WHOLE_SIGN)
+    years_back: int = Field(10, ge=1, le=30, description="Years to scan before now")
+    years_forward: int = Field(10, ge=1, le=30, description="Years to scan after now")
+
+
+class SadeSatiPeriod(BaseModel):
+    """One dated Sade Sati phase."""
+
+    phase: str
+    start: str
+    end: str
+    saturn_sign: str
+
+
+class DoubleTransitWindow(BaseModel):
+    """One dated window where Saturn and Jupiter double-transit houses."""
+
+    houses: list[int]
+    start: str
+    end: str
+
+
+class SadeSatiScanData(BaseModel):
+    """Dated Sade Sati periods and double-transit windows."""
+
+    sade_sati_periods: list[SadeSatiPeriod] = Field(default_factory=list)
+    double_transit_windows: list[DoubleTransitWindow] = Field(default_factory=list)
+
+
+class SadeSatiScanResponse(BaseModel):
+    """Dated Sade Sati / double-transit scan response."""
+
+    success: bool = True
+    data: SadeSatiScanData
     meta: dict = Field(default_factory=dict)
 
 
@@ -635,7 +687,9 @@ def _attach_chart_derived_context(chart: ChartData, birth_context: dict) -> list
     return missing
 
 
-def _build_chart(request: ChartRequest | TransitRequest | TransitWindowRequest) -> ChartData:
+def _build_chart(
+    request: ChartRequest | TransitRequest | TransitWindowRequest | SadeSatiScanRequest,
+) -> ChartData:
     """Calculate a natal chart from a ChartRequest or TransitRequest."""
     birth = BirthData(
         year=request.year,
@@ -930,6 +984,38 @@ async def scan_transit_window_endpoint(request: TransitWindowRequest) -> Transit
             meta={
                 "ayanamsa_used": request.ayanamsa.value,
                 "days_scanned": request.days,
+                "zodiac": "sidereal",
+            },
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Scan error: {str(e)}")
+
+
+@app.post("/transits/sade-sati-scan", response_model=SadeSatiScanResponse, tags=["Transits"])
+async def sade_sati_scan_endpoint(request: SadeSatiScanRequest) -> SadeSatiScanResponse:
+    """
+    Scan dated Sade Sati periods and double-transit windows for a natal chart.
+
+    Ingress-based scan from years_back before now to years_forward after
+    now (defaults 10 each way). Returns each Sade Sati phase with start
+    and end dates, plus every window where Saturn and Jupiter together
+    aspect/occupy the same houses from Lagna.
+    """
+    try:
+        natal_chart = _build_chart(request)
+        result = scan_sade_sati_and_double_transit(
+            natal_chart,
+            years_back=request.years_back,
+            years_forward=request.years_forward,
+        )
+        return SadeSatiScanResponse(
+            data=SadeSatiScanData(**result),
+            meta={
+                "ayanamsa_used": request.ayanamsa.value,
+                "years_back": request.years_back,
+                "years_forward": request.years_forward,
                 "zodiac": "sidereal",
             },
         )

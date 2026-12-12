@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Cinzel, JetBrains_Mono, IBM_Plex_Sans, Noto_Sans_Devanagari } from "next/font/google";
+import { Inter, Marcellus, JetBrains_Mono, Noto_Sans_Devanagari } from "next/font/google";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { ChartProvider } from "@/context/ChartContext";
 import { AuthModal } from "@/components/AuthModal";
 import { PricingModal } from "@/components/PricingModal";
+import { Starfield } from "@/components/Starfield";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -19,14 +20,14 @@ export const viewport: Viewport = {
   ],
 };
 
-const cinzel = Cinzel({
+const marcellus = Marcellus({
   subsets: ["latin"],
   variable: "--font-cinzel",
-  weight: ["500", "600", "700", "800"],
+  weight: ["400"],
   display: "swap",
 });
 
-const ibmPlexSans = IBM_Plex_Sans({
+const inter = Inter({
   subsets: ["latin"],
   variable: "--font-ibm-plex-sans",
   weight: ["300", "400", "500", "600", "700"],
@@ -87,7 +88,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${cinzel.variable} ${ibmPlexSans.variable} ${jetbrainsMono.variable} ${notoSansDevanagari.variable}`}
+      className={`${marcellus.variable} ${inter.variable} ${jetbrainsMono.variable} ${notoSansDevanagari.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -110,6 +111,7 @@ export default function RootLayout({
         />
       </head>
       <body suppressHydrationWarning>
+        <Starfield />
         <LanguageProvider>
           <AuthProvider>
             <ChartProvider>

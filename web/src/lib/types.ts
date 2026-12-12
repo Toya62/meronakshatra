@@ -181,6 +181,55 @@ export interface TransitReport {
   jupiter_gochar_summary: string;
 }
 
+export interface SadeSatiPeriod {
+  phase: string;
+  start: string;
+  end: string;
+  saturn_sign: string;
+}
+
+export interface DoubleTransitWindow {
+  houses: number[];
+  start: string;
+  end: string;
+}
+
+export interface TransitEvent {
+  event_type: string;
+  planet: string;
+  date: string;
+  sign_from?: string | null;
+  sign_to?: string | null;
+  house_from_lagna?: number | null;
+  house_from_moon?: number | null;
+  direction?: string | null;
+  description: string;
+}
+
+export interface ChandrashtamaPeriod {
+  sign: string;
+  start_date: string;
+  end_date: string;
+  house_from_moon: number;
+  description: string;
+}
+
+export interface TransitWindowReport {
+  start_date: string;
+  end_date: string;
+  days_scanned: number;
+  natal_lagna_sign: string;
+  natal_moon_sign: string;
+  events: TransitEvent[];
+  chandrashtama_periods: ChandrashtamaPeriod[];
+  summary: string;
+}
+
+export interface SadeSatiScanReport {
+  sade_sati_periods: SadeSatiPeriod[];
+  double_transit_windows: DoubleTransitWindow[];
+}
+
 export interface PanchangaLimb {
   name: string;
   lord?: string;

@@ -19,6 +19,7 @@ import { BirthDataInput } from "@/lib/types";
 import { getRandomBirthData } from "@/lib/randomBirth";
 import { checkApiHealth, acknowledgeAlerts, fetchProactiveAlertsFull, ProactiveAlert } from "@/lib/api";
 import { useChart } from "@/context/ChartContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { Sparkles } from "lucide-react";
 import {
   WorkspaceId,
@@ -34,6 +35,8 @@ const VARGAS = [
 ];
 
 export default function Home() {
+  const { lang } = useLanguage();
+  const isNe = lang === "ne";
   const [route, setRoute] = useState<WorkspaceRoute>({
     workspace: "kundali",
     subTab: "overview",
@@ -229,13 +232,57 @@ export default function Home() {
         />
 
         {chartData && showBirthEditor && (
-          <BirthForm
-            initialData={birthData}
-            onSubmit={handleCalculateChart}
-            onLoadSample={() => handleCalculateChart(getRandomBirthData())}
-            onCancel={() => setShowBirthEditor(false)}
-            loading={loadingChart}
-          />
+          <div
+            className="calm-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="birth-editor-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowBirthEditor(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setShowBirthEditor(false);
+            }}
+          >
+            <div className="calm-modal-card" style={{ maxWidth: "640px" }}>
+              <button
+                type="button"
+                onClick={() => setShowBirthEditor(false)}
+                aria-label={isNe ? "बन्द गर्नुहोस्" : "Close birth details"}
+                className="native-btn"
+                style={{ position: "absolute", top: "14px", right: "14px", padding: "6px" }}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+              <div>
+                <span className="modal-eyebrow">
+                  {isNe ? "तपाईंको जन्म विवरण" : "Your birth details"}
+                </span>
+                <h2 id="birth-editor-title" className="modal-title">
+                  {isNe ? (
+                    <>ताराहरूलाई <em>केही विवरण</em> चाहिन्छ।</>
+                  ) : (
+                    <>The stars need <em>a few details.</em></>
+                  )}
+                </h2>
+                <p className="modal-sub">
+                  {isNe
+                    ? "तपाईंको ठ्याक्कै जन्म समय र स्थानले कुण्डली बनाउँछ। विवरण तपाईंको ब्राउजरमै रहन्छ।"
+                    : "Your exact birth time and place shape your Kundli. Guest details stay in your browser."}
+                </p>
+              </div>
+              <BirthForm
+                initialData={birthData}
+                onSubmit={(data) => {
+                  handleCalculateChart(data);
+                  setShowBirthEditor(false);
+                }}
+                onLoadSample={() => handleCalculateChart(getRandomBirthData())}
+                onCancel={() => setShowBirthEditor(false)}
+                loading={loadingChart}
+              />
+            </div>
+          </div>
         )}
 
         {!chartData && route.workspace !== "kundali" && (

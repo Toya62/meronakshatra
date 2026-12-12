@@ -86,11 +86,13 @@ export const PricingModal: React.FC = () => {
         </button>
 
         <div>
-          <h2 id="pricing-modal-title" style={{ fontFamily: "var(--font-serif)", fontSize: "var(--type-title)", color: "var(--text-high)" }}>
-            Nakshatra Plans
+          <span className="modal-eyebrow">Nakshatra Plans</span>
+          <h2 id="pricing-modal-title" className="modal-title">
+            Simple, <em>honest pricing.</em>
           </h2>
-          <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "4px" }}>
-            Core D1, Vimshottari MD/AD, Panchanga, and daily Rashifal are free with no sign-in required.
+          <p className="modal-sub">
+            Your chart, placements, yogas and life cycles are free, with no sign-in required.
+            Pro unlocks the professional depth and a higher daily AI limit.
           </p>
         </div>
 
@@ -155,6 +157,10 @@ export const PricingModal: React.FC = () => {
             </button>
           </div>
         </div>
+
+        <p style={{ fontSize: "var(--type-small)", color: "var(--text-low)", margin: 0, textAlign: "center" }}>
+          Cancel anytime. The free chart stays free either way.
+        </p>
 
         {error && (
           <div role="alert" style={{ color: "var(--rose)", fontSize: "var(--type-small)" }}>

@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import { ErrorRetryState } from "@/ui/ErrorRetryState";
-import { BirthDataInput, SadeSatiScanReport, TransitReport } from "@/lib/types";
-import { fetchSadeSatiScan, fetchTransits } from "@/lib/api";
+import { BirthDataInput, SadeSatiScanReport, TransitReport, TransitWindowReport } from "@/lib/types";
+import { fetchSadeSatiScan, fetchTransits, fetchTransitWindow } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
 import { Compass, AlertTriangle, ShieldCheck, Sparkles, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import { houseLabels } from "@/lib/houseLabels";
@@ -39,6 +39,9 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
   const [scan, setScan] = useState<SadeSatiScanReport | null>(null);
   const [scanLoading, setScanLoading] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
+  const [windowReport, setWindowReport] = useState<TransitWindowReport | null>(null);
+  const [windowLoading, setWindowLoading] = useState(false);
+  const [windowError, setWindowError] = useState<string | null>(null);
 
   const loadScan = async () => {
     setScanLoading(true);
@@ -52,8 +55,21 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
     }
   };
 
+  const loadWindow = async () => {
+    setWindowLoading(true);
+    setWindowError(null);
+    try {
+      setWindowReport(await fetchTransitWindow(birth, 180));
+    } catch (e: unknown) {
+      setWindowError((e as Error).message);
+    } finally {
+      setWindowLoading(false);
+    }
+  };
+
   useEffect(() => {
     loadScan();
+    loadWindow();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [birth]);
 
@@ -399,6 +415,103 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
                 </tbody>
               </table>
             </div>
+          </div>
+
+          {/* Upcoming ingresses and stations */}
+          <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+            <div>
+              <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, color: "var(--text-high)", margin: 0 }}>
+                {isNe ? "आगामी परिवर्तनहरू" : "Upcoming changes"}
+              </h3>
+              <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
+                {isNe
+                  ? "अर्को १८० दिनमा राशि परिवर्तन र वक्री/मार्गी हुने मितिहरू।"
+                  : "Sign changes and stations in the next 180 days."}
+              </p>
+            </div>
+
+            {windowLoading && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} width="100%" height="32px" />
+                ))}
+              </div>
+            )}
+            {windowError && <ErrorRetryState message={windowError} onRetry={loadWindow} />}
+
+            {windowReport && !windowLoading && (() => {
+              const events = windowReport.events
+                .filter((e) => !(e.event_type === "ingress" && e.planet === "Moon"))
+                .slice()
+                .sort((a, b) => a.date.localeCompare(b.date));
+              const nextChandra = windowReport.chandrashtama_periods.find(
+                (p) => p.end_date >= todayStr
+              );
+              return (
+                <>
+                  {events.length === 0 && (
+                    <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", margin: 0 }}>
+                      {isNe ? "यस अवधिमा परिवर्तन छैन।" : "No changes in this window."}
+                    </p>
+                  )}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                    {events.map((e, idx) => (
+                      <div
+                        key={`${e.planet}-${e.date}-${idx}`}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                          gap: "var(--space-2)",
+                          padding: "var(--space-2) var(--space-3)",
+                          borderRadius: "var(--radius-sm)",
+                          background: "var(--bg-subtle)",
+                          border: "1px solid var(--border-subtle)",
+                        }}
+                      >
+                        <span style={{ fontSize: "var(--type-small)", color: "var(--text-high)" }}>
+                          <strong>
+                            {isNe
+                              ? t.planets.names[e.planet as keyof typeof t.planets.names] || e.planet
+                              : e.planet}
+                          </strong>{" "}
+                          {e.event_type === "ingress" && e.sign_to
+                            ? isNe
+                              ? `${t.zodiac.signs[e.sign_to as keyof typeof t.zodiac.signs] || e.sign_to} राशिमा प्रवेश`
+                              : `enters ${e.sign_to}`
+                            : e.direction === "retrograde"
+                              ? isNe
+                                ? "वक्री हुन्छ"
+                                : "turns retrograde"
+                              : isNe
+                                ? "मार्गी हुन्छ"
+                                : "turns direct"}
+                          {e.house_from_moon ? (
+                            <span style={{ color: "var(--text-mid)" }}>
+                              {" · "}
+                              {isNe ? `चन्द्रमाबाट भाव ${num(e.house_from_moon)}` : `House ${e.house_from_moon} from Moon`}
+                              {" · "}
+                              {houseLabels(isNe)[e.house_from_moon - 1]}
+                            </span>
+                          ) : null}
+                        </span>
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>
+                          {num(e.date.slice(0, 10))}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  {nextChandra && (
+                    <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", margin: 0 }}>
+                      {isNe
+                        ? `चन्द्राष्टम: ${num(nextChandra.start_date.slice(0, 10))} देखि ${num(nextChandra.end_date.slice(0, 10))} सम्म।`
+                        : `Chandrashtama: ${nextChandra.start_date.slice(0, 10)} to ${nextChandra.end_date.slice(0, 10)}.`}
+                    </p>
+                  )}
+                </>
+              );
+            })()}
           </div>
 
           {/* Dated Sade Sati periods and double-transit windows */}

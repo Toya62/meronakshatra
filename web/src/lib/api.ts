@@ -16,6 +16,7 @@ import {
   TimezoneOffsetInfo,
   TransitReport,
   SadeSatiScanReport,
+  TransitWindowReport,
   YogaResult,
   DomainPrediction,
   RemediesReport,
@@ -163,6 +164,40 @@ export async function fetchSadeSatiScan(
     return json.data;
   } catch (err) {
     throw new Error(formatFetchError(err, "Sade Sati scan"));
+  }
+}
+
+export async function fetchTransitWindow(
+  natal: BirthDataInput,
+  days: number = 180
+): Promise<TransitWindowReport> {
+  const baseUrl = getApiBaseUrl();
+  try {
+    const json = await fetchJsonWithTimeout<{ data: TransitWindowReport }>(
+      `${baseUrl}/transits/window`,
+      {
+        method: "POST",
+        timeoutMs: 60_000,
+        body: JSON.stringify({
+          year: natal.year,
+          month: natal.month,
+          day: natal.day,
+          hour: natal.hour,
+          minute: natal.minute,
+          second: natal.second ?? 0,
+          latitude: natal.latitude,
+          longitude: natal.longitude,
+          timezone: natal.timezone,
+          place_name: natal.place_name,
+          ayanamsa: natal.ayanamsa || "jhora_lahiri",
+          house_system: natal.house_system || "WholeSign",
+          days,
+        }),
+      }
+    );
+    return json.data;
+  } catch (err) {
+    throw new Error(formatFetchError(err, "Transit window scan"));
   }
 }
 

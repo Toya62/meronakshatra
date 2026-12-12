@@ -334,7 +334,9 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, chart, onNavigateToC
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
               {dashas.mahadashas.map((md, idx) => {
                 const itemKey = `${md.lord}-${md.start}-${idx}`;
-                const isCurrent = dashas.current_md?.lord === md.lord;
+                const isCurrent =
+                  dashas.current_md?.lord === md.lord &&
+                  dashas.current_md?.start === md.start;
                 const isExpanded = expandedKey === itemKey;
 
                 return (
@@ -381,14 +383,18 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, chart, onNavigateToC
 
                     {isExpanded && md.subs && (
                       <div style={{ padding: "0 var(--space-4) var(--space-3) var(--space-6)", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 150px), 1fr))", gap: "var(--space-2)" }}>
-                        {md.subs.map((ad, adIdx) => (
+                        {md.subs.map((ad, adIdx) => {
+                          const isCurrentAd =
+                            dashas.current_ad?.lord === ad.lord &&
+                            dashas.current_ad?.start === ad.start;
+                          return (
                           <div
                             key={`${ad.lord}-${ad.start}-${adIdx}`}
                             style={{
-                              background: "var(--bg-input)",
+                              background: isCurrentAd ? "var(--gold-dim)" : "var(--bg-input)",
                               padding: "var(--space-2) var(--space-3)",
                               borderRadius: "var(--radius-sm)",
-                              border: "1px solid var(--border-subtle)",
+                              border: isCurrentAd ? "1px solid var(--gold-border)" : "1px solid var(--border-subtle)",
                             }}
                           >
                             <div style={{ fontWeight: 600, fontSize: "var(--type-label)", color: "var(--cyan-vivid)" }}>
@@ -397,8 +403,14 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, chart, onNavigateToC
                             <div style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", fontFamily: "var(--font-mono)" }}>
                               {num(ad.start.slice(0, 10))} → {num(ad.end.slice(0, 10))}
                             </div>
+                            {isCurrentAd && (
+                              <span className="badge badge-gold" style={{ marginTop: "4px" }}>
+                                {t.dasha.activeNow}
+                              </span>
+                            )}
                           </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>

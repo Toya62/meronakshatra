@@ -88,6 +88,31 @@ export const KundaliWorkspace: React.FC<Props> = ({
 
       {chartData && activeSub === "overview" && (
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)" }}>
+          {/* Quick Divisional Switcher (D1 / D9 / D10) */}
+          <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+            {(["D1", "D9", "D10"] as const).map((v) => {
+              const active = selectedVarga === v;
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => onVargaChange(v)}
+                  className="native-btn transition-smooth"
+                  style={{
+                    padding: "5px 12px",
+                    borderRadius: "999px",
+                    fontSize: "0.8125rem",
+                    fontWeight: active ? 600 : 500,
+                    background: active ? "var(--gold-primary)" : "var(--bg-subtle)",
+                    color: active ? "#FFFFFF" : "var(--text-mid)",
+                    borderColor: active ? "var(--gold-primary)" : "var(--border-subtle)",
+                  }}
+                >
+                  {v}
+                </button>
+              );
+            })}
+          </div>
           {/* Authentic Side-by-Side D1 Lagna + Independent Right-Chart Varga */}
           <div className="dual-chart-grid">
             <div className="card" style={{ padding: "var(--space-4)" }}>

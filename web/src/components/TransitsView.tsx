@@ -182,7 +182,7 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
               {t.transits.currentPositions}
             </h3>
             <div style={{ overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--type-body)", textAlign: "left" }}>
+              <table className="stagger-rows" style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--type-body)", textAlign: "left" }}>
                 <thead>
                   <tr style={{ borderBottom: "1px solid var(--border-subtle)", color: "var(--text-mid)", fontSize: "var(--type-micro)" }}>
                     <th style={{ padding: "var(--space-2)" }}>{t.transits.tablePlanet}</th>

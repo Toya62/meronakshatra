@@ -133,7 +133,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
       )}
 
       {chartData && activeSub === "overview" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)" }}>
+        <div key={activeSub} className="fade-up-soft" style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)" }}>
           {/* Quick Divisional Switcher (D1 / D9 / D10) */}
           <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
             {(["D1", "D9", "D10"] as const).map((v) => {

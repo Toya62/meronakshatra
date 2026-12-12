@@ -300,10 +300,10 @@ export const ConsultationView: React.FC<Props> = ({
         if (last && last.role === "assistant") {
           const isOffline = /failed to fetch|networkerror|load failed|network request failed|connection refused/i.test(errMsg);
           const errorHelp = timeoutSignal.aborted
-            ? `\n\n⚠️ **Consultation Timed Out**\n\nThe backend did not answer within 2 minutes. It may be offline or busy. Please retry.`
+            ? `\n\n**Consultation Timed Out**\n\nThe backend did not answer within 2 minutes. It may be offline or busy. Please retry.`
             : isOffline
-            ? `\n\n⚠️ **Backend Unreachable**\n\nThe consultation backend could not be reached. It may be offline. Please check the backend and retry.`
-            : `\n\n⚠️ **Consultation Error**: ${errMsg}`;
+            ? `\n\n**Backend Unreachable**\n\nThe consultation backend could not be reached. It may be offline. Please check the backend and retry.`
+            : `\n\n**Consultation Error**: ${errMsg}`;
           updated[updated.length - 1] = {
             ...last,
             text: last.text ? last.text + errorHelp : errorHelp.trim(),
@@ -939,7 +939,7 @@ export const ConsultationView: React.FC<Props> = ({
                 )}
 
                 {/* Inline Retry Consultation button on error */}
-                {!isUser && !m.isStreaming && m.text.includes("⚠️") && (
+                {!isUser && !m.isStreaming && (m.text.includes("**Consultation") || m.text.includes("**Backend Unreachable**")) && (
                   <div style={{ marginTop: "var(--space-3)", paddingTop: "var(--space-2)", borderTop: "1px solid var(--border-subtle)" }}>
                     <button
                       type="button"

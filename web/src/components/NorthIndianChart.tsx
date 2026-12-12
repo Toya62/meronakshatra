@@ -536,8 +536,14 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                 </g>
               )}
 
-              {/* Borderless Typographic Planet Tokens with Density Breakpoints */}
-              <g transform={`translate(${ch.contentPos.x}, ${ch.contentPos.y})`}>
+              {/* Borderless Typographic Planet Tokens with Density Breakpoints.
+                  Keyed by varga so tokens settle in on D1/D9/D10 switch
+                  while the frame and labels never move. */}
+              <g
+                key={`tokens-${vKey}-${ch.house}`}
+                className="token-settle"
+                transform={`translate(${ch.contentPos.x}, ${ch.contentPos.y})`}
+              >
                 {(() => {
                   const n = planets.length;
                   if (n === 0) return null;

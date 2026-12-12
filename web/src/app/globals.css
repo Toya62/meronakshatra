@@ -2341,3 +2341,53 @@ body {
     opacity: 0.85;
   }
 }
+
+/* Modal entrances: backdrop fades, card rises and settles. */
+@keyframes backdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modalCardIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.modal-backdrop,
+.calm-modal-backdrop {
+  animation: backdropIn var(--motion-micro) ease both;
+}
+.modal-dialog,
+.calm-modal-card {
+  animation: modalCardIn 260ms var(--motion-ease) both;
+}
+
+/* Table rows stagger in, capped so long tables stay instant. */
+@keyframes rowIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.stagger-rows tbody tr {
+  animation: rowIn var(--motion-panel) var(--motion-ease) both;
+}
+.stagger-rows tbody tr:nth-child(1) { animation-delay: 0ms; }
+.stagger-rows tbody tr:nth-child(2) { animation-delay: 20ms; }
+.stagger-rows tbody tr:nth-child(3) { animation-delay: 40ms; }
+.stagger-rows tbody tr:nth-child(4) { animation-delay: 60ms; }
+.stagger-rows tbody tr:nth-child(5) { animation-delay: 80ms; }
+.stagger-rows tbody tr:nth-child(6) { animation-delay: 100ms; }
+.stagger-rows tbody tr:nth-child(7) { animation-delay: 120ms; }
+.stagger-rows tbody tr:nth-child(8) { animation-delay: 140ms; }
+.stagger-rows tbody tr:nth-child(9) { animation-delay: 160ms; }
+.stagger-rows tbody tr:nth-child(10) { animation-delay: 180ms; }
+.stagger-rows tbody tr:nth-child(11) { animation-delay: 200ms; }
+.stagger-rows tbody tr:nth-child(12) { animation-delay: 220ms; }
+.stagger-rows tbody tr:nth-child(n + 13) { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop,
+  .calm-modal-backdrop,
+  .modal-dialog,
+  .calm-modal-card,
+  .stagger-rows tbody tr {
+    animation: none;
+  }
+}

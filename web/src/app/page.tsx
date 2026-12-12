@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { X } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Sidebar } from "@/components/Sidebar";
 import { ActiveNativeBar } from "@/components/ActiveNativeBar";
@@ -404,7 +405,7 @@ export default function Home() {
                 className="btn-ghost"
                 aria-label="Close legal notice"
               >
-                ✕
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
 

@@ -1341,8 +1341,15 @@ button[aria-label*="OpenUI"] {
 .card-gold {
   border-radius: 16px;
   padding: 20px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, box-shadow 180ms ease;
   animation: fadeInUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.tabular-nums,
+table td,
+table th {
+  font-variant-numeric: tabular-nums;
 }
 
 .active-native-bar {

@@ -5,13 +5,30 @@ import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { BirthDataInput, SadeSatiScanReport, TransitReport } from "@/lib/types";
 import { fetchSadeSatiScan, fetchTransits } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
-import { Compass, AlertTriangle, ShieldCheck, Sparkles, Calendar } from "lucide-react";
+import { Compass, AlertTriangle, ShieldCheck, Sparkles, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { houseLabels } from "@/lib/houseLabels";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   birth: BirthDataInput;
   onNavigateToChart?: () => void;
 }
+
+const SIGN_NUM: Record<string, number> = {
+  Aries: 1, Taurus: 2, Gemini: 3, Cancer: 4, Leo: 5, Virgo: 6,
+  Libra: 7, Scorpio: 8, Sagittarius: 9, Capricorn: 10, Aquarius: 11, Pisces: 12,
+};
+
+const PLANET_ABBR: Record<string, string> = {
+  Sun: "Su", Moon: "Mo", Mars: "Ma", Mercury: "Me", Jupiter: "Ju",
+  Venus: "Ve", Saturn: "Sa", Rahu: "Ra", Ketu: "Ke",
+};
+
+// Fixed North Indian house centres in a 400x400 box, H1 to H12.
+const HOUSE_CENTRES: [number, number][] = [
+  [200, 92], [100, 46], [46, 100], [92, 200], [46, 300], [100, 354],
+  [200, 308], [300, 354], [354, 300], [308, 200], [354, 100], [300, 46],
+];
 
 export const TransitsView: React.FC<Props> = ({ birth }) => {
   const { t, lang, num, deg } = useLanguage();
@@ -57,6 +74,21 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
     loadTransits(transitDate);
   }, [birth, transitDate]);
 
+  const isNe = lang === "ne";
+  const todayStr = new Date().toISOString().split("T")[0];
+
+  const stepDate = (days: number) => {
+    const d = new Date(`${transitDate}T12:00:00`);
+    d.setDate(d.getDate() + days);
+    setTransitDate(d.toISOString().split("T")[0]);
+  };
+
+  const stepMonth = (months: number) => {
+    const d = new Date(`${transitDate}T12:00:00`);
+    d.setMonth(d.getMonth() + months);
+    setTransitDate(d.toISOString().split("T")[0]);
+  };
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
       {/* Top Controller */}
@@ -71,10 +103,17 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
           <label style={{ fontSize: "var(--type-label)", color: "var(--text-mid)", display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
             <Calendar size={13} aria-hidden="true" /> {t.transits.transitDate}
           </label>
+          <button type="button" className="chip" onClick={() => stepMonth(-1)} aria-label={isNe ? "एक महिना अगाडि" : "One month back"}>
+            <ChevronLeft size={13} aria-hidden="true" />
+            <ChevronLeft size={13} aria-hidden="true" style={{ marginLeft: "-9px" }} />
+          </button>
+          <button type="button" className="chip" onClick={() => stepDate(-1)} aria-label={isNe ? "एक दिन अगाडि" : "One day back"}>
+            <ChevronLeft size={13} aria-hidden="true" />
+          </button>
           <input
             type="date"
             value={transitDate}
@@ -82,6 +121,21 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
             style={{ width: "auto" }}
             aria-label="Transit evaluation date"
           />
+          <button type="button" className="chip" onClick={() => stepDate(1)} aria-label={isNe ? "एक दिन पछाडि" : "One day forward"}>
+            <ChevronRight size={13} aria-hidden="true" />
+          </button>
+          <button type="button" className="chip" onClick={() => stepMonth(1)} aria-label={isNe ? "एक महिना पछाडि" : "One month forward"}>
+            <ChevronRight size={13} aria-hidden="true" />
+            <ChevronRight size={13} aria-hidden="true" style={{ marginLeft: "-9px" }} />
+          </button>
+          <button
+            type="button"
+            className={`chip${transitDate === todayStr ? " active" : ""}`}
+            onClick={() => setTransitDate(todayStr)}
+            aria-pressed={transitDate === todayStr}
+          >
+            {isNe ? "आज" : "Today"}
+          </button>
         </div>
       </div>
 
@@ -144,6 +198,34 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
                 )}
               </p>
 
+              <div style={{ display: "flex", gap: "4px", marginTop: "var(--space-3)" }} role="img" aria-label={isNe ? "साढेसाती चरण" : "Sade Sati phase"}>
+                {[
+                  { house: 12, en: "Rising", ne: "उदय" },
+                  { house: 1, en: "Peak", ne: "शिखर" },
+                  { house: 2, en: "Setting", ne: "अस्त" },
+                ].map((phase) => {
+                  const active = report.sade_sati.is_active && report.sade_sati.house_from_moon === phase.house;
+                  return (
+                    <div
+                      key={phase.house}
+                      style={{
+                        flex: 1,
+                        textAlign: "center",
+                        padding: "6px 2px",
+                        borderRadius: "var(--radius-sm)",
+                        fontSize: "var(--type-micro)",
+                        fontWeight: active ? 700 : 500,
+                        background: active ? "var(--gold-dim)" : "var(--bg-subtle)",
+                        border: active ? "1px solid var(--gold-border)" : "1px solid var(--border-subtle)",
+                        color: active ? "var(--gold-bright)" : "var(--text-mid)",
+                      }}
+                    >
+                      {isNe ? phase.ne : phase.en}
+                    </div>
+                  );
+                })}
+              </div>
+
               {(report.sade_sati.is_ashtama_shani || report.sade_sati.is_kantaka_shani) && (
                 <div style={{ marginTop: "var(--space-3)", display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
                   {report.sade_sati.is_ashtama_shani && (
@@ -173,7 +255,87 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
               <p style={{ fontSize: "var(--type-body)", color: "var(--text-mid)", lineHeight: 1.5 }}>
                 {t.transits.doubleTransitDesc}
               </p>
+              {scan && (() => {
+                const next = scan.double_transit_windows.find((w) => w.end >= todayStr);
+                if (!next) return null;
+                const running = next.start <= todayStr;
+                return (
+                  <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-2)" }}>
+                    {running
+                      ? isNe
+                        ? `हाल चलिरहेको छ, ${num(next.end)} सम्म।`
+                        : `Running now, until ${next.end}.`
+                      : isNe
+                        ? `अर्को अवधि: ${num(next.start)} देखि ${num(next.end)} सम्म।`
+                        : `Next window: ${next.start} to ${next.end}.`}
+                  </p>
+                );
+              })()}
             </div>
+          </div>
+
+          {/* Transit chart over natal houses */}
+          <div className="card" style={{ padding: "var(--space-5)" }}>
+            <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, margin: "0 0 var(--space-1)", color: "var(--text-high)" }}>
+              {isNe ? "गोचर कुण्डली" : "Transit chart"}
+            </h3>
+            <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", margin: "0 0 var(--space-3)" }}>
+              {isNe
+                ? "जन्म लग्नबाट भावहरू। नीलो अक्षर गोचर ग्रह हुन्, अङ्क राशि हो।"
+                : "Houses from the natal Lagna. Blue letters are transiting planets, the number is the sign."}
+            </p>
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <svg
+                viewBox="0 0 400 400"
+                role="img"
+                aria-label={isNe ? "गोचर कुण्डली" : "Transit chart"}
+                style={{ width: "min(420px, 100%)", height: "auto" }}
+              >
+                <rect x="1" y="1" width="398" height="398" fill="none" stroke="var(--border-subtle)" strokeWidth="1.5" />
+                <line x1="0" y1="0" x2="400" y2="400" stroke="var(--border-subtle)" />
+                <line x1="400" y1="0" x2="0" y2="400" stroke="var(--border-subtle)" />
+                <polygon points="200,0 400,200 200,400 0,200" fill="none" stroke="var(--border-subtle)" />
+                {HOUSE_CENTRES.map(([cx, cy], i) => {
+                  const house = i + 1;
+                  const lagnaSign = (() => {
+                    const ref = report.planets[0];
+                    if (!ref) return 1;
+                    return ((SIGN_NUM[ref.sign] - ref.house_from_lagna) % 12 + 12) % 12 + 1;
+                  })();
+                  const signNum = ((lagnaSign + house - 2) % 12) + 1;
+                  const inHouse = report.planets.filter((p) => p.house_from_lagna === house);
+                  const isDouble = report.double_transit_houses.includes(house);
+                  return (
+                    <g key={house}>
+                      {isDouble && (
+                        <circle cx={cx} cy={cy} r="34" fill="var(--gold-dim)" stroke="var(--gold-border)" strokeDasharray="4 3" />
+                      )}
+                      <text x={cx} y={cy - 16} textAnchor="middle" fontSize="11" fill="var(--text-low)" fontFamily="var(--font-mono)">
+                        {num(signNum)}
+                      </text>
+                      <text
+                        x={cx}
+                        y={cy + 8}
+                        textAnchor="middle"
+                        fontSize="15"
+                        fontWeight="700"
+                        fill="var(--cyan-vivid)"
+                      >
+                        {inHouse.map((p) => `${PLANET_ABBR[p.name] || p.name}${p.retrograde ? "℞" : ""}`).join(" ")}
+                      </text>
+                      <text x={cx} y={cy + 26} textAnchor="middle" fontSize="10" fill="var(--text-mid)">
+                        {houseLabels(isNe)[i]}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+            <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", margin: "var(--space-2) 0 0", textAlign: "center" }}>
+              {isNe
+                ? "सुनौलो घेरा दोहोरो गोचर भएको भाव हो।"
+                : "A gold ring marks a double-transit house."}
+            </p>
           </div>
 
           {/* Planetary Transits Table */}
@@ -215,9 +377,15 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
                       </td>
                       <td style={{ padding: "var(--space-3) var(--space-2)" }}>
                         {lang === "ne" ? `भाव ${num(p.house_from_lagna)}` : `House ${p.house_from_lagna}`}
+                        <span style={{ color: "var(--text-mid)", fontSize: "var(--type-micro)" }}>
+                          {" · "}{houseLabels(isNe)[p.house_from_lagna - 1]}
+                        </span>
                       </td>
                       <td style={{ padding: "var(--space-3) var(--space-2)", color: "var(--gold-bright)", fontWeight: 500 }}>
                         {lang === "ne" ? `भाव ${num(p.house_from_moon)}` : `House ${p.house_from_moon}`}
+                        <span style={{ color: "var(--text-mid)", fontSize: "var(--type-micro)", fontWeight: 400 }}>
+                          {" · "}{houseLabels(isNe)[p.house_from_moon - 1]}
+                        </span>
                       </td>
                       <td style={{ padding: "var(--space-3) var(--space-2)" }}>
                         {p.retrograde ? (

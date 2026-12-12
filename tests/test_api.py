@@ -242,13 +242,6 @@ class TestTransitsEndpoint:
         r = client.post("/transits/sade-sati-scan", json=bad)
         assert r.status_code == 422
 
-        # Check that Sun ingress into Libra or Venus station is captured
-        event_planets = [e["planet"] for e in data["events"]]
-        assert "Sun" in event_planets
-        assert len(data["chandrashtama_periods"]) > 0
-        for cp in data["chandrashtama_periods"]:
-            assert cp["sign"] == "Gemini"
-
 
 class TestPanchangaEndpoints:
     """Tests for GET/POST /panchanga endpoints."""

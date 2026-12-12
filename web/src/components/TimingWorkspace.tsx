@@ -27,6 +27,9 @@ export const TimingWorkspace: React.FC<Props> = ({
   const isNe = lang === "ne";
   const [report, setReport] = useState<TransitReport | null>(null);
   const [scan, setScan] = useState<SadeSatiScanReport | null>(null);
+  const [dashaSystem, setDashaSystem] = useState<"vimshottari" | "yogini" | "tribhagi">("vimshottari");
+  const [tribhagiVariant, setTribhagiVariant] = useState<"balanced" | "unbalanced">("balanced");
+  const [transitDate, setTransitDate] = useState(() => new Date().toISOString().split("T")[0]);
 
   useEffect(() => {
     let active = true;
@@ -103,9 +106,10 @@ export const TimingWorkspace: React.FC<Props> = ({
       date: nextDouble.start,
     });
   }
-  const nextChange = nextChanges
+  const upcomingChanges = nextChanges
     .filter((c) => c.date >= today)
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const nextChange = upcomingChanges[0];
 
   const stripItems: { label: string; value: string }[] = [];
   if (dashas?.current_md && dashas?.current_ad) {
@@ -142,45 +146,34 @@ export const TimingWorkspace: React.FC<Props> = ({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+    <div className="timing-stack">
       {stripItems.length > 0 && (
-        <div
-          className="card"
-          style={{
-            padding: "var(--space-4) var(--space-5)",
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-            gap: "var(--space-4)",
-          }}
-        >
-          {stripItems.map((item) => (
-            <div key={item.label}>
-              <div
-                style={{
-                  fontSize: "var(--type-micro)",
-                  color: "var(--text-mid)",
-                  letterSpacing: isNe ? undefined : "0.06em",
-                  textTransform: isNe ? undefined : "uppercase",
-                }}
-              >
-                {item.label}
+        <details className="card timing-summary">
+          <summary>{t.dasha.timingSummary}</summary>
+          <div className="timing-summary-grid">
+            {stripItems.map((item) => (
+              <div key={item.label}>
+                <div className="timing-summary-label">{item.label}</div>
+                <div className="timing-summary-value">{item.value}</div>
               </div>
-              <div
-                style={{
-                  fontSize: "var(--type-body)",
-                  fontWeight: 600,
-                  color: "var(--text-high)",
-                  marginTop: "2px",
-                }}
-              >
-                {item.value}
+            ))}
+            {upcomingChanges.length > 1 && (
+              <div className="timing-upcoming">
+                <div className="timing-summary-label">{t.transits.upcomingChanges}</div>
+                <ul>
+                  {upcomingChanges.map((change) => (
+                    <li key={`${change.label}-${change.date}`}>
+                      {change.label} · <span className="timing-mono">{num(change.date)}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
-          ))}
-        </div>
+            )}
+          </div>
+        </details>
       )}
 
-      <div style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+      <div className="timing-tabs-wrap">
         <WorkspaceTabs
           tabs={tabs}
           activeTab={activeSub}
@@ -189,23 +182,30 @@ export const TimingWorkspace: React.FC<Props> = ({
         />
       </div>
 
-      {activeSub === "dasha" && (
+      <div className="timing-hidden-panel" hidden={activeSub !== "dasha"}>
         <DashaView
           dashas={chartData?.dashas}
           birth={birthData}
           chart={chartData}
           onNavigateToChart={onNavigateToKundali}
+          system={dashaSystem}
+          onSystemChange={setDashaSystem}
+          tribhagiVariant={tribhagiVariant}
+          onTribhagiVariantChange={setTribhagiVariant}
         />
-      )}
+      </div>
 
-      {activeSub === "transits" && (
+      <div className="timing-hidden-panel" hidden={activeSub !== "transits"}>
         <TransitsView
           birth={birthData}
           onNavigateToChart={onNavigateToKundali}
           initialReport={report}
           initialScan={scan}
+          transitDate={transitDate}
+          onTransitDateChange={setTransitDate}
         />
-      )}
+      </div>
     </div>
   );
 };
+

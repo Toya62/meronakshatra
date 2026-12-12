@@ -14,6 +14,8 @@ interface Props {
   onNavigateToChart?: () => void;
   initialReport?: TransitReport | null;
   initialScan?: SadeSatiScanReport | null;
+  transitDate?: string;
+  onTransitDateChange?: (date: string) => void;
 }
 
 const SIGN_NUM: Record<string, number> = {
@@ -32,9 +34,11 @@ const HOUSE_CENTRES: [number, number][] = [
   [200, 308], [300, 354], [354, 300], [308, 200], [354, 100], [300, 46],
 ];
 
-export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialScan }) => {
+export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialScan, transitDate: controlledDate, onTransitDateChange }) => {
   const { t, lang, num, deg } = useLanguage();
-  const [transitDate, setTransitDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [internalDate, setInternalDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const transitDate = controlledDate ?? internalDate;
+  const setTransitDate = (next: string) => { setInternalDate(next); onTransitDateChange?.(next); };
   const [report, setReport] = useState<TransitReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -116,42 +120,57 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
     setTransitDate(d.toISOString().split("T")[0]);
   };
 
+  const ordinal = (house: number): string => {
+    if (isNe) return num(house);
+    const suffix = house === 1 ? "st" : house === 2 ? "nd" : house === 3 ? "rd" : "th";
+    return `${house}${suffix}`;
+  };
+  const sadePeriod = scan?.sade_sati_periods.find(
+    (period) => period.start <= transitDate && transitDate <= period.end
+  ) ?? scan?.sade_sati_periods.find((period) => period.start > transitDate);
+  const phaseDescriptions: Record<number, string> = {
+    12: t.transits.phaseRisingDesc,
+    1: t.transits.phasePeakDesc,
+    2: t.transits.phaseSettingDesc,
+  };
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+    <div className="timing-stack">
       {/* Top Controller */}
-      <div className="card" style={{ padding: "var(--space-4) var(--space-5)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)" }}>
+      <div className="card timing-card-compact timing-toolbar">
         <div>
-          <h2 style={{ fontSize: "var(--type-heading)", fontWeight: 700, display: "flex", alignItems: "center", gap: "var(--space-2)", color: "var(--text-high)" }}>
+          <h2 className="timing-heading">
             <Compass size={18} color="var(--gold-vivid)" aria-hidden="true" />
             {t.transits.title}
           </h2>
-          <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
+          <p className="timing-subtitle">
             {t.transits.subtitle}
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
-          <label style={{ fontSize: "var(--type-label)", color: "var(--text-mid)", display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
+        <div className="timing-toolbar-start" role="group" aria-label={t.transits.transitDate}>
+          <label className="timing-toolbar-start" htmlFor="transit-date">
             <Calendar size={13} aria-hidden="true" /> {t.transits.transitDate}
           </label>
-          <button type="button" className="chip" onClick={() => stepMonth(-1)} aria-label={isNe ? "एक महिना अगाडि" : "One month back"}>
-            {isNe ? "-१ महिना" : "-1m"}
+          <button type="button" className="chip" onClick={() => stepMonth(-1)} aria-label={t.transits.monthBack}>
+            {t.transits.monthBackShort}
           </button>
-          <button type="button" className="chip" onClick={() => stepDate(-1)} aria-label={isNe ? "एक दिन अगाडि" : "One day back"}>
-            {isNe ? "-१ दिन" : "-1d"}
+          <button type="button" className="chip" onClick={() => stepDate(-1)} aria-label={t.transits.dayBack}>
+            {t.transits.dayBackShort}
           </button>
           <input
             type="date"
             value={transitDate}
             onChange={(e) => setTransitDate(e.target.value)}
-            style={{ width: "auto" }}
-            aria-label="Transit evaluation date"
+            className="transit-date-input"
+            id="transit-date"
+            aria-label={t.transits.evaluationDate}
           />
-          <button type="button" className="chip" onClick={() => stepDate(1)} aria-label={isNe ? "एक दिन पछाडि" : "One day forward"}>
-            {isNe ? "+१ दिन" : "+1d"}
+          <button type="button" className="chip" onClick={() => stepDate(1)} aria-label={t.transits.dayForward}>
+            {t.transits.dayForwardShort}
           </button>
-          <button type="button" className="chip" onClick={() => stepMonth(1)} aria-label={isNe ? "एक महिना पछाडि" : "One month forward"}>
-            {isNe ? "+१ महिना" : "+1m"}
+          <button type="button" className="chip" onClick={() => stepMonth(1)} aria-label={t.transits.monthForward}>
+            {t.transits.monthForwardShort}
           </button>
           <button
             type="button"
@@ -159,26 +178,26 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
             onClick={() => setTransitDate(todayStr)}
             aria-pressed={transitDate === todayStr}
           >
-            {isNe ? "आज" : "Today"}
+            {t.transits.today}
           </button>
         </div>
       </div>
 
       {loading && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "var(--space-4)" }}>
-            <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+        <div className="timing-column-lg">
+          <div className="timing-grid-wide">
+            <div className="card timing-card timing-column">
               <Skeleton width="40%" height="16px" />
               <Skeleton width="60%" height="24px" />
               <Skeleton width="90%" height="14px" />
             </div>
-            <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+            <div className="card timing-card timing-column">
               <Skeleton width="40%" height="16px" />
               <Skeleton width="60%" height="24px" />
               <Skeleton width="90%" height="14px" />
             </div>
           </div>
-          <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+          <div className="card timing-card timing-column">
             <Skeleton width="30%" height="20px" />
             {[1, 2, 3, 4, 5, 6, 7].map((i) => (
               <Skeleton key={i} width="100%" height="32px" />
@@ -192,67 +211,64 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
       {report && !loading && (
         <>
           {/* Key Indicators Grid */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "var(--space-4)" }}>
+          <div className="timing-grid-wide">
             {/* Sade Sati Card */}
-            <div className="card" style={{ padding: "var(--space-5)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "var(--space-3)" }}>
-                <span style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", letterSpacing: "0.06em" }}>{t.transits.saturnTransit}</span>
+            <div className="card timing-card">
+              <div className="timing-row-between">
+                <span className="timing-muted">{t.transits.saturnTransit}</span>
                 {report.sade_sati.is_active ? (
-                  <span className="badge badge-rose" style={{ gap: "4px" }}>
+                  <span className="badge badge-rose">
                     <AlertTriangle size={11} aria-hidden="true" /> {t.transits.active}
                   </span>
                 ) : (
-                  <span className="badge badge-emerald" style={{ gap: "4px" }}>
+                  <span className="badge badge-emerald">
                     <ShieldCheck size={11} aria-hidden="true" /> {t.transits.inactive}
                   </span>
                 )}
               </div>
 
-              <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--text-high)", marginBottom: "var(--space-1)" }}>
+              <h3 className="current-period-lord">
                 {report.sade_sati.is_active ? report.sade_sati.phase : t.transits.noCycle}
               </h3>
-              <p style={{ fontSize: "var(--type-body)", color: "var(--text-mid)", lineHeight: 1.5 }}>
+              <p className="timing-body-text">
                 {lang === "ne" ? (
                   <>
-                    {t.transits.currentlyIn} <strong style={{ color: "var(--gold-bright)" }}>{t.zodiac.signs[report.sade_sati.saturn_sign as keyof typeof t.zodiac.signs] || report.sade_sati.saturn_sign}</strong> राशिमा ({t.zodiac.signs[report.sade_sati.natal_moon_sign as keyof typeof t.zodiac.signs] || report.sade_sati.natal_moon_sign} स्थित जन्म चन्द्रमाबाट भाव {num(report.sade_sati.house_from_moon)})।
+                    {t.transits.currentlyIn} <strong className="timing-gold">{t.zodiac.signs[report.sade_sati.saturn_sign as keyof typeof t.zodiac.signs] || report.sade_sati.saturn_sign}</strong> राशिमा ({t.zodiac.signs[report.sade_sati.natal_moon_sign as keyof typeof t.zodiac.signs] || report.sade_sati.natal_moon_sign} स्थित जन्म चन्द्रमाबाट भाव {num(report.sade_sati.house_from_moon)})।
                   </>
                 ) : (
                   <>
-                    Saturn currently in <strong style={{ color: "var(--gold-bright)" }}>{report.sade_sati.saturn_sign}</strong> ({report.sade_sati.house_from_moon}{[1, 2, 3].includes(report.sade_sati.house_from_moon) ? ["st", "nd", "rd"][report.sade_sati.house_from_moon - 1] : "th"} from Natal Moon in {report.sade_sati.natal_moon_sign}).
+                    {t.transits.currentlyIn} <strong className="timing-gold">{report.sade_sati.saturn_sign}</strong> ({t.transits.ordinalHouse.replace("{house}", ordinal(report.sade_sati.house_from_moon)).replace("{sign}", report.sade_sati.natal_moon_sign)}).
                   </>
                 )}
               </p>
 
-              <div style={{ display: "flex", gap: "4px", marginTop: "var(--space-3)" }} role="img" aria-label={isNe ? "साढेसाती चरण" : "Sade Sati phase"}>
+              <div className="sade-phases" role="group" aria-label={t.transits.sadeSati}>
                 {[
-                  { house: 12, en: "Rising", ne: "उदय" },
-                  { house: 1, en: "Peak", ne: "शिखर" },
-                  { house: 2, en: "Setting", ne: "अस्त" },
+                  { house: 12, label: t.transits.phaseRising },
+                  { house: 1, label: t.transits.phasePeak },
+                  { house: 2, label: t.transits.phaseSetting },
                 ].map((phase) => {
                   const active = report.sade_sati.is_active && report.sade_sati.house_from_moon === phase.house;
                   return (
-                    <div
-                      key={phase.house}
-                      style={{
-                        flex: 1,
-                        textAlign: "center",
-                        padding: "6px 2px",
-                        borderRadius: "var(--radius-sm)",
-                        fontSize: "var(--type-micro)",
-                        fontWeight: active ? 700 : 500,
-                        background: active ? "var(--gold-dim)" : "var(--bg-subtle)",
-                        border: active ? "1px solid var(--gold-border)" : "1px solid var(--border-subtle)",
-                        color: active ? "var(--gold-bright)" : "var(--text-mid)",
-                      }}
-                    >
-                      {isNe ? phase.ne : phase.en}
+                    <div key={phase.house} className={`sade-phase${active ? " is-active" : ""}`} aria-current={active ? "step" : undefined}>
+                      {phase.label}
                     </div>
                   );
                 })}
               </div>
+              <p className="timing-small">
+                {report.sade_sati.is_active
+                  ? phaseDescriptions[report.sade_sati.house_from_moon] ?? t.transits.phaseInactiveDesc
+                  : t.transits.phaseInactiveDesc}
+              </p>
+              {sadePeriod && (
+                <p className="timing-date sade-period">
+                  {t.transits.period}: {num(sadePeriod.start)} → {num(sadePeriod.end)}
+                </p>
+              )}
 
               {(report.sade_sati.is_ashtama_shani || report.sade_sati.is_kantaka_shani) && (
-                <div style={{ marginTop: "var(--space-3)", display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                <div className="timing-badge-row">
                   {report.sade_sati.is_ashtama_shani && (
                     <span className="badge badge-rose">{t.transits.ashtamaShani}</span>
                   )}
@@ -264,20 +280,20 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
             </div>
 
             {/* Double Transit Card */}
-            <div className="card" style={{ padding: "var(--space-5)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "var(--space-3)" }}>
-                <span style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", letterSpacing: "0.06em" }}>{t.transits.doubleTransit}</span>
-                <span className="badge badge-gold" style={{ gap: "4px" }}>
+            <div className="card timing-card">
+              <div className="timing-row-between">
+                <span className="timing-muted">{t.transits.doubleTransit}</span>
+                <span className="badge badge-gold">
                   <Sparkles size={11} aria-hidden="true" /> {t.transits.auspicious}
                 </span>
               </div>
 
-              <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--gold-bright)", marginBottom: "var(--space-1)" }}>
+              <h3 className="current-period-lord timing-gold">
                 {report.double_transit_houses.length > 0
                   ? `${t.transits.doubleTransitHouses} ${report.double_transit_houses.map((h) => num(h)).join(", ")}`
                   : t.transits.noDoubleTransit}
               </h3>
-              <p style={{ fontSize: "var(--type-body)", color: "var(--text-mid)", lineHeight: 1.5 }}>
+              <p className="timing-body-text">
                 {t.transits.doubleTransitDesc}
               </p>
               {scan && (() => {
@@ -285,14 +301,10 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                 if (!next) return null;
                 const running = next.start <= todayStr;
                 return (
-                  <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-2)" }}>
+                  <p className="timing-small">
                     {running
-                      ? isNe
-                        ? `हाल चलिरहेको छ, ${num(next.end)} सम्म।`
-                        : `Running now, until ${next.end}.`
-                      : isNe
-                        ? `अर्को अवधि: ${num(next.start)} देखि ${num(next.end)} सम्म।`
-                        : `Next window: ${next.start} to ${next.end}.`}
+                      ? t.transits.runningUntil.replace("{date}", num(next.end))
+                      : t.transits.nextWindow.replace("{start}", num(next.start)).replace("{end}", num(next.end))}
                   </p>
                 );
               })()}
@@ -300,21 +312,15 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
           </div>
 
           {/* Transit chart over natal houses */}
-          <div className="card" style={{ padding: "var(--space-5)" }}>
-            <h3 className="timing-section-title" style={{ marginBottom: "var(--space-1)" }}>
-              {isNe ? "गोचर कुण्डली" : "Transit chart"}
-            </h3>
-            <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", margin: "0 0 var(--space-3)" }}>
-              {isNe
-                ? "जन्म लग्नबाट भावहरू। सुनौलो अक्षर गोचर ग्रह हुन्, अङ्क राशि हो।"
-                : "Houses from the natal Lagna. Gold letters are transiting planets, the number is the sign."}
-            </p>
-            <div style={{ display: "flex", justifyContent: "center" }}>
+          <div className="card timing-card">
+            <h3 className="timing-section-title">{t.transits.transitChart}</h3>
+            <p className="timing-muted">{t.transits.transitChartDesc}</p>
+            <div className="transit-chart-wrap">
               <svg
                 viewBox="0 0 400 400"
                 role="img"
-                aria-label={isNe ? "गोचर कुण्डली" : "Transit chart"}
-                style={{ width: "min(420px, 100%)", height: "auto" }}
+                aria-label={t.transits.transitChart}
+                className="transit-chart"
               >
                 <rect x="1" y="1" width="398" height="398" fill="none" stroke="var(--border-subtle)" strokeWidth="1.5" />
                 <line x1="0" y1="0" x2="400" y2="400" stroke="var(--border-subtle)" />
@@ -358,91 +364,76 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                 })}
               </svg>
             </div>
-            <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", margin: "var(--space-2) 0 0", textAlign: "center" }}>
-              {isNe
-                ? "सुनौलो घेरा दोहोरो गोचर भएको भाव हो।"
-                : "A gold ring marks a double-transit house."}
-            </p>
+            <p className="timing-muted">{t.transits.doubleTransitRing}</p>
           </div>
 
           {/* Planetary Transits Table */}
-          <div className="card" style={{ padding: "var(--space-5)" }}>
-            <h3 className="timing-section-title" style={{ marginBottom: "var(--space-3)" }}>
-              {t.transits.currentPositions}
-            </h3>
-            <div style={{ overflowX: "auto" }}>
-              <table className="stagger-rows" style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--type-body)", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ borderBottom: "1px solid var(--border-subtle)", color: "var(--text-mid)", fontSize: "var(--type-micro)" }}>
-                    <th style={{ padding: "var(--space-2)" }}>{t.transits.tablePlanet}</th>
-                    <th style={{ padding: "var(--space-2)" }}>{t.transits.tableTransitSign}</th>
-                    <th style={{ padding: "var(--space-2)" }}>{t.transits.tableDegree}</th>
-                    <th style={{ padding: "var(--space-2)" }}>{t.transits.tableFromLagna}</th>
-                    <th style={{ padding: "var(--space-2)" }}>{t.transits.tableFromMoon}</th>
-                    <th style={{ padding: "var(--space-2)" }}>{t.transits.tableMotion}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.planets.map((p, idx) => (
-                    <tr
-                      key={`${p.name}-${idx}`}
-                      style={{
-                        borderBottom: "1px solid var(--border-subtle)",
-                        background: idx % 2 === 0 ? "transparent" : "var(--bg-subtle)",
-                      }}
-                    >
-                      <td style={{ padding: "var(--space-3) var(--space-2)", fontWeight: 600 }}>
-                        {lang === "ne" ? (t.planets.names[p.name as keyof typeof t.planets.names] || p.name) : p.name}
-                      </td>
-                      <td style={{ padding: "var(--space-3) var(--space-2)" }}>
-                        <span className="badge badge-gold">
-                          {lang === "ne" ? (t.zodiac.signs[p.sign as keyof typeof t.zodiac.signs] || p.sign) : p.sign}
-                        </span>
-                      </td>
-                      <td style={{ padding: "var(--space-3) var(--space-2)", fontFamily: "var(--font-mono)", fontSize: "var(--type-data)" }}>
-                        {deg(p.degree_in_sign)}
-                      </td>
-                      <td style={{ padding: "var(--space-3) var(--space-2)" }}>
-                        {lang === "ne" ? `भाव ${num(p.house_from_lagna)}` : `House ${p.house_from_lagna}`}
-                        <span style={{ color: "var(--text-mid)", fontSize: "var(--type-micro)" }}>
-                          {" · "}{houseLabels(isNe)[p.house_from_lagna - 1]}
-                        </span>
-                      </td>
-                      <td style={{ padding: "var(--space-3) var(--space-2)", color: "var(--gold-bright)", fontWeight: 500 }}>
-                        {lang === "ne" ? `भाव ${num(p.house_from_moon)}` : `House ${p.house_from_moon}`}
-                        <span style={{ color: "var(--text-mid)", fontSize: "var(--type-micro)", fontWeight: 400 }}>
-                          {" · "}{houseLabels(isNe)[p.house_from_moon - 1]}
-                        </span>
-                      </td>
-                      <td style={{ padding: "var(--space-3) var(--space-2)" }}>
-                        {p.retrograde ? (
-                          <span className="badge badge-rose">{t.transits.retrograde}</span>
-                        ) : (
-                          <span className="badge badge-emerald">{t.transits.direct}</span>
-                        )}
-                      </td>
+          <div className="card timing-card">
+            <h3 className="timing-section-title">{t.transits.currentPositions}</h3>
+            {report.planets.length === 0 ? (
+              <p className="timing-small">{t.transits.noPositions}</p>
+            ) : (
+              <div className="transit-table-wrap">
+                <table className="transit-table stagger-rows">
+                  <caption>{t.transits.tableCaption}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t.transits.tablePlanet}</th>
+                      <th scope="col">{t.transits.tableTransitSign}</th>
+                      <th scope="col">{t.transits.tableDegree}</th>
+                      <th scope="col">{t.transits.tableFromLagna}</th>
+                      <th scope="col">{t.transits.tableFromMoon}</th>
+                      <th scope="col">{t.transits.tableMotion}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {report.planets.map((planet, idx) => (
+                      <tr key={`${planet.name}-${idx}`}>
+                        <td className="is-strong">
+                          {isNe ? (t.planets.names[planet.name as keyof typeof t.planets.names] || planet.name) : planet.name}
+                        </td>
+                        <td>
+                          <span className="badge badge-gold">
+                            {isNe ? (t.zodiac.signs[planet.sign as keyof typeof t.zodiac.signs] || planet.sign) : planet.sign}
+                          </span>
+                        </td>
+                        <td className="transit-degree">{deg(planet.degree_in_sign)}</td>
+                        <td>
+                          <span className="stacked-cell">
+                            <span>{t.transits.house.replace("{house}", num(planet.house_from_lagna))}</span>
+                            <span className="stacked-cell-sub">{houseLabels(isNe)[planet.house_from_lagna - 1]}</span>
+                          </span>
+                        </td>
+                        <td className="is-gold">
+                          <span className="stacked-cell">
+                            <span>{t.transits.house.replace("{house}", num(planet.house_from_moon))}</span>
+                            <span className="stacked-cell-sub">{houseLabels(isNe)[planet.house_from_moon - 1]}</span>
+                          </span>
+                        </td>
+                        <td>
+                          {planet.retrograde ? (
+                            <span className="badge badge-rose">{t.transits.retrograde}</span>
+                          ) : (
+                            <span className="badge badge-emerald">{t.transits.direct}</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           {/* Upcoming ingresses and stations */}
-          <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+          <div className="card timing-card timing-column">
             <div>
-              <h3 className="timing-section-title">
-                {isNe ? "आगामी परिवर्तनहरू" : "Upcoming changes"}
-              </h3>
-              <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
-                {isNe
-                  ? "अर्को १८० दिनमा राशि परिवर्तन र वक्री/मार्गी हुने मितिहरू।"
-                  : "Sign changes and stations in the next 180 days."}
-              </p>
+              <h3 className="timing-section-title">{t.transits.upcomingChanges}</h3>
+              <p className="timing-subtitle">{t.transits.upcomingDesc}</p>
             </div>
 
             {windowLoading && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+              <div className="timing-column">
                 {[1, 2, 3].map((i) => (
                   <Skeleton key={i} width="100%" height="32px" />
                 ))}
@@ -461,50 +452,40 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
               return (
                 <>
                   {events.length === 0 && (
-                    <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", margin: 0 }}>
-                      {isNe ? "यस अवधिमा परिवर्तन छैन।" : "No changes in this window."}
-                    </p>
+                    <p className="timing-small">{t.transits.noChanges}</p>
                   )}
-                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                  <div className="timing-column">
                     {events.map((e, idx) => (
                       <div key={`${e.planet}-${e.date}-${idx}`} className="event-row">
-                        <span style={{ fontSize: "var(--type-small)", color: "var(--text-high)" }}>
+                        <span className="event-row-main">
                           <strong>
                             {isNe
                               ? t.planets.names[e.planet as keyof typeof t.planets.names] || e.planet
                               : e.planet}
                           </strong>{" "}
                           {e.event_type === "ingress" && e.sign_to
-                            ? isNe
-                              ? `${t.zodiac.signs[e.sign_to as keyof typeof t.zodiac.signs] || e.sign_to} राशिमा प्रवेश`
-                              : `enters ${e.sign_to}`
+                            ? t.transits.entersSign.replace("{sign}", isNe ? (t.zodiac.signs[e.sign_to as keyof typeof t.zodiac.signs] || e.sign_to) : e.sign_to)
                             : e.direction === "retrograde"
-                              ? isNe
-                                ? "वक्री हुन्छ"
-                                : "turns retrograde"
-                              : isNe
-                                ? "मार्गी हुन्छ"
-                                : "turns direct"}
+                              ? t.transits.turnsRetrograde
+                              : t.transits.turnsDirect}
                           {e.house_from_moon ? (
-                            <span style={{ color: "var(--text-mid)" }}>
+                            <span className="timing-muted">
                               {" · "}
-                              {isNe ? `चन्द्रमाबाट भाव ${num(e.house_from_moon)}` : `House ${e.house_from_moon} from Moon`}
+                              {t.transits.fromMoonHouse.replace("{house}", num(e.house_from_moon))}
                               {" · "}
                               {houseLabels(isNe)[e.house_from_moon - 1]}
                             </span>
                           ) : null}
                         </span>
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>
+                        <span className="timing-date">
                           {num(e.date.slice(0, 10))}
                         </span>
                       </div>
                     ))}
                   </div>
                   {nextChandra && (
-                    <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", margin: 0 }}>
-                      {isNe
-                        ? `चन्द्राष्टम: ${num(nextChandra.start_date.slice(0, 10))} देखि ${num(nextChandra.end_date.slice(0, 10))} सम्म।`
-                        : `Chandrashtama: ${nextChandra.start_date.slice(0, 10)} to ${nextChandra.end_date.slice(0, 10)}.`}
+                    <p className="timing-small">
+                      {t.transits.chandrashtama.replace("{start}", num(nextChandra.start_date.slice(0, 10))).replace("{end}", num(nextChandra.end_date.slice(0, 10)))}
                     </p>
                   )}
                 </>
@@ -513,20 +494,14 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
           </div>
 
           {/* Dated Sade Sati periods and double-transit windows */}
-          <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+          <div className="card timing-card timing-column-lg">
             <div>
-              <h3 className="timing-section-title">
-                {lang === "ne" ? "साढेसाती अवधि र दोहोरो गोचर" : "Sade Sati periods and double transit"}
-              </h3>
-              <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
-                {lang === "ne"
-                  ? "आजदेखि १० वर्ष अगाडि र पछाडिका मितिसहितका अवधि।"
-                  : "Dated periods, 10 years either side of today. The current period is highlighted."}
-              </p>
+              <h3 className="timing-section-title">{t.transits.periodsTitle}</h3>
+              <p className="timing-subtitle">{t.transits.periodsDesc}</p>
             </div>
 
             {scanLoading && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+              <div className="timing-column">
                 {[1, 2, 3].map((i) => (
                   <Skeleton key={i} width="100%" height="32px" />
                 ))}
@@ -537,11 +512,9 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
 
             {scan && !scanLoading && (
               <>
-                <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                <div className="timing-column">
                   {scan.sade_sati_periods.length === 0 && (
-                    <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", margin: 0 }}>
-                      {lang === "ne" ? "यस अवधिमा साढेसाती छैन।" : "No Sade Sati in this window."}
-                    </p>
+                    <p className="timing-small">{t.transits.noSadeSatiWindow}</p>
                   )}
                   {scan.sade_sati_periods.map((p, idx) => {
                     const today = new Date().toISOString().split("T")[0];
@@ -551,11 +524,11 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                         key={`${p.phase}-${p.start}-${idx}`}
                         className={`event-row${isCurrent ? " is-current" : ""}`}
                       >
-                        <span style={{ fontWeight: 600, color: isCurrent ? "var(--gold-bright)" : "var(--text-high)", fontSize: "var(--type-small)" }}>
+                        <span className="event-row-main">
                           {p.phase} · {lang === "ne" ? (t.zodiac.signs[p.saturn_sign as keyof typeof t.zodiac.signs] || p.saturn_sign) : p.saturn_sign}
-                          {isCurrent && <span className="badge badge-gold" style={{ marginLeft: "8px" }}>{lang === "ne" ? "हाल" : "Now"}</span>}
+                          {isCurrent && <span className="badge badge-gold">{t.transits.now}</span>}
                         </span>
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>
+                        <span className="timing-date">
                           {num(p.start)} → {num(p.end)}
                         </span>
                       </div>
@@ -564,10 +537,8 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                 </div>
 
                 {scan.double_transit_windows.length > 0 && (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-                    <h4 style={{ fontSize: "var(--type-label)", fontWeight: 700, color: "var(--text-high)", margin: 0 }}>
-                      {lang === "ne" ? "दोहोरो गोचर झ्यालहरू" : "Double-transit windows"}
-                    </h4>
+                  <div className="timing-column">
+                    <h4 className="timing-section-title">{t.transits.doubleWindows}</h4>
                     {scan.double_transit_windows.map((w, idx) => {
                       const today = new Date().toISOString().split("T")[0];
                       const isCurrent = w.start <= today && today <= w.end;
@@ -576,13 +547,11 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                           key={`${w.start}-${idx}`}
                           className={`event-row${isCurrent ? " is-current" : ""}`}
                         >
-                          <span style={{ fontWeight: 600, color: isCurrent ? "var(--gold-bright)" : "var(--text-high)", fontSize: "var(--type-small)" }}>
-                            {lang === "ne"
-                              ? `भाव ${w.houses.map((h) => num(h)).join(", ")}`
-                              : `Houses ${w.houses.join(", ")}`}
-                            {isCurrent && <span className="badge badge-gold" style={{ marginLeft: "8px" }}>{lang === "ne" ? "हाल" : "Now"}</span>}
+                          <span className="event-row-main">
+                            {t.transits.houses.replace("{houses}", w.houses.map((h) => num(h)).join(", "))}
+                            {isCurrent && <span className="badge badge-gold">{t.transits.now}</span>}
                           </span>
-                          <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>
+                          <span className="timing-date">
                             {num(w.start)} → {num(w.end)}
                           </span>
                         </div>

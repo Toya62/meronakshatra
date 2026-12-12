@@ -18,6 +18,11 @@ interface Props {
   birth?: BirthDataInput;
   chart?: ChartData | null;
   onNavigateToChart?: () => void;
+  system?: SystemId;
+  onSystemChange?: (system: SystemId) => void;
+  tribhagiVariant?: "balanced" | "unbalanced";
+  onTribhagiVariantChange?: (variant: "balanced" | "unbalanced") => void;
+  isLoading?: boolean;
 }
 
 type SystemId = "vimshottari" | "yogini" | "tribhagi";
@@ -63,80 +68,58 @@ interface LifeTimelineRow {
 
 function LifeTimelineStrip({
   rows,
-  isNe,
+  labels,
   onSelect,
   parseDate,
+  num,
 }: {
   rows: LifeTimelineRow[];
-  isNe: boolean;
+  labels: { title: string; hint: string; today: string; now: string; level: string };
   onSelect: (key: string) => void;
   parseDate: (s: string) => number;
+  num: (value: string | number) => string;
 }) {
   if (rows.length === 0) return null;
   const nowMs = Date.now();
+  const today = new Date().toISOString().slice(0, 10);
   return (
-    <div className="card" style={{ padding: "var(--space-5)" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "var(--space-3)", flexWrap: "wrap" }}>
-        <h4 className="timing-section-title" style={{ margin: 0 }}>
-          {isNe ? "जीवन रेखा" : "Life timeline"}
-        </h4>
-        <span style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>
-          {isNe ? "विस्तार हेर्न कुनै दशामा क्लिक गर्नुहोस्" : "Click a period to inspect below"}
+    <div className="card timing-card">
+      <div className="life-timeline-head">
+        <h4 className="timing-section-title">{labels.title}</h4>
+        <span className="today-marker" aria-label={`${labels.today}: ${num(today)}`}>
+          {labels.today} · {num(today)}
         </span>
+        <span className="timing-muted">{labels.hint}</span>
       </div>
-      <div style={{ display: "flex", gap: "8px", overflowX: "auto", paddingBottom: "6px" }}>
+      <div className="life-timeline-track" role="group" aria-label={labels.title}>
         {rows.map((row) => {
           const sMs = parseDate(row.start);
           const eMs = parseDate(row.end);
           const pct = row.isCurrent && eMs > sMs
             ? Math.min(100, Math.max(0, ((nowMs - sMs) / (eMs - sMs)) * 100))
             : 0;
-          const shortTitle = row.title
-            .replace(" Mahadasha", "")
-            .replace(" महादशा", "");
+          const shortTitle = row.title.replace(" Mahadasha", "").replace(" महादशा", "");
           return (
             <button
               key={row.key}
               type="button"
               onClick={() => onSelect(row.key)}
               aria-current={row.isCurrent ? "step" : undefined}
-              className="transition-smooth"
-              style={{
-                minWidth: "118px",
-                flex: "1 0 auto",
-                position: "relative",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "flex-start",
-                gap: "4px",
-                padding: "10px 12px",
-                borderRadius: "10px",
-                background: row.isCurrent ? "var(--gold-dim)" : "var(--bg-subtle)",
-                border: row.isCurrent
-                  ? "1px solid var(--gold-vivid)"
-                  : "1px solid var(--border-subtle)",
-                cursor: "pointer",
-                textAlign: "left",
-                overflow: "hidden",
-              }}
+              aria-label={`${shortTitle} ${labels.level}, ${row.start.slice(0, 10)} to ${row.end.slice(0, 10)}${row.isCurrent ? `, ${labels.today}` : ""}`}
+              className={`life-timeline-card transition-smooth${row.isCurrent ? " is-current" : ""}`}
             >
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", gap: "6px" }}>
-                <span style={{ fontSize: "0.8125rem", fontWeight: row.isCurrent ? 700 : 600, color: row.isCurrent ? "var(--gold-bright)" : "var(--text-high)", whiteSpace: "nowrap" }}>
-                  {shortTitle}
-                </span>
-                {row.isCurrent && (
-                  <span style={{ fontSize: "9px", fontWeight: 700, padding: "1px 5px", borderRadius: "999px", background: "var(--gold-primary)", color: "#fff", letterSpacing: "0.04em" }}>
-                    {isNe ? "चालु" : "NOW"}
-                  </span>
-                )}
-              </div>
-              <span className="tabular-nums" style={{ fontSize: "11px", color: "var(--text-mid)", fontFamily: "var(--font-mono)" }}>
-                {row.start.slice(0, 4)}–{row.end.slice(0, 4)}
+              <span className="life-timeline-card-top">
+                <span className="life-timeline-name">{shortTitle}</span>
+                {row.isCurrent && <span className="badge badge-gold">{labels.now}</span>}
+              </span>
+              <span className="dasha-level">{labels.level}</span>
+              <span className="life-timeline-years timing-mono">
+                {num(row.start.slice(0, 4))}–{num(row.end.slice(0, 4))}
               </span>
               {row.isCurrent && (
-                <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "3px", background: "rgba(255,255,255,0.08)" }}>
-                  <div style={{ width: `${pct.toFixed(1)}%`, height: "100%", background: "var(--gold-vivid)" }} />
-                </div>
+                <span className="life-timeline-progress" aria-hidden="true">
+                  <div style={{ width: `${pct.toFixed(1)}%` }} />
+                </span>
               )}
             </button>
           );
@@ -146,14 +129,18 @@ function LifeTimelineStrip({
   );
 }
 
-export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart }) => {
+export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, system: controlledSystem, onSystemChange, tribhagiVariant: controlledVariant, onTribhagiVariantChange, isLoading }) => {
   const { t, lang, num } = useLanguage();
   const isNe = lang === "ne";
-  const [system, setSystem] = useState<SystemId>("vimshottari");
+  const [internalSystem, setInternalSystem] = useState<SystemId>("vimshottari");
+  const system = controlledSystem ?? internalSystem;
+  const setSystem = (next: SystemId) => { setInternalSystem(next); onSystemChange?.(next); };
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [expandedSub, setExpandedSub] = useState<string | null>(null);
   const [expandedPd, setExpandedPd] = useState<string | null>(null);
-  const [tribhagiVariant, setTribhagiVariant] = useState<"balanced" | "unbalanced">("balanced");
+  const [internalVariant, setInternalVariant] = useState<"balanced" | "unbalanced">("balanced");
+  const tribhagiVariant = controlledVariant ?? internalVariant;
+  const setTribhagiVariant = (next: "balanced" | "unbalanced") => { setInternalVariant(next); onTribhagiVariantChange?.(next); };
   const [extendedData, setExtendedData] = useState<ExtendedDashasReport | null>(null);
   const [extLoading, setExtLoading] = useState(false);
   const [extError, setExtError] = useState<string | null>(null);
@@ -199,12 +186,12 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart })
     const years = (parseDate(start) - birthTime) / (365.25 * DAY_MS);
     if (years < 0) return null;
     const whole = Math.floor(years);
-    return isNe ? `उमेर ${num(whole)}` : `age ${whole}`;
+    return t.dasha.ageYears.replace("{years}", num(whole));
   };
 
   const remaining = (end: string): string => {
     const days = Math.round((parseDate(end) - Date.now()) / DAY_MS);
-    if (days <= 0) return isNe ? "सकियो" : "ended";
+    if (days <= 0) return t.dasha.ended;
     if (days < 60) return isNe ? `${num(days)} दिन बाँकी` : `${days} days left`;
     const months = Math.round(days / 30.44);
     if (months < 24) return isNe ? `${num(months)} महिना बाँकी` : `${months} months left`;
@@ -212,7 +199,10 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart })
     return isNe ? `${num(years)} वर्ष बाँकी` : `${years} years left`;
   };
 
-  if (!dashas) {
+  if (isLoading && !dashas) {
+    return <div className="skeleton dasha-skeleton" role="status" aria-label={t.dasha.loading} />;
+  }
+  if (!dashas || dashas.mahadashas.length === 0) {
     return (
       <EmptyState
         icon={Clock}
@@ -318,7 +308,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart })
             color: "var(--text-mid)",
           },
           dashas.current_sd && {
-            label: isNe ? "सूक्ष्म दशा" : "Sookshma",
+            label: t.dasha.sookshma,
             lord: planetName(dashas.current_sd.lord),
             start: dashas.current_sd.start,
             end: dashas.current_sd.end,
@@ -346,138 +336,164 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart })
           },
         ].filter(Boolean) as CurrentCard[]);
 
-  const totalSpan =
-    rows.length > 0 ? parseDate(rows[rows.length - 1].end) - parseDate(rows[0].start) : 0;
-  const todayPct =
-    rows.length > 0 && totalSpan > 0
-      ? Math.min(100, Math.max(0, ((Date.now() - parseDate(rows[0].start)) / totalSpan) * 100))
-      : 0;
-
   const systems: { id: SystemId; label: string }[] = [
-    { id: "vimshottari", label: isNe ? "विंशोत्तरी (१२० वर्ष)" : "Vimshottari (120y)" },
-    { id: "yogini", label: isNe ? "योगिनी (३६ वर्ष)" : "Yogini (36y)" },
-    { id: "tribhagi", label: isNe ? "त्रिभागी (८०/४० वर्ष)" : "Tribhagi (80y/40y)" },
+    { id: "vimshottari", label: t.dasha.vimshottariLabel },
+    { id: "yogini", label: t.dasha.yoginiLabel },
+    { id: "tribhagi", label: t.dasha.tribhagiLabel },
   ];
+  const levelLabels = [t.dasha.mahadashaShort, t.dasha.antardashaShort, t.dasha.pratyantardashaShort, t.dasha.sookshmaShort];
+  const currentPath = currentCards.map((card) => `${card.lord} ${card.label.replace(/ \(.*\)$/, "")}`).join(" · ");
+
+  const onSystemKeyDown = (event: React.KeyboardEvent, index: number) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const delta = event.key === "ArrowRight" ? 1 : -1;
+    const next = systems[(index + delta + systems.length) % systems.length];
+    setSystem(next.id);
+    document.getElementById(`dasha-system-${next.id}`)?.focus();
+  };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-2)" }}>
-        <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }} role="group" aria-label={isNe ? "दशा प्रणाली" : "Dasha system"}>
-          {systems.map((s) => (
+    <div className="timing-stack">
+      <div className="timing-toolbar">
+        <div className="segmented" role="tablist" aria-label={t.dasha.dashaSystem}>
+          {systems.map((item, index) => (
             <button
-              key={s.id}
+              key={item.id}
+              id={`dasha-system-${item.id}`}
               type="button"
-              onClick={() => setSystem(s.id)}
-              className={`chip${system === s.id ? " active" : ""}`}
-              aria-pressed={system === s.id}
+              role="tab"
+              aria-selected={system === item.id}
+              tabIndex={system === item.id ? 0 : -1}
+              onClick={() => setSystem(item.id)}
+              onKeyDown={(event) => onSystemKeyDown(event, index)}
+              className={`chip${system === item.id ? " active" : ""}`}
             >
-              {s.label}
+              {item.label}
             </button>
           ))}
         </div>
         {system === "tribhagi" && (
-          <div style={{ display: "flex", gap: "var(--space-1)" }}>
-            <button
-              type="button"
-              onClick={() => setTribhagiVariant("balanced")}
-              className={`chip${tribhagiVariant === "balanced" ? " active" : ""}`}
-              aria-pressed={tribhagiVariant === "balanced"}
-            >
-              {isNe ? "सन्तुलित (८० वर्ष)" : "Balanced (80y)"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTribhagiVariant("unbalanced")}
-              className={`chip${tribhagiVariant === "unbalanced" ? " active" : ""}`}
-              aria-pressed={tribhagiVariant === "unbalanced"}
-            >
-              {isNe ? "असन्तुलित (४० वर्ष)" : "Unbalanced (40y)"}
-            </button>
+          <div className="segmented" role="group" aria-label={t.dasha.variant}>
+            {(["balanced", "unbalanced"] as const).map((variant) => (
+              <button
+                key={variant}
+                type="button"
+                onClick={() => setTribhagiVariant(variant)}
+                className={`chip${tribhagiVariant === variant ? " active" : ""}`}
+                aria-pressed={tribhagiVariant === variant}
+              >
+                {variant === "balanced" ? t.dasha.balanced : t.dasha.unbalanced}
+              </button>
+            ))}
           </div>
         )}
       </div>
 
       {system !== "vimshottari" && extLoading && (
-        <div className="skeleton" style={{ height: "220px", borderRadius: "var(--radius-md)" }} />
+        <div className="skeleton dasha-skeleton" role="status" aria-label={t.dasha.loading} />
       )}
       {system !== "vimshottari" && extError && !extLoading && (
         <ErrorRetryState message={extError} onRetry={() => setExtRetryTick((v) => v + 1)} />
       )}
+      {system !== "vimshottari" && !extLoading && !extError && extSystem && rows.length === 0 && (
+        <p className="timing-small">{t.dasha.noPeriods}</p>
+      )}
 
       {(system === "vimshottari" || (extSystem && !extLoading)) && (
         <>
-          <div className="card" style={{ padding: "var(--space-5)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-4)", flexWrap: "wrap", gap: "var(--space-2)" }}>
+          <div className="card timing-card">
+            <div className="timing-row-between">
               <div>
-                <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, display: "flex", alignItems: "center", gap: "var(--space-2)", color: "var(--text-high)", margin: 0 }}>
+                <h3 className="timing-heading">
                   <Clock size={18} color="var(--gold-vivid)" aria-hidden="true" />
-                  {system === "vimshottari"
-                    ? t.dasha.title
-                    : system === "yogini"
-                      ? isNe
-                        ? "योगिनी दशा"
-                        : "Yogini Dasha"
-                      : isNe
-                        ? "त्रिभागी दशा"
-                        : "Tribhagi Dasha"}
+                  {system === "vimshottari" ? t.dasha.title : system === "yogini" ? t.dasha.yoginiTitle : t.dasha.tribhagiTitle}
                 </h3>
-                <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
-                  {isNe ? "हाल चलिरहेको अवधि" : "Period running now"}
-                </p>
+                <p className="timing-subtitle">{t.dasha.runningNow}</p>
               </div>
               {system === "vimshottari" && (
-                <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                <div className="timing-badge-row">
                   <span className="badge badge-gold">
                     {t.dasha.birthNakshatra}: {dashas.birth_nakshatra} ({planetName(dashas.birth_nakshatra_lord)})
                   </span>
-                  <span className="badge badge-cyan">
+                  <span className="badge">
                     {t.dasha.balance}: {planetName(dashas.balance_lord)} ({num(dashas.balance_years.toFixed(2))} {t.dasha.years})
                   </span>
                 </div>
               )}
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "var(--space-4)" }}>
+            {currentPath && (
+              <p className="dasha-current-path">
+                <strong>{t.dasha.currentPath}:</strong> {currentPath}
+              </p>
+            )}
+
+            <div className="timing-grid">
               {currentCards.map((card) => {
                 const pct = progressOf(card.start, card.end);
+                const now = Date.now();
+                const status = now < parseDate(card.start)
+                  ? t.dasha.startsOn.replace("{date}", num(card.start.slice(0, 10)))
+                  : now >= parseDate(card.end)
+                    ? t.dasha.ended
+                    : remaining(card.end);
+                const running = now >= parseDate(card.start) && now < parseDate(card.end);
                 return (
                   <div key={card.label} className="current-period-card">
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "var(--space-1)" }}>
-                      <span style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", letterSpacing: "0.05em" }}>
-                        {card.label}
-                      </span>
-                      <span style={{ fontSize: "var(--type-label)", color: card.color, fontWeight: 700 }}>
-                        {num(pct.toFixed(0))}%
-                      </span>
+                    <div className="current-period-head">
+                      <span className="dasha-level">{card.label.replace(/ \(.*\)$/, "")}</span>
+                      {running && <span className="badge badge-gold">{t.dasha.activeNow}</span>}
                     </div>
-                    <h4 style={{ fontSize: "1.2rem", fontWeight: 700, color: card.color, margin: "0 0 var(--space-2)" }}>
-                      {card.lord}
-                    </h4>
-                    <div style={{ width: "100%", height: "6px", background: "var(--border-subtle)", borderRadius: "3px", overflow: "hidden", marginBottom: "var(--space-2)" }}>
-                      <div style={{ width: `${pct}%`, height: "100%", background: "var(--accent)" }} />
-                    </div>
-                    <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", fontFamily: "var(--font-mono)", margin: 0 }}>
-                      {num(card.start.slice(0, 10))} → {num(card.end.slice(0, 10))}
-                    </p>
-                    <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", margin: "2px 0 0" }}>
-                      {remaining(card.end)}
-                    </p>
+                    <h4 className="current-period-lord" style={{ color: card.color }}>{card.lord}</h4>
+                    {running ? (
+                      <>
+                        <div
+                          className="period-progress"
+                          role="progressbar"
+                          aria-label={`${card.lord} ${card.label}`}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={Math.round(pct)}
+                        >
+                          <div className="period-progress-fill" style={{ width: `${pct}%` }} />
+                        </div>
+                        <p className="timing-muted">{num(pct.toFixed(0))}%</p>
+                      </>
+                    ) : (
+                      <p className="timing-muted">{status}</p>
+                    )}
+                    <p className="timing-date">{num(card.start.slice(0, 10))} → {num(card.end.slice(0, 10))}</p>
+                    {running && <p className="timing-muted">{status}</p>}
                   </div>
                 );
               })}
             </div>
           </div>
 
-          <LifeTimelineStrip rows={rows} isNe={isNe} onSelect={jumpToRow} parseDate={parseDate} />
+          <LifeTimelineStrip
+            rows={rows}
+            labels={{ title: t.dasha.lifeTimeline, hint: t.dasha.clickPeriod, today: t.dasha.today, now: t.dasha.now, level: t.dasha.mahadashaShort }}
+            onSelect={jumpToRow}
+            parseDate={parseDate}
+            num={num}
+          />
 
-          <div className="card" style={{ padding: "var(--space-5)" }}>
-            <h4 className="timing-section-title" style={{ marginBottom: "var(--space-3)" }}>
-              {t.dasha.timelineTree}
-            </h4>
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+          <div className="card timing-card">
+            <h4 className="timing-section-title">{t.dasha.timelineTree}</h4>
+            {currentPath && (
+              <p className="dasha-current-path">
+                <strong>{t.dasha.currentPath}:</strong> {currentPath}
+              </p>
+            )}
+            {rows.length === 0 ? (
+              <p className="timing-small">{t.dasha.noPeriods}</p>
+            ) : (
+            <div className="dasha-tree">
               {rows.map((row) => {
                 const isExpanded = expandedKey === row.key;
                 const age = ageAt(row.start);
+                const rowName = `${row.title} ${levelLabels[0]}`;
                 return (
                   <div
                     key={row.key}
@@ -489,159 +505,85 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart })
                   >
                     <button
                       type="button"
+                      className="dasha-row-button"
                       onClick={() => setExpandedKey(isExpanded ? null : row.key)}
                       aria-expanded={isExpanded}
                       aria-current={row.isCurrent ? "true" : undefined}
-                      style={{
-                        width: "100%",
-                        padding: "var(--space-3) var(--space-4)",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                        gap: "var(--space-2)",
-                        background: "transparent",
-                        border: "none",
-                        cursor: "pointer",
-                        textAlign: "left",
-                      }}
+                      aria-label={(isExpanded ? t.dasha.collapsePeriod : t.dasha.expandPeriod).replace("{name}", rowName)}
                     >
-                      <span style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
-                        {isExpanded ? (
-                          <ChevronDown size={15} aria-hidden="true" />
-                        ) : (
-                          <ChevronRight size={15} aria-hidden="true" />
-                        )}
-                        <span style={{ fontWeight: 600, color: row.isCurrent ? "var(--gold-bright)" : "var(--text-high)" }}>
-                          {row.title}
-                        </span>
-                        {row.isCurrent && <span className="badge badge-gold">{t.dasha.activeNow}</span>}
-                        {age && (
-                          <span style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>{age}</span>
-                        )}
+                      <span className="dasha-row-main">
+                        {isExpanded ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
+                        <span className="dasha-row-title">{row.title}</span>
+                        <span className="dasha-level">{levelLabels[0]}</span>
+                        {age && <span className="timing-muted">{age}</span>}
                       </span>
-                      <span style={{ fontSize: "var(--type-label)", color: "var(--text-mid)", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
+                      <span className="timing-date">
                         {num(row.start.slice(0, 10))} → {num(row.end.slice(0, 10))}
                         {row.durationYears ? ` (${num(row.durationYears.toFixed(1))} ${t.dasha.years})` : ""}
                       </span>
                     </button>
 
                     {isExpanded && row.subs && (
-                      <div
-                        style={{
-                          padding: "0 var(--space-4) var(--space-3) var(--space-6)",
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "var(--space-2)",
-                        }}
-                      >
+                      <div className="dasha-tree-children">
                         {row.subs.map((sub, subIdx) => {
                           const subKey = `${row.key}-ad-${subIdx}`;
                           const subOpen = expandedSub === subKey;
+                          const subName = `${sub.title} ${levelLabels[1]}`;
                           return (
                             <div key={subKey} className={`period-row${sub.isCurrent ? " is-current" : ""}`}>
                               <button
                                 type="button"
-                                onClick={() => setExpandedSub(subOpen ? null : subKey)}
-                                aria-expanded={subOpen}
+                                className="dasha-row-button compact"
+                                onClick={() => sub.subs && setExpandedSub(subOpen ? null : subKey)}
+                                aria-expanded={sub.subs ? subOpen : undefined}
                                 aria-current={sub.isCurrent ? "true" : undefined}
-                                style={{
-                                  width: "100%",
-                                  padding: "var(--space-2) var(--space-3)",
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  alignItems: "center",
-                                  flexWrap: "wrap",
-                                  gap: "var(--space-2)",
-                                  background: "transparent",
-                                  border: "none",
-                                  cursor: sub.subs ? "pointer" : "default",
-                                  textAlign: "left",
-                                }}
+                                aria-label={sub.subs ? (subOpen ? t.dasha.collapsePeriod : t.dasha.expandPeriod).replace("{name}", subName) : subName}
                               >
-                                <span style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-                                  {sub.subs &&
-                                    (subOpen ? (
-                                      <ChevronDown size={14} aria-hidden="true" />
-                                    ) : (
-                                      <ChevronRight size={14} aria-hidden="true" />
-                                    ))}
-                                  <span style={{ fontWeight: 600, fontSize: "var(--type-label)", color: "var(--text-high)" }}>
-                                    {sub.title}
-                                  </span>
-                                  {sub.isCurrent && (
-                                    <span className="badge badge-gold">{t.dasha.activeNow}</span>
-                                  )}
+                                <span className="dasha-row-main">
+                                  {sub.subs && (subOpen ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />)}
+                                  <span className="dasha-row-title">{sub.title}</span>
+                                  <span className="dasha-level">{levelLabels[1]}</span>
                                 </span>
-                                <span style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
-                                  {num(sub.start.slice(0, 10))} → {num(sub.end.slice(0, 10))}
-                                </span>
+                                <span className="timing-date">{num(sub.start.slice(0, 10))} → {num(sub.end.slice(0, 10))}</span>
                               </button>
 
                               {subOpen && sub.subs && (
-                                <div style={{ padding: "0 var(--space-3) var(--space-3) var(--space-5)", display: "flex", flexDirection: "column", gap: "4px" }}>
+                                <div className="dasha-tree-children level-2">
                                   {sub.subs.map((pd, pdIdx) => {
                                     const pdKey = `${subKey}-pd-${pdIdx}`;
                                     const pdOpen = expandedPd === pdKey;
+                                    const pdName = `${pd.title} ${levelLabels[2]}`;
                                     return (
                                       <div key={pdKey} className={`period-row${pd.isCurrent ? " is-current" : ""}`}>
                                         <button
                                           type="button"
-                                          onClick={() => setExpandedPd(pdOpen ? null : pdKey)}
-                                          aria-expanded={pdOpen}
+                                          className="dasha-row-button compact"
+                                          onClick={() => pd.subs && setExpandedPd(pdOpen ? null : pdKey)}
+                                          aria-expanded={pd.subs ? pdOpen : undefined}
                                           aria-current={pd.isCurrent ? "true" : undefined}
-                                          style={{
-                                            width: "100%",
-                                            padding: "6px var(--space-3)",
-                                            display: "flex",
-                                            justifyContent: "space-between",
-                                            alignItems: "center",
-                                            flexWrap: "wrap",
-                                            gap: "var(--space-2)",
-                                            background: "transparent",
-                                            border: "none",
-                                            cursor: pd.subs ? "pointer" : "default",
-                                            textAlign: "left",
-                                          }}
+                                          aria-label={pd.subs ? (pdOpen ? t.dasha.collapsePeriod : t.dasha.expandPeriod).replace("{name}", pdName) : pdName}
                                         >
-                                          <span style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-                                            {pd.subs &&
-                                              (pdOpen ? (
-                                                <ChevronDown size={13} aria-hidden="true" />
-                                              ) : (
-                                                <ChevronRight size={13} aria-hidden="true" />
-                                              ))}
-                                            <span style={{ fontWeight: 600, fontSize: "var(--type-small)", color: "var(--text-high)" }}>
-                                              {pd.title}
-                                            </span>
-                                            {pd.isCurrent && (
-                                              <span className="badge badge-gold">{t.dasha.activeNow}</span>
-                                            )}
+                                          <span className="dasha-row-main">
+                                            {pd.subs && (pdOpen ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />)}
+                                            <span className="dasha-row-title">{pd.title}</span>
+                                            <span className="dasha-level">{levelLabels[2]}</span>
                                           </span>
-                                          <span style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
-                                            {num(pd.start.slice(0, 10))} → {num(pd.end.slice(0, 10))}
-                                          </span>
+                                          <span className="timing-date">{num(pd.start.slice(0, 10))} → {num(pd.end.slice(0, 10))}</span>
                                         </button>
 
                                         {pdOpen && pd.subs && (
-                                          <div style={{ padding: "0 var(--space-3) var(--space-2) var(--space-5)", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 170px), 1fr))", gap: "4px" }}>
+                                          <div className="dasha-sookshma-grid">
                                             {pd.subs.map((sd, sdIdx) => (
                                               <div
                                                 key={`${sd.title}-${sd.start}-${sdIdx}`}
-                                                className={`period-row${sd.isCurrent ? " is-current" : ""}`}
-                                                style={{ padding: "6px var(--space-3)" }}
+                                                className={`period-row dasha-sookshma-tile${sd.isCurrent ? " is-current" : ""}`}
+                                                aria-current={sd.isCurrent ? "true" : undefined}
                                               >
-                                                <div style={{ fontWeight: 600, fontSize: "var(--type-small)", color: "var(--accent)" }}>
-                                                  {sd.title}
-                                                  {sd.isCurrent && (
-                                                    <span className="badge badge-gold" style={{ marginLeft: "6px" }}>
-                                                      {t.dasha.activeNow}
-                                                    </span>
-                                                  )}
+                                                <div className="dasha-row-main">
+                                                  <span className="dasha-row-title">{sd.title}</span>
+                                                  <span className="dasha-level">{levelLabels[3]}</span>
                                                 </div>
-                                                <div style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", fontFamily: "var(--font-mono)", fontVariantNumeric: "tabular-nums" }}>
-                                                  {num(sd.start.slice(0, 10))} → {num(sd.end.slice(0, 10))}
-                                                </div>
+                                                <div className="timing-date">{num(sd.start.slice(0, 10))} → {num(sd.end.slice(0, 10))}</div>
                                               </div>
                                             ))}
                                           </div>
@@ -649,11 +591,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart })
                                       </div>
                                     );
                                   })}
-                                  <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", margin: "2px 0 0" }}>
-                                    {isNe
-                                      ? "सूक्ष्म दशा हाल चलिरहेको प्रत्यन्तरका लागि मात्र देखाइन्छ।"
-                                      : "Sookshma dashas are shown for the running Pratyantardasha."}
-                                  </p>
+                                  <p className="timing-muted">{t.dasha.sookshmaNote}</p>
                                 </div>
                               )}
                             </div>
@@ -665,9 +603,11 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart })
                 );
               })}
             </div>
+            )}
           </div>
         </>
       )}
     </div>
   );
 };
+

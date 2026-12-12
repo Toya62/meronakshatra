@@ -2047,3 +2047,125 @@ table th {
   }
 }
 
+/* Soulstar-pattern home hero (feat/ui-ux-overhaul, 12 Dec 2026).
+   Dark body, gold serif brand lockup, mono eyebrow, pill CTAs,
+   beginner house labels under the sample chart. Tokens only. */
+.hero-brand {
+  font-family: var(--font-serif);
+  font-size: clamp(2.6rem, 5.2vw, 4.4rem);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1.02;
+  margin: 0;
+  color: var(--gold-vivid);
+}
+.hero-brand-sub {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.5rem, 2.8vw, 2.2rem);
+  font-weight: 400;
+  line-height: 1.15;
+  margin: 2px 0 0;
+  color: var(--text-high);
+}
+.hero-tagline {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--text-mid);
+  margin: 10px 0 0;
+}
+.hero-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 16px var(--space-5);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--gold-border);
+  background: transparent;
+  color: var(--text-high);
+  font-family: var(--font-sans);
+  font-size: var(--type-label, 1rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(216, 178, 110, 0.12), 0 0 28px rgba(216, 178, 110, 0.16);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hero-cta-primary:hover {
+  border-color: var(--gold-vivid);
+  box-shadow: 0 0 0 1px rgba(216, 178, 110, 0.2), 0 0 36px rgba(216, 178, 110, 0.26);
+  transform: translateY(-1px);
+}
+.hero-cta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.hero-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 13px var(--space-4);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-high);
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.hero-cta-secondary:hover {
+  border-color: var(--gold-border);
+  background: var(--bg-card-hover, var(--bg-card));
+}
+.hero-house-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hero-house-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle, transparent);
+  font-size: 0.78rem;
+  color: var(--text-mid);
+  white-space: nowrap;
+}
+.hero-house-label b {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--gold-vivid);
+}
+.hero-chart-caption {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-vivid);
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .hero-cta-row {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-cta-primary,
+  .hero-cta-secondary {
+    transition: none;
+  }
+  .hero-cta-primary:hover {
+    transform: none;
+  }
+}

@@ -144,32 +144,56 @@ export const LandingHome: React.FC<Props> = ({
         "Cheena PDF export & 100 AI consultations per day",
       ];
 
+  const houseLabels = isNe
+    ? ["आफू", "धन", "सञ्चार", "घर", "सिर्जना", "दैनिक जीवन", "साझेदारी", "रूपान्तरण", "भाग्य", "पेशा", "समुदाय", "विदेश"]
+    : ["Self", "Wealth", "Communication", "Home", "Creativity", "Daily Life", "Partnership", "Transformation", "Luck", "Career", "Community", "Foreign Lands"];
+
   return (
     <div className="view-stack" style={{ gap: "var(--space-8)" }}>
       {/* Above-the-fold Two-Column Hero */}
       <section className="landing-hero-grid" aria-label={isNe ? "जन्म कुण्डली सुरुवात" : "Birth Chart Calculator"}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", minWidth: 0 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)", minWidth: 0, justifyContent: "center" }}>
           <div>
             <Eyebrow>{isNe ? "वैदिक पञ्चाङ्ग र कुण्डली" : "Vedic Ephemeris & Jyotish"}</Eyebrow>
-            <h1
-              style={{
-                fontFamily: "var(--font-serif)",
-                fontSize: "clamp(1.75rem, 2.8vw, 2.45rem)",
-                fontWeight: 700,
-                lineHeight: 1.15,
-                color: "var(--text-high)",
-                margin: "8px 0 10px",
-              }}
-            >
+            <h1 className="hero-brand">NAKSHATRA</h1>
+            <p className="hero-brand-sub">
+              {isNe ? "तपाईंको कुण्डली, सरल भाषामा।" : "Your Kundli, in plain language."}
+            </p>
+            <p className="hero-tagline">
               {isNe
                 ? "गहन वैदिक ज्योतिष, प्रमाणित गणनासहित।"
-                : "Depth-first Vedic Astrology, verified to the arcminute."}
-            </h1>
-            <p style={{ margin: 0, fontSize: "var(--type-small)", color: "var(--text-mid)", maxWidth: "56ch" }}>
-              {isNe
-                ? "लग्न, नवांश, षड्बल, के.पी. र विंशोत्तरी दशा: बिना साइन-इन तुरुन्तै हेर्नुहोस्।"
-                : "KP, Shadbala, Bhava Chalit, Ashtakavarga, and Vimshottari Dashas computed via Swiss Ephemeris: free to try with no sign-up."}
+                : "Depth-first Vedic astrology, verified to the arcminute."}
             </p>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+            <button
+              type="button"
+              className="hero-cta-primary"
+              onClick={onLoadSample}
+              disabled={loadingChart}
+            >
+              <span>{isNe ? "नमूना कुण्डली हेर्नुहोस्" : "View a sample Kundli"}</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+            <div className="hero-cta-row">
+              <button
+                type="button"
+                className="hero-cta-secondary"
+                onClick={() => onNavigateWorkspace("today", "panchanga")}
+              >
+                <span>{isNe ? "आजको पञ्चाङ्ग" : "Today's Panchanga"}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="hero-cta-secondary"
+                onClick={openPricingModal}
+              >
+                <span>{isNe ? "योजनाहरू" : "Pricing"}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           <BirthForm
@@ -192,6 +216,17 @@ export const LandingHome: React.FC<Props> = ({
           ) : (
             <div className="skeleton" style={{ height: "360px", borderRadius: "var(--radius-md)" }} />
           )}
+          <div className="hero-house-labels" aria-label={isNe ? "भाव अर्थहरू" : "House meanings"}>
+            {houseLabels.map((label, i) => (
+              <span key={label} className="hero-house-label">
+                <b>H{i + 1}</b>
+                <span>{label}</span>
+              </span>
+            ))}
+          </div>
+          <p className="hero-chart-caption" style={{ margin: 0 }}>
+            {isNe ? "वास्तविक नमूना चार्ट, साइन-इन चाहिँदैन" : "Real sample chart, no sign-in needed"}
+          </p>
         </div>
       </section>
 

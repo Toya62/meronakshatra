@@ -436,22 +436,22 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
 
         {/* 2b. Aspect lines from the selected house to the houses it influences */}
         {selectedHouse !== null &&
-          aspectTargets.map((target) => {
+          aspectTargets.map((target, lineIdx) => {
             const from = chambers[selectedHouse - 1]?.contentPos;
             const to = chambers[target - 1]?.contentPos;
             if (!from || !to) return null;
             return (
               <line
                 key={`aspect-${selectedHouse}-${target}`}
+                className="aspect-line"
+                style={{ animationDelay: `${lineIdx * 60}ms` }}
                 x1={from.x}
                 y1={from.y}
                 x2={to.x}
                 y2={to.y}
                 stroke="var(--gold-vivid)"
                 strokeWidth="1.8"
-                strokeDasharray="7 5"
                 markerEnd="url(#aspectArrow)"
-                opacity="0.85"
                 pointerEvents="none"
               />
             );

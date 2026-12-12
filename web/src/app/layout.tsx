@@ -5,6 +5,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { ChartProvider } from "@/context/ChartContext";
 import { AuthModal } from "@/components/AuthModal";
 import { PricingModal } from "@/components/PricingModal";
+import { Starfield } from "@/components/Starfield";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -110,6 +111,7 @@ export default function RootLayout({
         />
       </head>
       <body suppressHydrationWarning>
+        <Starfield />
         <LanguageProvider>
           <AuthProvider>
             <ChartProvider>

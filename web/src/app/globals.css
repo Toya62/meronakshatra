@@ -2224,3 +2224,120 @@ table th {
   margin: 8px 0 0;
   max-width: 52ch;
 }
+
+/* ─── Motion system + calm background (12 Dec 2026) ──────────────────────
+   One motion language: 180ms micro feedback, 320ms panels, 600ms chart
+   storytelling, same easing everywhere. Background is a real starfield,
+   not glow layers. These rules intentionally override the accumulated
+   patch layers above. */
+:root {
+  --motion-micro: 180ms;
+  --motion-panel: 320ms;
+  --motion-story: 600ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Starfield: fixed sky behind everything, no twinkle. */
+.starfield {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.9;
+}
+[data-theme="light"] .starfield {
+  opacity: 0.12;
+}
+
+/* Calm body: one subtle vertical gradient, no radial glow soup. */
+body {
+  background-image: linear-gradient(180deg, rgba(216, 178, 110, 0.045), transparent 420px);
+  background-attachment: fixed;
+}
+
+/* Flat cards: border carries the structure, shadow only on hover.
+   No per-card entrance animation; a screen of cards all fading is noise. */
+.card,
+.card-gold {
+  box-shadow: none;
+  animation: none;
+}
+.card:hover,
+.card-gold:hover {
+  box-shadow: var(--card-shadow-hover);
+}
+
+/* Retire the generated-feel loops. */
+.aura-glow,
+.pulse-glow {
+  animation: none;
+}
+
+/* Skeletons: soft opacity pulse, no shimmer sweep. */
+@keyframes skeletonPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.skeleton,
+.skeleton-shimmer {
+  background: rgba(255, 255, 255, 0.06);
+  animation: skeletonPulse 1.6s ease-in-out infinite;
+}
+[data-theme="light"] .skeleton,
+[data-theme="light"] .skeleton-shimmer {
+  background: rgba(120, 88, 42, 0.10);
+}
+
+/* Chart storytelling keyframes. */
+@keyframes aspectLineDraw {
+  from { stroke-dashoffset: 320; opacity: 0; }
+  to { stroke-dashoffset: 0; opacity: 0.85; }
+}
+.aspect-line {
+  stroke-dasharray: 7 5;
+  animation: aspectLineDraw var(--motion-story) var(--motion-ease) both;
+}
+
+@keyframes sidebarIn {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.house-sidebar-in {
+  animation: sidebarIn var(--motion-panel) var(--motion-ease) both;
+}
+
+@keyframes tokenSettle {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+.token-settle {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: tokenSettle var(--motion-story) var(--motion-ease) both;
+}
+
+@keyframes fadeUpSoft {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-up-soft {
+  animation: fadeUpSoft var(--motion-panel) var(--motion-ease) both;
+}
+
+/* Reduced motion: still equivalents, no information lost. */
+@media (prefers-reduced-motion: reduce) {
+  .aspect-line,
+  .house-sidebar-in,
+  .token-settle,
+  .fade-up-soft,
+  .fade-up,
+  .skeleton,
+  .skeleton-shimmer {
+    animation: none;
+  }
+  .aspect-line {
+    opacity: 0.85;
+  }
+}

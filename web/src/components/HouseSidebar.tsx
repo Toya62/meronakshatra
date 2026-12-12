@@ -76,7 +76,7 @@ export const HouseSidebar: React.FC<Props> = ({ chart, house, onClose, onSelectH
 
   return (
     <aside
-      className="card"
+      className="card house-sidebar-in"
       aria-label={isNe ? `भाव ${num(house)} विवरण` : `House ${house} details`}
       style={{
         padding: "var(--space-4)",

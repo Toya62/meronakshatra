@@ -54,8 +54,10 @@ export const Navbar: React.FC<Props> = ({
         alignItems: "center",
         justifyContent: "space-between",
         padding: "0 var(--space-6)",
-        background: "var(--bg-base)",
-        borderBottom: "1px solid var(--border-subtle)",
+        background: "color-mix(in srgb, var(--bg-base) 88%, transparent)",
+        backdropFilter: "blur(14px)",
+        WebkitBackdropFilter: "blur(14px)",
+        borderBottom: "1px solid var(--gold-border)",
         position: "sticky",
         top: 0,
         zIndex: 100,
@@ -104,11 +106,7 @@ export const Navbar: React.FC<Props> = ({
           className="navbar-primary-nav"
           style={{
             alignItems: "center",
-            gap: "4px",
-            background: "var(--bg-elevated)",
-            border: "1px solid var(--border-subtle)",
-            borderRadius: "var(--radius-md)",
-            padding: "3px",
+            gap: "2px",
           }}
         >
           {TOP_NAV_ITEMS.map((item) => {
@@ -124,14 +122,14 @@ export const Navbar: React.FC<Props> = ({
                   display: "inline-flex",
                   alignItems: "center",
                   gap: "6px",
-                  padding: "6px 12px",
-                  borderRadius: "calc(var(--radius-md) - 2px)",
+                  padding: "7px 14px",
+                  borderRadius: "var(--radius-pill)",
                   border: "none",
                   cursor: "pointer",
                   fontSize: "var(--type-small)",
                   fontWeight: active ? 600 : 500,
-                  background: active ? "var(--gold-primary)" : "transparent",
-                  color: active ? "#FFFFFF" : "var(--text-mid)",
+                  background: active ? "rgba(216, 178, 110, 0.14)" : "transparent",
+                  color: active ? "var(--gold-vivid)" : "var(--text-mid)",
                   transition: "background 0.16s ease, color 0.16s ease",
                   whiteSpace: "nowrap",
                 }}
@@ -141,6 +139,28 @@ export const Navbar: React.FC<Props> = ({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={openPricingModal}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "7px 14px",
+              borderRadius: "var(--radius-pill)",
+              border: "none",
+              cursor: "pointer",
+              fontSize: "var(--type-small)",
+              fontWeight: 500,
+              background: "transparent",
+              color: "var(--text-mid)",
+              transition: "background 0.16s ease, color 0.16s ease",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <Crown size={14} aria-hidden="true" />
+            <span>{isNe ? "योजना" : "Pricing"}</span>
+          </button>
         </nav>
       )}
 

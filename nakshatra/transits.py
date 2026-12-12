@@ -948,25 +948,10 @@ def _sign_timeline(
 def _double_transit_houses(sat_idx: int, jup_idx: int, natal_asc_idx: int) -> tuple[int, ...]:
     """Houses from natal Lagna aspected by BOTH Saturn and Jupiter.
 
-    Same aspect sets as calculate_transits and the old day-step scan:
-    Saturn aspects its sign plus 3rd, 7th, 10th; Jupiter aspects its sign
-    plus 5th, 7th, 9th.
+    Delegates to compute_double_transit_houses so the aspect rule has
+    exactly one definition in this module.
     """
-    sat_aspected = {
-        sat_idx,
-        (sat_idx + 2) % 12,
-        (sat_idx + 6) % 12,
-        (sat_idx + 9) % 12,
-    }
-    jup_aspected = {
-        jup_idx,
-        (jup_idx + 4) % 12,
-        (jup_idx + 6) % 12,
-        (jup_idx + 8) % 12,
-    }
-    return tuple(
-        sorted(((s_idx - natal_asc_idx) % 12) + 1 for s_idx in sat_aspected & jup_aspected)
-    )
+    return tuple(compute_double_transit_houses(sat_idx, jup_idx, natal_asc_idx))
 
 
 def _sign_on_day(segments: list[tuple[int, int]], day: int) -> int:

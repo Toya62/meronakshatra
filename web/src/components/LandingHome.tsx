@@ -219,11 +219,6 @@ export const LandingHome: React.FC<Props> = ({
                 ? "तपाईंको जन्म कुण्डली, तपाईंको दशा, र स्पष्ट उत्तर।"
                 : "Your birth chart, your timing, your answers."}
             </p>
-            <p className="hero-tagline">
-              {isNe
-                ? "स्विस इफेमेरिस गणनामा आधारित जन्म कुण्डली, दशा, गोचर, मिलान र दैनिक पात्रो।"
-                : "Built on Swiss Ephemeris math for Kundali charts, life transits, compatibility, and daily Patro in English and Nepali."}
-            </p>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>

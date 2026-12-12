@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
 import { BirthDataInput, ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
@@ -16,6 +16,7 @@ import { ShadbalaView } from "@/components/ShadbalaView";
 import { KpView } from "@/components/KpView";
 import { BhavaChalitView } from "@/components/BhavaChalitView";
 import { VARGA_NAMES } from "@/lib/varga";
+import { houseLabels } from "@/lib/houseLabels";
 
 interface Props {
   subTab: string;
@@ -42,6 +43,20 @@ export const KundaliWorkspace: React.FC<Props> = ({
 }) => {
   const { lang } = useLanguage();
   const isNe = lang === "ne";
+
+  const [beginnerLabels, setBeginnerLabels] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("nakshatra_beginner_labels") !== "off";
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("nakshatra_beginner_labels", beginnerLabels ? "on" : "off");
+    } catch {}
+  }, [beginnerLabels]);
 
   const rightVarga = selectedVarga === "D9" ? "D10" : "D9";
 
@@ -103,15 +118,33 @@ export const KundaliWorkspace: React.FC<Props> = ({
                     borderRadius: "999px",
                     fontSize: "0.8125rem",
                     fontWeight: active ? 600 : 500,
-                    background: active ? "var(--gold-primary)" : "var(--bg-subtle)",
-                    color: active ? "#FFFFFF" : "var(--text-mid)",
-                    borderColor: active ? "var(--gold-primary)" : "var(--border-subtle)",
+                    background: active ? "rgba(216, 178, 110, 0.14)" : "var(--bg-subtle)",
+                    color: active ? "var(--gold-vivid)" : "var(--text-mid)",
+                    borderColor: active ? "var(--gold-border)" : "var(--border-subtle)",
                   }}
                 >
                   {v}
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setBeginnerLabels((v) => !v)}
+              aria-pressed={beginnerLabels}
+              className="native-btn transition-smooth"
+              style={{
+                marginLeft: "auto",
+                padding: "5px 12px",
+                borderRadius: "999px",
+                fontSize: "0.8125rem",
+                fontWeight: beginnerLabels ? 600 : 500,
+                background: beginnerLabels ? "rgba(216, 178, 110, 0.14)" : "var(--bg-subtle)",
+                color: beginnerLabels ? "var(--gold-vivid)" : "var(--text-mid)",
+                borderColor: beginnerLabels ? "var(--gold-border)" : "var(--border-subtle)",
+              }}
+            >
+              {isNe ? "भाव अर्थहरू" : "House meanings"}
+            </button>
           </div>
           {/* Authentic Side-by-Side D1 Lagna + Independent Right-Chart Varga */}
           <div className="dual-chart-grid">
@@ -154,6 +187,17 @@ export const KundaliWorkspace: React.FC<Props> = ({
               />
             </div>
           </div>
+
+          {beginnerLabels && (
+            <div className="hero-house-labels" aria-label={isNe ? "भाव अर्थहरू" : "House meanings"}>
+              {houseLabels(isNe).map((label, i) => (
+                <span key={label} className="hero-house-label">
+                  <b>H{i + 1}</b>
+                  <span>{label}</span>
+                </span>
+              ))}
+            </div>
+          )}
 
           <PlanetsTable chart={chartData} varga={selectedVarga} />
         </div>

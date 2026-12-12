@@ -20,6 +20,7 @@ import { Eyebrow, FaqAccordion } from "@/ui";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { WorkspaceId } from "@/lib/workspaceRouting";
+import { houseLabels } from "@/lib/houseLabels";
 
 interface Props {
   birthData: BirthDataInput;
@@ -144,10 +145,6 @@ export const LandingHome: React.FC<Props> = ({
         "Cheena PDF export & 100 AI consultations per day",
       ];
 
-  const houseLabels = isNe
-    ? ["आफू", "धन", "सञ्चार", "घर", "सिर्जना", "दैनिक जीवन", "साझेदारी", "रूपान्तरण", "भाग्य", "पेशा", "समुदाय", "विदेश"]
-    : ["Self", "Wealth", "Communication", "Home", "Creativity", "Daily Life", "Partnership", "Transformation", "Luck", "Career", "Community", "Foreign Lands"];
-
   return (
     <div className="view-stack" style={{ gap: "var(--space-8)" }}>
       {/* Above-the-fold Two-Column Hero */}
@@ -217,7 +214,7 @@ export const LandingHome: React.FC<Props> = ({
             <div className="skeleton" style={{ height: "360px", borderRadius: "var(--radius-md)" }} />
           )}
           <div className="hero-house-labels" aria-label={isNe ? "भाव अर्थहरू" : "House meanings"}>
-            {houseLabels.map((label, i) => (
+            {houseLabels(isNe).map((label, i) => (
               <span key={label} className="hero-house-label">
                 <b>H{i + 1}</b>
                 <span>{label}</span>

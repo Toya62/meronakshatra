@@ -51,6 +51,7 @@ export default function Home() {
   const {
     birthData,
     chartData,
+    setChartData,
     sampleChart,
     loadingChart,
     chartError,
@@ -197,6 +198,10 @@ export default function Home() {
         onToggleMobile={() => setMobileMenuOpen((v) => !v)}
         activeWorkspace={route.workspace}
         onWorkspaceChange={handleWorkspaceChange}
+        onGoHome={() => {
+          setChartData(null);
+          handleWorkspaceChange("kundali");
+        }}
       />
 
       <main

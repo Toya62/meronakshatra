@@ -20,6 +20,7 @@ interface Props {
   sidebarSlim?: boolean;
   activeWorkspace?: WorkspaceId;
   onWorkspaceChange?: (workspace: WorkspaceId) => void;
+  onGoHome?: () => void;
 }
 
 const TOP_NAV_ITEMS: Array<{
@@ -41,6 +42,7 @@ export const Navbar: React.FC<Props> = ({
   onToggleMobile,
   activeWorkspace,
   onWorkspaceChange,
+  onGoHome,
 }) => {
   const { t, lang } = useLanguage();
   const isNe = lang === "ne";
@@ -80,7 +82,21 @@ export const Navbar: React.FC<Props> = ({
       }}
     >
       {/* Left: Brand & Logo */}
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+      <button
+        type="button"
+        onClick={() => (onGoHome ? onGoHome() : onWorkspaceChange?.("kundali"))}
+        aria-label="Go to home page"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "var(--space-3)",
+          background: "transparent",
+          border: "none",
+          padding: 0,
+          cursor: "pointer",
+          textAlign: "left",
+        }}
+      >
         {/* Sacred Vedic Vector Emblem */}
         <NakshatraLogo size={38} />
 
@@ -112,7 +128,7 @@ export const Navbar: React.FC<Props> = ({
             {t.common.tagline}
           </p>
         </div>
-      </div>
+      </button>
 
       {/* Center: Top Workspace Navigation */}
       {onWorkspaceChange && (

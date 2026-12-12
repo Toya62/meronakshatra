@@ -541,9 +541,9 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                   while the frame and labels never move. */}
               <g
                 key={`tokens-${vKey}-${ch.house}`}
-                className="token-settle"
                 transform={`translate(${ch.contentPos.x}, ${ch.contentPos.y})`}
               >
+                <g className="token-settle">
                 {(() => {
                   const n = planets.length;
                   if (n === 0) return null;
@@ -612,6 +612,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                     );
                   });
                 })()}
+                </g>
               </g>
             </g>
           );

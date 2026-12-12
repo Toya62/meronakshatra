@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { VimshottariData, BirthDataInput, ChartData } from "@/lib/types";
 import { ExtendedDashasReport, ExtendedDashaSystem, fetchExtendedDashas } from "@/lib/api";
 import { TimelineView } from "@/components/TimelineView";
+import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { EmptyState } from "@/components/EmptyState";
 import { Clock, ChevronDown, ChevronRight, Activity, Calendar, Layers } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
@@ -23,26 +24,32 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, chart, onNavigateToC
   const [tribhagiVariant, setTribhagiVariant] = useState<"balanced" | "unbalanced">("balanced");
   const [extendedData, setExtendedData] = useState<ExtendedDashasReport | null>(null);
   const [extLoading, setExtLoading] = useState(false);
+  const [extError, setExtError] = useState<string | null>(null);
+  const [extRetryTick, setExtRetryTick] = useState(0);
 
   useEffect(() => {
     if (!birth || (activeMode !== "yogini" && activeMode !== "tribhagi") || extendedData) return;
     let active = true;
     setExtLoading(true);
+    setExtError(null);
     fetchExtendedDashas(birth)
       .then((res) => {
         if (active) setExtendedData(res);
       })
-      .catch(() => {})
+      .catch((err: unknown) => {
+        if (active) setExtError((err as Error).message);
+      })
       .finally(() => {
         if (active) setExtLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [birth, activeMode, extendedData]);
+  }, [birth, activeMode, extendedData, extRetryTick]);
 
   useEffect(() => {
     setExtendedData(null);
+    setExtError(null);
   }, [birth]);
 
   if (!dashas) {
@@ -163,6 +170,13 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, chart, onNavigateToC
             </div>
 
             {extLoading && <div className="skeleton" style={{ height: "160px", borderRadius: "var(--radius-md)" }} />}
+
+            {extError && !extLoading && (
+              <ErrorRetryState
+                message={extError}
+                onRetry={() => setExtRetryTick((v) => v + 1)}
+              />
+            )}
 
             {sys && !extLoading && (
               <div style={{ borderTop: "1px solid var(--border-subtle)" }}>

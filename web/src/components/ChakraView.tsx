@@ -36,6 +36,7 @@ export const ChakraView: React.FC<Props> = ({ birth }: Props) => {
   const [report, setReport] = useState<ChakraReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
 
   useEffect(() => {
     if (!birth) {
@@ -75,7 +76,7 @@ export const ChakraView: React.FC<Props> = ({ birth }: Props) => {
     return () => {
       cancelled = true;
     };
-  }, [birth]);
+  }, [birth, retryTick]);
 
   if (!birth) {
     return (
@@ -117,6 +118,14 @@ export const ChakraView: React.FC<Props> = ({ birth }: Props) => {
           <ShieldAlert size={24} color="var(--rose)" style={{ marginBottom: "var(--space-2)" }} />
           <h3 style={{ color: "var(--rose)", fontSize: "var(--type-body)", fontWeight: 700 }}>{t.chakras.calculationError}</h3>
           <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>{error || "Unable to compute chakra systems."}</p>
+          <button
+            type="button"
+            onClick={() => setRetryTick((v) => v + 1)}
+            className="native-btn"
+            style={{ marginTop: "var(--space-3)", padding: "8px 16px", borderRadius: "999px" }}
+          >
+            {lang === "ne" ? "फेरि प्रयास गर्नुहोस्" : "Retry"}
+          </button>
         </div>
       </div>
     );

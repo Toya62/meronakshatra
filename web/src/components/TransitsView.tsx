@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import { ErrorRetryState } from "@/ui/ErrorRetryState";
-import { BirthDataInput, TransitReport } from "@/lib/types";
-import { fetchTransits } from "@/lib/api";
+import { BirthDataInput, SadeSatiScanReport, TransitReport } from "@/lib/types";
+import { fetchSadeSatiScan, fetchTransits } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
 import { Compass, AlertTriangle, ShieldCheck, Sparkles, Calendar } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
@@ -19,6 +19,26 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
   const [report, setReport] = useState<TransitReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scan, setScan] = useState<SadeSatiScanReport | null>(null);
+  const [scanLoading, setScanLoading] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+
+  const loadScan = async () => {
+    setScanLoading(true);
+    setScanError(null);
+    try {
+      setScan(await fetchSadeSatiScan(birth));
+    } catch (e: unknown) {
+      setScanError((e as Error).message);
+    } finally {
+      setScanLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadScan();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [birth]);
 
   const loadTransits = async (dateStr?: string) => {
     setLoading(true);
@@ -211,6 +231,108 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
                 </tbody>
               </table>
             </div>
+          </div>
+
+          {/* Dated Sade Sati periods and double-transit windows */}
+          <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+            <div>
+              <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, color: "var(--text-high)", margin: 0 }}>
+                {lang === "ne" ? "साढेसाती अवधि र दोहोरो गोचर" : "Sade Sati periods and double transit"}
+              </h3>
+              <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
+                {lang === "ne"
+                  ? "आजदेखि १० वर्ष अगाडि र पछाडिका मितिसहितका अवधि।"
+                  : "Dated periods, 10 years either side of today. The current period is highlighted."}
+              </p>
+            </div>
+
+            {scanLoading && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} width="100%" height="32px" />
+                ))}
+              </div>
+            )}
+
+            {scanError && <ErrorRetryState message={scanError} onRetry={loadScan} />}
+
+            {scan && !scanLoading && (
+              <>
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                  {scan.sade_sati_periods.length === 0 && (
+                    <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", margin: 0 }}>
+                      {lang === "ne" ? "यस अवधिमा साढेसाती छैन।" : "No Sade Sati in this window."}
+                    </p>
+                  )}
+                  {scan.sade_sati_periods.map((p, idx) => {
+                    const today = new Date().toISOString().split("T")[0];
+                    const isCurrent = p.start <= today && today <= p.end;
+                    return (
+                      <div
+                        key={`${p.phase}-${p.start}-${idx}`}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                          gap: "var(--space-2)",
+                          padding: "var(--space-2) var(--space-3)",
+                          borderRadius: "var(--radius-sm)",
+                          background: isCurrent ? "var(--gold-dim)" : "var(--bg-subtle)",
+                          border: isCurrent ? "1px solid var(--gold-border)" : "1px solid var(--border-subtle)",
+                        }}
+                      >
+                        <span style={{ fontWeight: 600, color: isCurrent ? "var(--gold-bright)" : "var(--text-high)", fontSize: "var(--type-small)" }}>
+                          {p.phase} · {lang === "ne" ? (t.zodiac.signs[p.saturn_sign as keyof typeof t.zodiac.signs] || p.saturn_sign) : p.saturn_sign}
+                          {isCurrent && <span className="badge badge-gold" style={{ marginLeft: "8px" }}>{lang === "ne" ? "हाल" : "Now"}</span>}
+                        </span>
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>
+                          {num(p.start)} → {num(p.end)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {scan.double_transit_windows.length > 0 && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                    <h4 style={{ fontSize: "var(--type-label)", fontWeight: 700, color: "var(--text-high)", margin: 0 }}>
+                      {lang === "ne" ? "दोहोरो गोचर झ्यालहरू" : "Double-transit windows"}
+                    </h4>
+                    {scan.double_transit_windows.map((w, idx) => {
+                      const today = new Date().toISOString().split("T")[0];
+                      const isCurrent = w.start <= today && today <= w.end;
+                      return (
+                        <div
+                          key={`${w.start}-${idx}`}
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                            gap: "var(--space-2)",
+                            padding: "var(--space-2) var(--space-3)",
+                            borderRadius: "var(--radius-sm)",
+                            background: isCurrent ? "var(--gold-dim)" : "var(--bg-subtle)",
+                            border: isCurrent ? "1px solid var(--gold-border)" : "1px solid var(--border-subtle)",
+                          }}
+                        >
+                          <span style={{ fontWeight: 600, color: isCurrent ? "var(--gold-bright)" : "var(--text-high)", fontSize: "var(--type-small)" }}>
+                            {lang === "ne"
+                              ? `भाव ${w.houses.map((h) => num(h)).join(", ")}`
+                              : `Houses ${w.houses.join(", ")}`}
+                            {isCurrent && <span className="badge badge-gold" style={{ marginLeft: "8px" }}>{lang === "ne" ? "हाल" : "Now"}</span>}
+                          </span>
+                          <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>
+                            {num(w.start)} → {num(w.end)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </>
       )}

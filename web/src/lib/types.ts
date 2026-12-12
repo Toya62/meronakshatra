@@ -181,6 +181,24 @@ export interface TransitReport {
   jupiter_gochar_summary: string;
 }
 
+export interface SadeSatiPeriod {
+  phase: string;
+  start: string;
+  end: string;
+  saturn_sign: string;
+}
+
+export interface DoubleTransitWindow {
+  houses: number[];
+  start: string;
+  end: string;
+}
+
+export interface SadeSatiScanReport {
+  sade_sati_periods: SadeSatiPeriod[];
+  double_transit_windows: DoubleTransitWindow[];
+}
+
 export interface PanchangaLimb {
   name: string;
   lord?: string;

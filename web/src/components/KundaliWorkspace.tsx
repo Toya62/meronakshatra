@@ -200,6 +200,62 @@ export const KundaliWorkspace: React.FC<Props> = ({
           )}
 
           <PlanetsTable chart={chartData} varga={selectedVarga} />
+
+          {chartData.vedic_aspects && chartData.vedic_aspects.length > 0 && (
+            <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+              <div>
+                <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, color: "var(--text-high)", margin: 0 }}>
+                  {isNe ? "ग्रह दृष्टि" : "Graha Drishti"}
+                </h3>
+                <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
+                  {isNe
+                    ? "पाराशरी भाव दृष्टि: कुन ग्रहले कुन भाव हेर्छ।"
+                    : "Parashari house aspects: which houses each graha aspects."}
+                </p>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 240px), 1fr))", gap: "var(--space-2)" }}>
+                {Object.entries(
+                  chartData.vedic_aspects.reduce<Record<string, typeof chartData.vedic_aspects>>(
+                    (acc, a) => {
+                      (acc[a.planet] = acc[a.planet] || []).push(a);
+                      return acc;
+                    },
+                    {}
+                  )
+                ).map(([planet, aspects]) => (
+                  <div
+                    key={planet}
+                    style={{
+                      background: "var(--bg-subtle)",
+                      border: "1px solid var(--border-subtle)",
+                      borderRadius: "var(--radius-sm)",
+                      padding: "var(--space-2) var(--space-3)",
+                    }}
+                  >
+                    <div style={{ fontWeight: 600, fontSize: "var(--type-label)", color: "var(--gold-bright)" }}>
+                      {planet}
+                      <span style={{ color: "var(--text-mid)", fontWeight: 500 }}>
+                        {isNe ? ` (भाव ${aspects[0].source_house})` : ` (house ${aspects[0].source_house})`}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
+                      {isNe ? "हेर्ने भाव: " : "Aspects houses "}
+                      {aspects.map((a) => a.target_house).join(", ")}
+                      {aspects.some((a) => a.aspected_planets && a.aspected_planets.length > 0) && (
+                        <>
+                          {" · "}
+                          {aspects
+                            .flatMap((a) => a.aspected_planets || [])
+                            .filter((v, i, arr) => arr.indexOf(v) === i)
+                            .join(", ")}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

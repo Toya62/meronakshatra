@@ -1515,6 +1515,12 @@ table th {
     font-size: 0.6875rem !important;
   }
 
+  @media (max-width: 430px) {
+    .app-header .btn-primary {
+      display: none !important;
+    }
+  }
+
   .navbar-primary-nav {
     display: none;
   }

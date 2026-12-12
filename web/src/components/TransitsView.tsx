@@ -139,7 +139,7 @@ export const TransitsView: React.FC<Props> = ({ birth }) => {
                   </>
                 ) : (
                   <>
-                    Saturn currently in <strong style={{ color: "var(--gold-bright)" }}>{report.sade_sati.saturn_sign}</strong> ({report.sade_sati.house_from_moon}th from Natal Moon in {report.sade_sati.natal_moon_sign}).
+                    Saturn currently in <strong style={{ color: "var(--gold-bright)" }}>{report.sade_sati.saturn_sign}</strong> ({report.sade_sati.house_from_moon}{[1, 2, 3].includes(report.sade_sati.house_from_moon) ? ["st", "nd", "rd"][report.sade_sati.house_from_moon - 1] : "th"} from Natal Moon in {report.sade_sati.natal_moon_sign}).
                   </>
                 )}
               </p>

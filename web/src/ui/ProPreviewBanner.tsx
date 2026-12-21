@@ -44,7 +44,7 @@ export const ProPreviewBanner: React.FC<ProPreviewBannerProps> = ({
           {previewNote ||
             (isNe
               ? "पूरा तालिका, के.पी. सिग्निफिकेटर र चिना PDF खोल्न नक्षत्र प्रो लिनुहोस्।"
-              : "Upgrade to Nakshatra Pro to unlock all rows, full KP significators, extended Dashas, and Cheena PDF.")}
+              : "Nakshatra Pro shows every row, full KP significators, extended Dashas and Cheena PDF export.")}
         </p>
       </div>
       <button
@@ -53,7 +53,7 @@ export const ProPreviewBanner: React.FC<ProPreviewBannerProps> = ({
         className="btn-primary btn-pill"
         style={{ padding: "8px 16px", fontSize: "var(--type-small)" }}
       >
-        {isNe ? "प्रो योजना हेर्नुहोस्" : "Unlock Full Table"}
+        {isNe ? "प्रो योजना हेर्नुहोस्" : "See Pro plans"}
       </button>
     </div>
   );

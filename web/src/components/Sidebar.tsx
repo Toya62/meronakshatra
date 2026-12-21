@@ -204,6 +204,7 @@ export const Sidebar: React.FC<Props> = ({
             type="button"
             onClick={onCloseMobile}
             aria-label="Close navigation drawer"
+            title="Close navigation"
             className="btn-icon"
             style={{
               width: "28px",

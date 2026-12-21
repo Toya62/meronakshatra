@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Sparkles } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import { ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -128,7 +128,7 @@ export const ObservatoryHero: React.FC<Props> = ({
               minHeight: "40px",
             }}
           >
-            <Sparkles size={15} aria-hidden="true" />
+            <MessageSquare size={15} aria-hidden="true" />
             <span>{isNe ? "AI ज्योतिष परामर्श" : "Ask AI Astrologer"}</span>
           </button>
 

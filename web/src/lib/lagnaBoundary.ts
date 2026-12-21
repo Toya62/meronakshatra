@@ -19,21 +19,23 @@ export interface SignTraitProfile {
   lord: string;
   temperament: string;
   careerFocus: string;
+  temperamentNe?: string;
+  careerFocusNe?: string;
 }
 
 export const SIGN_PROFILES: Record<string, SignTraitProfile> = {
-  Aries: { lord: "Mars", temperament: "Fast-moving, pioneering, direct under pressure", careerFocus: "Independent leadership, engineering, competitive roles" },
-  Taurus: { lord: "Venus", temperament: "Steady, sensory, security-oriented, deliberate", careerFocus: "Finance, design, tangible assets, hospitality" },
-  Gemini: { lord: "Mercury", temperament: "Curious, verbal, adaptable, analytical", careerFocus: "Media, trade, software, teaching, writing" },
-  Cancer: { lord: "Moon", temperament: "Protective, intuitive, home and family anchored", careerFocus: "Care, real estate, public service, nourishment" },
-  Leo: { lord: "Sun", temperament: "Dignified, expressive, pride in craft and authority", careerFocus: "Executive governance, stage, creative direction" },
-  Virgo: { lord: "Mercury", temperament: "Detail-driven, service-oriented, methodical problem solver", careerFocus: "Analysis, healthcare, law, systems, editing" },
-  Libra: { lord: "Venus", temperament: "Diplomatic, partnership-focused, harmony-seeking", careerFocus: "Law, negotiation, design, client advisory" },
-  Scorpio: { lord: "Mars", temperament: "Intense, private, investigative, resilient", careerFocus: "Research, surgery, crisis management, deep finance" },
-  Sagittarius: { lord: "Jupiter", temperament: "Principled, philosophical, optimistic, restless to learn", careerFocus: "Higher education, advisory, publishing, travel" },
-  Capricorn: { lord: "Saturn", temperament: "Disciplined, pragmatic, long-horizon builder", careerFocus: "Institutions, operations, administration, real assets" },
-  Aquarius: { lord: "Saturn", temperament: "Systems-minded, detached, community or reform oriented", careerFocus: "Technology, networks, research, social architecture" },
-  Pisces: { lord: "Jupiter", temperament: "Empathetic, imaginative, contemplative, porous boundaries", careerFocus: "Healing, arts, spiritual guidance, behind-the-scenes strategy" },
+  Aries: { lord: "Mars", temperament: "Fast-moving, pioneering, direct under pressure", careerFocus: "Independent leadership, engineering, competitive roles", temperamentNe: "छिटो निर्णय गर्ने, अग्रणी, दबाबमा सोझो", careerFocusNe: "स्वतन्त्र नेतृत्व, इन्जिनियरिङ, प्रतिस्पर्धात्मक भूमिका" },
+  Taurus: { lord: "Venus", temperament: "Steady, sensory, security-oriented, deliberate", careerFocus: "Finance, design, tangible assets, hospitality", temperamentNe: "स्थिर, इन्द्रियजन्य सुखप्रति आकर्षित, सुरक्षा केन्द्रित, संयमित", careerFocusNe: "वित्त, डिजाइन, भौतिक सम्पत्ति, आतिथ्य" },
+  Gemini: { lord: "Mercury", temperament: "Curious, verbal, adaptable, analytical", careerFocus: "Media, trade, software, teaching, writing", temperamentNe: "जिज्ञासु, वाक्पटु, लचिलो, विश्लेषणात्मक", careerFocusNe: "सञ्चारमाध्यम, व्यापार, सफ्टवेयर, शिक्षण, लेखन" },
+  Cancer: { lord: "Moon", temperament: "Protective, intuitive, home and family anchored", careerFocus: "Care, real estate, public service, nourishment", temperamentNe: "रक्षात्मक, सहज ज्ञानयुक्त, घर र परिवार केन्द्रित", careerFocusNe: "हेरचाह, घरजग्गा, सार्वजनिक सेवा, पोषण" },
+  Leo: { lord: "Sun", temperament: "Dignified, expressive, pride in craft and authority", careerFocus: "Executive governance, stage, creative direction", temperamentNe: "गरिमापूर्ण, अभिव्यक्तिपूर्ण, सीपमा गर्व, अधिकारप्रति सजग", careerFocusNe: "कार्यकारी शासन, मञ्च, रचनात्मक निर्देशन" },
+  Virgo: { lord: "Mercury", temperament: "Detail-driven, service-oriented, methodical problem solver", careerFocus: "Analysis, healthcare, law, systems, editing", temperamentNe: "विस्तृत केन्द्रित, सेवाभावी, विधिपूर्वक समस्या समाधान गर्ने", careerFocusNe: "विश्लेषण, स्वास्थ्यसेवा, कानुन, प्रणाली, सम्पादन" },
+  Libra: { lord: "Venus", temperament: "Diplomatic, partnership-focused, harmony-seeking", careerFocus: "Law, negotiation, design, client advisory", temperamentNe: "कूटनीतिक, साझेदारी केन्द्रित, सद्भाव खोज्ने", careerFocusNe: "कानुन, वार्ता, डिजाइन, ग्राहक परामर्श" },
+  Scorpio: { lord: "Mars", temperament: "Intense, private, investigative, resilient", careerFocus: "Research, surgery, crisis management, deep finance", temperamentNe: "तीव्र, एकान्तप्रिय, अनुसन्धानमुखी, दृढ", careerFocusNe: "अनुसन्धान, शल्यचिकित्सा, संकट व्यवस्थापन, गहिरो वित्त" },
+  Sagittarius: { lord: "Jupiter", temperament: "Principled, philosophical, optimistic, restless to learn", careerFocus: "Higher education, advisory, publishing, travel", temperamentNe: "सिद्धान्तनिष्ठ, दार्शनिक, आशावादी, सिक्ने हतार", careerFocusNe: "उच्च शिक्षा, परामर्श, प्रकाशन, यात्रा" },
+  Capricorn: { lord: "Saturn", temperament: "Disciplined, pragmatic, long-horizon builder", careerFocus: "Institutions, operations, administration, real assets", temperamentNe: "अनुशासित, व्यावहारिक, दीर्घकालीन निर्माता", careerFocusNe: "संस्था, सञ्चालन, प्रशासन, भौतिक सम्पत्ति" },
+  Aquarius: { lord: "Saturn", temperament: "Systems-minded, detached, community or reform oriented", careerFocus: "Technology, networks, research, social architecture", temperamentNe: "प्रणालीमुखी, अलिप्त, समुदाय वा सुधार केन्द्रित", careerFocusNe: "प्रविधि, सञ्जाल, अनुसन्धान, सामाजिक संरचना" },
+  Pisces: { lord: "Jupiter", temperament: "Empathetic, imaginative, contemplative, porous boundaries", careerFocus: "Healing, arts, spiritual guidance, behind-the-scenes strategy", temperamentNe: "समानुभूतिपूर्ण, कल्पनाशील, चिन्तनशील, खुला सीमा भएको", careerFocusNe: "उपचार, कला, आध्यात्मिक मार्गदर्शन, पर्दापछाडिको रणनीति" },
 };
 
 export interface LagnaBoundaryInfo {

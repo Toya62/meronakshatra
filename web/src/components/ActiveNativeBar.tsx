@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Bookmark, Edit3, FileText, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { Bookmark, Edit3, FileText, Plus, MessageSquare, Trash2, X } from "lucide-react";
 import { BirthDataInput, ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { formatDateByLang, formatNumber } from "@/lib/i18n/formatters";
 import { formatProvenanceStamp } from "@/lib/birthValidation";
+import { en } from "@/lib/i18n/dictionaries/en";
+import { canonicalPlanetName } from "@/lib/dashaTree";
 import {
   SavedChartItem,
   deleteUserChart,
@@ -133,8 +135,19 @@ export const ActiveNativeBar: React.FC<Props> = ({
   )}`;
 
   const signLabel = (s: string) => t.zodiac.signs[s as keyof typeof t.zodiac.signs] ?? s;
-  const planetLabel = (p: string) => t.planets.names[p as keyof typeof t.planets.names] ?? p;
-  const nakLabel = (n: string) => t.nakshatras[n as keyof typeof t.nakshatras] ?? n;
+  const planetLabel = (p: string) => {
+    const key = canonicalPlanetName(p);
+    return t.planets.names[key as keyof typeof t.planets.names] ?? key;
+  };
+  const nakLabel = (n: string) => {
+    if (!isNe) return n;
+    const idx = en.nakshatras.names.indexOf(n);
+    return (idx >= 0 ? t.nakshatras.names[idx] : undefined) ?? n;
+  };
+  const provenance = formatProvenanceStamp(birthData.ayanamsa, birthData.house_system)
+    .replace("Whole Sign", isNe ? "पूर्ण राशि" : "Whole Sign")
+    .replace("Equal House", isNe ? "समान भाव" : "Equal House")
+    .replace("Swiss Ephemeris", isNe ? "स्विस एफेमेरिस" : "Swiss Ephemeris");
 
   return (
     <div className="active-native-bar" role="region" aria-label={isNe ? "सक्रिय जन्म विवरण" : "Active native summary"}>
@@ -183,9 +196,9 @@ export const ActiveNativeBar: React.FC<Props> = ({
             color: "var(--text-low)",
             fontFamily: "var(--font-mono)",
           }}
-          title="Calculation provenance"
+          title={isNe ? "गणना स्रोत" : "Calculation provenance"}
         >
-          {formatProvenanceStamp(birthData.ayanamsa, birthData.house_system)}
+          {provenance}
         </span>
 
         {birthData.birth_time_confidence && birthData.birth_time_confidence !== "exact" && (
@@ -193,7 +206,9 @@ export const ActiveNativeBar: React.FC<Props> = ({
             className={`badge ${birthData.birth_time_confidence === "unknown" ? "badge-amber" : "badge-gold"}`}
             style={{ fontSize: "11px" }}
           >
-            {birthData.birth_time_confidence === "unknown" ? "Time Unknown" : "Approx. Time"}
+            {birthData.birth_time_confidence === "unknown"
+              ? isNe ? "समय अज्ञात" : "Time Unknown"
+              : isNe ? "अनुमानित समय" : "Approx. Time"}
           </span>
         )}
       </div>
@@ -286,17 +301,28 @@ export const ActiveNativeBar: React.FC<Props> = ({
           onClick={onEditBirth}
           className={`native-btn${isEditing ? " native-btn-accent" : ""}`}
           aria-expanded={isEditing}
+          title={isNe ? "जन्म विवरण सम्पादन गर्नुहोस्" : "Edit birth details"}
         >
           {isEditing ? <X size={13} aria-hidden="true" /> : <Edit3 size={13} aria-hidden="true" />}
           <span>{isEditing ? (isNe ? "बन्द" : "Close") : (isNe ? "विवरण सम्पादन" : "Edit Birth")}</span>
         </button>
-        <button type="button" onClick={onOpenCheena} className="native-btn native-btn-accent">
+        <button
+          type="button"
+          onClick={onOpenCheena}
+          className="native-btn native-btn-accent"
+          title={isNe ? "चिना PDF खोल्नुहोस्" : "Open Cheena PDF"}
+        >
           <FileText size={13} aria-hidden="true" />
           <span>{isNe ? "चिना PDF" : "Cheena PDF"}</span>
         </button>
         {onOpenConsult && (
-          <button type="button" onClick={onOpenConsult} className="native-btn native-btn-accent">
-            <Sparkles size={13} aria-hidden="true" />
+          <button
+            type="button"
+            onClick={onOpenConsult}
+            className="native-btn native-btn-accent"
+            title={isNe ? "वैदिक ज्योतिषसँग प्रश्न सोध्नुहोस्" : "Ask a question about this chart"}
+          >
+            <MessageSquare size={13} aria-hidden="true" />
             <span>{isNe ? "AI परामर्श" : "Ask AI"}</span>
           </button>
         )}

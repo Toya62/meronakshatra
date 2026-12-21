@@ -10,7 +10,9 @@ import { EmptyState } from "./EmptyState";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   ShieldCheck,
-  Sparkles,
+  RefreshCw,
+  ClipboardList,
+  MessageSquare,
   Flame,
   Compass,
   Info,
@@ -110,7 +112,7 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
     return (
       <div style={{ maxWidth: "var(--size-container)", margin: "0 auto", width: "100%", padding: "var(--space-6)" }}>
         <div className="card" style={{ padding: "var(--space-8)", textAlign: "center" }}>
-          <Sparkles size={28} color="var(--gold-vivid)" className="spin" style={{ margin: "0 auto var(--space-3)" }} />
+          <RefreshCw size={28} color="var(--gold-vivid)" className="spin" aria-hidden="true" style={{ margin: "0 auto var(--space-3)" }} />
           <h3 style={{ fontSize: "var(--type-heading)", color: "var(--gold-vivid)" }}>{t.remedies.synthesizing}</h3>
           <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)", marginTop: "var(--space-1)" }}>
             {t.remedies.synthesizingDesc}
@@ -124,7 +126,7 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
     return (
       <div style={{ maxWidth: "var(--size-container)", margin: "0 auto", width: "100%", padding: "var(--space-6)" }}>
         <ErrorRetryState
-          message={error || "Unable to compute remedies."}
+          message={error || (lang === "ne" ? "उपाय गणना गर्न सकिएन।" : "Unable to compute remedies.")}
           onRetry={() => setRetryNonce((n) => n + 1)}
         />
       </div>
@@ -230,13 +232,13 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
       {(plan || planLoading) && (
         <div className="card" style={{ padding: "var(--space-4) var(--space-5)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
-            <Sparkles size={17} color="var(--gold-vivid)" />
+            <ClipboardList size={17} color="var(--gold-vivid)" aria-hidden="true" />
             <h3 style={{ fontSize: "var(--type-body)", fontWeight: 700, color: "var(--gold-vivid)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
               {lang === "ne" ? "मितियुक्त उपाय योजना" : "Dated Remedy Plan"}
             </h3>
             {plan && (
               <span className="chip" style={{ fontSize: "var(--type-micro)", marginLeft: "auto" }}>
-                {plan.explanation_source === "llm" ? "AI explanation" : "Template explanation"}
+                {plan.explanation_source === "llm" ? (lang === "ne" ? "AI व्याख्या" : "AI explanation") : (lang === "ne" ? "ढाँचा व्याख्या" : "Template explanation")}
               </span>
             )}
           </div>
@@ -456,7 +458,7 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
                   className="chip active"
                   style={{ fontSize: "var(--type-micro)", flexShrink: 0 }}
                 >
-                  <Sparkles size={12} color="var(--gold-vivid)" aria-hidden="true" />
+                  <MessageSquare size={12} color="var(--gold-vivid)" aria-hidden="true" />
                   <span>{lang === "ne" ? `${t.planets.names[p.planet as keyof typeof t.planets.names] || p.planet} बारे AI परामर्श` : `Consult AI on ${p.planet} Upaya`}</span>
                 </button>
               </div>

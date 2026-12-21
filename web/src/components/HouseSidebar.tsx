@@ -4,6 +4,7 @@ import React from "react";
 import { X } from "lucide-react";
 import { ChartData, PlanetPosition } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
+import { formatNakshatra } from "@/lib/i18n/formatters";
 import { HOUSE_GUIDE, KEY_TERMS, PLANET_GUIDE, SIGN_LORDS, ZODIAC_ORDER } from "@/lib/beginnerGuide";
 import { houseLabels } from "@/lib/houseLabels";
 import { getGrahaDignity } from "@/lib/chart/dignity";
@@ -59,8 +60,7 @@ export const HouseSidebar: React.FC<Props> = ({ chart, house, onClose, onSelectH
     }
     return ruled;
   };
-  const nakName = (n: string) =>
-    isNe ? t.nakshatras[n as keyof typeof t.nakshatras] || n : n;
+  const nakName = (n: string) => formatNakshatra(n, t.nakshatras.names, lang);
 
   const planetName = (name: string) =>
     isNe ? t.planets.names[name as keyof typeof t.planets.names] || name : name;
@@ -120,6 +120,7 @@ export const HouseSidebar: React.FC<Props> = ({ chart, house, onClose, onSelectH
             type="button"
             onClick={onClose}
             aria-label={isNe ? "बन्द गर्नुहोस्" : "Close house details"}
+            title={isNe ? "बन्द गर्नुहोस्" : "Close"}
             className="btn-ghost"
             style={{ padding: "2px 6px", borderRadius: "999px", lineHeight: 1 }}
           >
@@ -435,6 +436,7 @@ export const PlanetSidebar: React.FC<PlanetSidebarProps> = ({ chart, planet, onC
             type="button"
             onClick={onClose}
             aria-label={isNe ? "बन्द गर्नुहोस्" : "Close planet details"}
+            title={isNe ? "बन्द गर्नुहोस्" : "Close"}
             className="btn-ghost"
             style={{ padding: "2px 6px", borderRadius: "999px", lineHeight: 1 }}
           >
@@ -480,7 +482,7 @@ export const PlanetSidebar: React.FC<PlanetSidebarProps> = ({ chart, planet, onC
             {num(p.degree_in_sign.toFixed(2))}°
           </div>
           <div>
-            {isNe ? "नक्षत्र" : "Nakshatra"}: <strong style={{ color: "var(--text-high)" }}>{p.nakshatra}</strong>{" · "}
+            {isNe ? "नक्षत्र" : "Nakshatra"}: <strong style={{ color: "var(--text-high)" }}>{formatNakshatra(p.nakshatra, t.nakshatras.names, lang)}</strong>{" · "}
             {isNe ? `पद ${num(p.pada)}` : `Pada ${num(p.pada)}`}
             {p.nakshatra_lord ? ` · ${isNe ? "स्वामी" : "lord"} ${planetName(p.nakshatra_lord)}` : ""}
           </div>

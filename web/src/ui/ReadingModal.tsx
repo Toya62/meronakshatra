@@ -62,6 +62,7 @@ export const ReadingModal: React.FC<ReadingModalProps> = ({
             type="button"
             className="btn-icon"
             aria-label="Close"
+            title="Close"
             onClick={onClose}
           >
             <X size={18} aria-hidden="true" />

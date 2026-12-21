@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { BirthDataInput, ChartData, DashaPeriod, BikramSambatDate, DevanagariNomenclature } from "@/lib/types";
 import { fetchBikramSambat, fetchNomenclature } from "@/lib/api";
-import { Clock, Calendar, Sparkles, Compass, Eye } from "lucide-react";
+import { Clock, Calendar, Languages, Compass, Eye } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
@@ -134,7 +134,9 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
 
             {/* Devanagari Sanskrit Toggle */}
             <button
+              type="button"
               onClick={() => setUseDevanagari((prev) => !prev)}
+              aria-pressed={isDevanagari}
               className={`badge ${isDevanagari ? "badge-gold" : "badge-cyan"}`}
               style={{
                 cursor: "pointer",
@@ -147,8 +149,8 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
                 fontWeight: 600,
               }}
             >
-              <Sparkles size={14} />
-              {isDevanagari ? "संस्कृत (Devanagari)" : "English / IAST"}
+              <Languages size={14} aria-hidden="true" />
+              {isDevanagari ? "Devanagari" : "IAST"}
             </button>
 
             <a
@@ -166,7 +168,7 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
                 textDecoration: "none",
               }}
             >
-              <Compass size={14} />
+              <Compass size={14} aria-hidden="true" />
               {lang === "ne" ? "दोष केन्द्र (साढेसाती)" : "Exact Sade Sati in Dosha Center"}
             </a>
           </div>

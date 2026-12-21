@@ -4,6 +4,7 @@ import React, { useState, useMemo, forwardRef, useId } from "react";
 import { ChartData } from "@/lib/types";
 import { getVargaAscendant, getVargaMoon } from "@/lib/varga";
 import { useLanguage } from "@/context/LanguageContext";
+import { formatNakshatra } from "@/lib/i18n/formatters";
 import { getGrahaDignity, type DignityInfo } from "@/lib/chart/dignity";
 import {
   estimateNorthIndianTokenWidth,
@@ -734,7 +735,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                       const retroText = p.isRetro ? " ℞" : "";
                       const digSym = p.dignity?.symbol ? ` ${p.dignity.symbol}` : "";
                       const nakLabel = p.nakshatra
-                        ? (lang === "ne" ? (t.nakshatras[p.nakshatra as keyof typeof t.nakshatras] || p.nakshatra) : p.nakshatra)
+                        ? formatNakshatra(p.nakshatra, t.nakshatras.names, lang)
                         : "";
                       const nakAndDig = [nakLabel, p.dignity?.label || "Neutral"].filter(Boolean).join(" · ");
                       return (

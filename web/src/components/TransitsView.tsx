@@ -5,7 +5,7 @@ import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { BirthDataInput, SadeSatiScanReport, TransitPlanet, TransitReport, TransitWindowReport } from "@/lib/types";
 import { fetchSadeSatiScan, fetchTransits, fetchTransitWindow } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
-import { Compass, ShieldCheck, Sparkles, Calendar } from "lucide-react";
+import { Compass, ShieldCheck, CheckCircle2, Calendar } from "lucide-react";
 import { houseLabels } from "@/lib/houseLabels";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -297,7 +297,7 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
               <div className="timing-row-between">
                 <span className="timing-muted">{t.transits.doubleTransit}</span>
                 <span className="badge badge-gold">
-                  <Sparkles size={11} aria-hidden="true" /> {t.transits.auspicious}
+                  <CheckCircle2 size={11} aria-hidden="true" /> {t.transits.auspicious}
                 </span>
               </div>
 

@@ -7,7 +7,7 @@ import { applyConsultDone, applyConsultInit, applyConsultNotice, applyConsultTok
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { formatUsageLabel } from "@/lib/authHelpers";
-import { BookOpen, Send, Sparkles, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity, Copy, Check, RotateCcw, ThumbsUp, ThumbsDown, AlertTriangle, GraduationCap, Baby, Plane } from "lucide-react";
+import { BookOpen, Send, MessageSquare, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity, Copy, Check, RotateCcw, ThumbsUp, ThumbsDown, AlertTriangle, GraduationCap, Baby, Plane } from "lucide-react";
 import { OpenUIMessageRenderer } from "@/components/OpenUIMessageRenderer";
 
 interface Message {
@@ -453,9 +453,9 @@ export const ConsultationView: React.FC<Props> = ({
               onClick={() => setIncludeChart(!includeChart)}
               className={`chip${includeChart ? " active" : ""}`}
               aria-pressed={includeChart}
-              aria-label="Toggle Natal Chart context grounding"
+              aria-label={lang === "ne" ? "कुण्डली सन्दर्भ सक्रिय वा बन्द गर्नुहोस्" : "Toggle natal chart context"}
             >
-              <Sparkles size={13} color={includeChart ? "var(--gold-vivid)" : "var(--text-mid)"} aria-hidden="true" />
+              <Compass size={13} color={includeChart ? "var(--gold-vivid)" : "var(--text-mid)"} aria-hidden="true" />
               <span>{lang === "ne" ? `कुण्डली सन्दर्भ: ${includeChart ? "सक्रिय" : "बन्द"}` : `Chart Context: ${includeChart ? "Active" : "Off"}`}</span>
             </button>
           )}
@@ -693,8 +693,8 @@ export const ConsultationView: React.FC<Props> = ({
                   className="chip active"
                   style={{ fontSize: "var(--type-micro)", flexShrink: 0 }}
                 >
-                  <Sparkles size={12} color="var(--gold-vivid)" aria-hidden="true" />
-                  <span>{lang === "ne" ? "यसबारे AI ज्योतिषीसँग परामर्श गर्नुहोस्" : "Consult AI Astrologer on this"}</span>
+                  <MessageSquare size={12} color="var(--gold-vivid)" aria-hidden="true" />
+                  <span>{lang === "ne" ? "यसबारे AI ज्योतिषीसँग परामर्श गर्नुहोस्" : "Ask the AI astrologer about this"}</span>
                 </button>
               </div>
 
@@ -818,7 +818,7 @@ export const ConsultationView: React.FC<Props> = ({
         aria-label="Suggested classical questions"
       >
         <span style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", textTransform: "uppercase", letterSpacing: "0.06em", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: "4px" }}>
-          <Sparkles size={11} color="var(--gold-vivid)" aria-hidden="true" /> {t.consultation.sampleQueriesTitle}:
+          <HelpCircle size={11} color="var(--gold-vivid)" aria-hidden="true" /> {t.consultation.sampleQueriesTitle}:
         </span>
         {(t.consultation.samples && t.consultation.samples.length > 0 ? t.consultation.samples : SAMPLE_QUESTIONS).map((q, idx) => (
           <button
@@ -1185,8 +1185,8 @@ export const ConsultationView: React.FC<Props> = ({
                         color: "var(--gold-bright)",
                       }}
                     >
-                      <Sparkles size={12} color="var(--gold-vivid)" aria-hidden="true" />
-                      <span>{lang === "ne" ? "पुनः प्रयास गर्नुहोस्" : "Retry Consultation"}</span>
+                      <RotateCcw size={12} color="var(--gold-vivid)" aria-hidden="true" />
+                      <span>{lang === "ne" ? "पुनः प्रयास गर्नुहोस्" : "Retry consultation"}</span>
                     </button>
                   </div>
                 )}

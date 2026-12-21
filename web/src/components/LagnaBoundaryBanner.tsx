@@ -24,8 +24,16 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
   onTestBirthTime,
   onEditBirth,
 }) => {
-  const { lang } = useLanguage();
+  const { t, lang } = useLanguage();
   const isNe = lang === "ne";
+  const signLabel = (s: string) => (t.zodiac.signs as Record<string, string>)[s] ?? s;
+  const planetLabel = (p: string) =>
+    p === "Lagna" ? (isNe ? "लग्न" : "Lagna") : (t.planets.names as Record<string, string>)[p] ?? p;
+  const boundaryLabel = (kind: string) =>
+    kind === "Sign" ? (isNe ? "राशि" : "Sign")
+      : kind === "Nakshatra" ? (isNe ? "नक्षत्र" : "Nakshatra")
+        : kind === "Navamsha" ? (isNe ? "नवांश" : "Navamsha")
+          : kind;
   const [expanded, setExpanded] = useState(false);
 
   if (!chartData?.ascendant) return null;
@@ -42,7 +50,11 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
 
   const curProfile = info ? SIGN_PROFILES[info.currentSign] : null;
   const adjProfile = info ? SIGN_PROFILES[info.adjacentSign] : null;
-  const shiftLabel = info ? (info.shiftMinutes > 0 ? `+${info.shiftMinutes} min` : `${info.shiftMinutes} min`) : "";
+  const shiftLabel = info
+    ? isNe
+      ? `${info.shiftMinutes > 0 ? "+" : ""}${info.shiftMinutes} मिनेट`
+      : `${info.shiftMinutes > 0 ? "+" : ""}${info.shiftMinutes} min`
+    : "";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
@@ -88,7 +100,7 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
         <div
           className="card"
           role="status"
-          aria-label="Cusp boundary warning"
+          aria-label={isNe ? "राशि सन्धि चेतावनी" : "Cusp boundary warning"}
           style={{
             padding: "var(--space-2-5) var(--space-4)",
             borderColor: "rgba(217, 119, 6, 0.4)",
@@ -101,13 +113,13 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "var(--type-small)", flexWrap: "wrap" }}>
-            <span className="badge badge-amber">Near boundary (&lt; 0.5°)</span>
+            <span className="badge badge-amber">{isNe ? "सीमा नजिक (< ०.५°)" : "Near boundary (< 0.5°)"}</span>
             <span style={{ color: "var(--text-high)" }}>
-              A 2-minute birth-time shift changes placement:{" "}
+              {isNe ? "२ मिनेटको जन्म समय फरकले यो स्थान सार्छ: " : "A 2-minute birth-time shift changes placement: "}
               {cuspAlerts.map((a, idx) => (
                 <React.Fragment key={`${a.body}-${a.boundaryType}`}>
-                  {idx > 0 ? ", " : ""}
-                  <strong>{a.body}</strong> ({a.boundaryType} · <span className="tabular-nums">{a.distanceDeg}°</span>)
+                  {idx > 0 ? (isNe ? " र " : ", ") : ""}
+                  <strong>{planetLabel(a.body)}</strong> ({boundaryLabel(a.boundaryType)} · <span className="tabular-nums">{a.distanceDeg}°</span>)
                 </React.Fragment>
               ))}
             </span>
@@ -143,13 +155,13 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
           <span style={{ color: "var(--text-high)" }}>
             {isNe ? (
               <>
-                <strong>सीमा नजिक:</strong> {info.currentSign} लग्न{" "}
+                <strong>सीमा नजिक:</strong> {signLabel(info.currentSign)} लग्न{" "}
                 <span className="tabular-nums">{info.degreeInSign.toFixed(2)}°</span> मा छ
-                ({info.adjacentSign} बाट <span className="tabular-nums">{info.distanceDeg}°</span> मात्र टाढा)।
+                ({signLabel(info.adjacentSign)} बाट <span className="tabular-nums">{info.distanceDeg}°</span> मात्र टाढा)।
               </>
             ) : (
               <>
-                <strong>Boundary Detected:</strong> {info.currentSign} Ascendant at{" "}
+                <strong>Boundary detected:</strong> {info.currentSign} Lagna at{" "}
                 <span className="tabular-nums">{info.degreeInSign.toFixed(2)}°</span> (only{" "}
                 <span className="tabular-nums">{info.distanceDeg}°</span> from {info.adjacentSign}).
               </>
@@ -213,25 +225,25 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
           >
             <div className="card" style={{ padding: "var(--space-3)", borderColor: "var(--gold-border)" }}>
               <div style={{ fontWeight: 700, fontSize: "var(--type-small)", color: "var(--gold-vivid)" }}>
-                {isNe ? "हालको:" : "Current:"} {info.currentSign} {isNe ? "लग्न" : "Lagna"} ({curProfile?.lord})
+                {isNe ? "हालको:" : "Current:"} {signLabel(info.currentSign)} {isNe ? "लग्न" : "Lagna"} ({planetLabel(curProfile?.lord || "")})
               </div>
               <div style={{ fontSize: "var(--type-micro)", color: "var(--text-high)", marginTop: "4px" }}>
-                {curProfile?.temperament}
+                {(isNe ? curProfile?.temperamentNe : curProfile?.temperament) || curProfile?.temperament}
               </div>
               <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", marginTop: "4px" }}>
-                {isNe ? "स्वाभाविक ध्यान:" : "Natural focus:"} {curProfile?.careerFocus}
+                {isNe ? "स्वाभाविक ध्यान:" : "Natural focus:"} {(isNe ? curProfile?.careerFocusNe : curProfile?.careerFocus) || curProfile?.careerFocus}
               </div>
             </div>
 
             <div className="card" style={{ padding: "var(--space-3)" }}>
               <div style={{ fontWeight: 700, fontSize: "var(--type-small)", color: "var(--text-high)" }}>
-                {isNe ? "नजिकको:" : "Adjacent:"} {info.adjacentSign} {isNe ? "लग्न" : "Lagna"} ({adjProfile?.lord})
+                {isNe ? "नजिकको:" : "Adjacent:"} {signLabel(info.adjacentSign)} {isNe ? "लग्न" : "Lagna"} ({planetLabel(adjProfile?.lord || "")})
               </div>
               <div style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "4px" }}>
-                {adjProfile?.temperament}
+                {(isNe ? adjProfile?.temperamentNe : adjProfile?.temperament) || adjProfile?.temperament}
               </div>
               <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", marginTop: "4px" }}>
-                {isNe ? "स्वाभाविक ध्यान:" : "Natural focus:"} {adjProfile?.careerFocus}
+                {isNe ? "स्वाभाविक ध्यान:" : "Natural focus:"} {(isNe ? adjProfile?.careerFocusNe : adjProfile?.careerFocus) || adjProfile?.careerFocus}
               </div>
             </div>
           </div>
@@ -245,7 +257,7 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
               <RotateCcw size={12} aria-hidden="true" />
               <span>
                 {isNe
-                  ? `${info.adjacentSign} हेर्नुहोस् (${shiftLabel})`
+                  ? `${signLabel(info.adjacentSign)} हेर्नुहोस् (${shiftLabel})`
                   : `Preview ${info.adjacentSign} (${shiftLabel})`}
               </span>
             </button>

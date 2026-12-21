@@ -35,7 +35,7 @@ export const HOUSE_GUIDE: Record<number, HouseGuide> = {
   3: {
     titleEn: "Courage and Communication",
     titleNe: "साहस र सञ्चार",
-    descEn: "Your effort and initiative, siblings, writing, skills and short journeys.",
+    descEn: "Your effort and initiative, siblings, writing, skills and short travel.",
     descNe: "प्रयास र पहल, दाजुभाइ-दिदीबहिनी, लेखन, सीप र छोटा यात्रा।",
     keywordsEn: ["Effort", "Siblings", "Skills", "Writing"],
     keywordsNe: ["प्रयास", "दाजुभाइ", "सीप", "लेखन"],
@@ -83,7 +83,7 @@ export const HOUSE_GUIDE: Record<number, HouseGuide> = {
   9: {
     titleEn: "Luck and Higher Learning",
     titleNe: "भाग्य र उच्च शिक्षा",
-    descEn: "Fortune, teachers and mentors, father, philosophy and long journeys.",
+    descEn: "Fortune, teachers and mentors, father, philosophy and long-distance travel.",
     descNe: "भाग्य, गुरु र मार्गदर्शक, बुबा, दर्शन र लामा यात्रा।",
     keywordsEn: ["Luck", "Teachers", "Father", "Philosophy"],
     keywordsNe: ["भाग्य", "गुरु", "बुबा", "दर्शन"],

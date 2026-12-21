@@ -338,7 +338,7 @@ _MONTH_THEMES: dict[str, str] = {
     "Sun": "Authority, career, vitality, father, government matters.",
     "Moon": "Mind, emotions, mother, home, public dealings, travel.",
     "Mars": "Energy, courage, conflict, siblings, property, initiative.",
-    "Mercury": "Intellect, speech, trade, writing, education, short journeys.",
+    "Mercury": "Intellect, speech, trade, writing, education, short travel.",
     "Jupiter": "Wisdom, wealth, progeny, spirituality, teachers, expansion.",
     "Venus": "Relationships, marriage, pleasure, arts, luxury, comforts.",
     "Saturn": "Discipline, hard work, delays, service, longevity, structure.",

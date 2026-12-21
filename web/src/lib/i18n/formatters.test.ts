@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert";
-import { toDevanagariDigits, formatNumber, formatDegree, formatDateByLang } from "./formatters.ts";
+import { toDevanagariDigits, formatNumber, formatDegree, formatDateByLang, formatNakshatra } from "./formatters.ts";
+import { ne } from "./dictionaries/ne.ts";
 
 test("converts arabic digits to devanagari", () => {
   assert.strictEqual(toDevanagariDigits("2026"), "२०२६");
@@ -26,4 +27,11 @@ test("formats dates by language", () => {
   assert.strictEqual(formatDateByLang(2026, 11, 15, "en"), "2026-11-15");
   assert.strictEqual(formatDateByLang(1997, 4, 5, "ne"), "१९९७-०४-०५");
   assert.strictEqual(formatDateByLang(1997, 4, 5, "en"), "1997-04-05");
+});
+
+test("localizes backend nakshatra names with the active language list", () => {
+  assert.strictEqual(formatNakshatra("Swati", ne.nakshatras.names, "ne"), ne.nakshatras.names[14]);
+  assert.notStrictEqual(formatNakshatra("Swati", ne.nakshatras.names, "ne"), "Swati");
+  assert.strictEqual(formatNakshatra("Swati", ne.nakshatras.names, "en"), "Swati");
+  assert.strictEqual(formatNakshatra("Unknown", ne.nakshatras.names, "ne"), "Unknown");
 });

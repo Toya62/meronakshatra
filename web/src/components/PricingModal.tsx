@@ -79,6 +79,7 @@ export const PricingModal: React.FC = () => {
           type="button"
           onClick={closePricingModal}
           aria-label="Close plans dialog"
+          title="Close"
           className="native-btn"
           style={{ position: "absolute", top: "14px", right: "14px", padding: "6px" }}
         >
@@ -92,7 +93,7 @@ export const PricingModal: React.FC = () => {
           </h2>
           <p className="modal-sub">
             Your chart, placements, yogas and life cycles are free, with no sign-in required.
-            Pro unlocks the professional depth and a higher daily AI limit.
+            Pro adds Shadbala, KP significators, extended Dashas, Cheena PDF export and 100 AI readings per day.
           </p>
         </div>
 

@@ -188,28 +188,44 @@ def analyze_kalsarp(chart: ChartData) -> KalsarpReport:
             )
         )
 
-    # Determine classification.
-    if within_count == 0:
+    # Determine classification. Kalsarp forms when all seven classical grahas
+    # occupy either half of the Rahu–Ketu axis: the Rahu→Ketu arc OR the
+    # Ketu→Rahu arc. A planet in each half is Ardh (partial).
+    total_present = len(planet_statuses)
+    if total_present == 0:
         classification = "None"
         has_kalsarp = False
-        summary = "No Kalsarp Dosha: classical planets are not hemmed between Rahu and Ketu."
-    elif within_count == len(VEDIC_PLANETS):
+        summary = "No Kalsarp Dosha: no classical planet positions were available."
+    elif within_count == total_present:
         classification = "Purna"
         has_kalsarp = True
         summary = (
             f"Purna (Complete) Kalsarp Dosha — all {within_count} classical planets lie within the "
-            f"Rahu→Ketu axis ({kalsarp_type or 'unknown'}). This is the most intense form; "
+            f"Rahu→Ketu half ({kalsarp_type or 'unknown'}). This is the complete form; "
             f"results of the houses involved are markedly modified until the axis is relieved by transit/dasha."
         )
-    else:
+    elif within_count == 0:
+        # Every graha lies in the Ketu→Rahu half: the mirror-image Purna form.
+        classification = "Purna"
+        has_kalsarp = True
+        summary = (
+            f"Purna (Complete) Kalsarp Dosha — all {total_present} classical planets lie within the "
+            f"Ketu→Rahu half ({kalsarp_type or 'unknown'}). This is the complete form; "
+            f"results of the houses involved are markedly modified until the axis is relieved by transit/dasha."
+        )
+    elif 0 < within_count < total_present:
         classification = "Ardh"
         has_kalsarp = True
-        outside = len(VEDIC_PLANETS) - within_count
+        outside = total_present - within_count
         summary = (
-            f"Ardh (Partial) Kalsarp Dosha — {within_count} of {len(VEDIC_PLANETS)} classical planets lie within "
-            f"the Rahu→Ketu axis ({kalsarp_type or 'unknown'}); {outside} planet(s) fall outside, which moderates "
-            f"the intensity but the axis still colors the affected houses."
+            f"Ardh (Partial) Kalsarp Dosha — {within_count} of {total_present} classical planets lie within "
+            f"the Rahu→Ketu half ({kalsarp_type or 'unknown'}); {outside} planet(s) fall in the "
+            f"Ketu→Rahu half, which moderates the intensity but the axis still colors the affected houses."
         )
+    else:
+        classification = "None"
+        has_kalsarp = False
+        summary = "No Kalsarp Dosha: classical planets are not hemmed between Rahu and Ketu."
 
     return KalsarpReport(
         has_kalsarp=has_kalsarp,

@@ -39,23 +39,36 @@ MOVABLE_SIGNS = {"Aries", "Cancer", "Libra", "Capricorn"}
 FIXED_SIGNS = {"Taurus", "Leo", "Scorpio", "Aquarius"}
 DUAL_SIGNS = {"Gemini", "Virgo", "Sagittarius", "Pisces"}
 
+# Absolute index (0 = Aries) of the sign where each sign's first navamsa starts:
+# movable signs start from themselves; fixed signs from the 9th from them; dual
+# signs from the 5th from them.
 NAVAMSA_STARTS: dict[str, int] = {
-    # Movable: 1st navamsa = the sign itself (+0)
     "Aries": 0,
-    "Cancer": 0,
-    "Libra": 0,
-    "Capricorn": 0,
-    # Fixed: 1st navamsa = 9th sign from it (+8)
-    "Taurus": 8,
-    "Leo": 8,
-    "Scorpio": 8,
-    "Aquarius": 8,
-    # Dual: 1st navamsa = 5th sign from it (+4)
-    "Gemini": 4,
-    "Virgo": 4,
-    "Sagittarius": 4,
-    "Pisces": 4,
+    "Cancer": 3,
+    "Libra": 6,
+    "Capricorn": 9,
+    "Taurus": 9,  # 9th from Taurus = Capricorn
+    "Leo": 0,  # 9th from Leo = Aries
+    "Scorpio": 3,  # 9th from Scorpio = Cancer
+    "Aquarius": 6,  # 9th from Aquarius = Libra
+    "Gemini": 6,  # 5th from Gemini = Libra
+    "Virgo": 9,  # 5th from Virgo = Capricorn
+    "Sagittarius": 0,  # 5th from Sagittarius = Aries
+    "Pisces": 3,  # 5th from Pisces = Cancer
 }
+
+# Indu Lagna kalas (Uttara Kalamrita): Sun 30, Moon 16, Mars 6, Mercury 8,
+# Jupiter 10, Venus 12, Saturn 1.
+INDU_KALA_BY_LORD: dict[str, int] = {
+    "Sun": 30,
+    "Moon": 16,
+    "Mars": 6,
+    "Mercury": 8,
+    "Jupiter": 10,
+    "Venus": 12,
+    "Saturn": 1,
+}
+NAKSHATRA_SPAN_DEG = 360.0 / 27.0
 
 # Classical one-line rationale for each special lagna.
 LAGNA_RATIONALE: dict[str, str] = {
@@ -101,11 +114,22 @@ def _house_sign(chart: ChartData, house: int) -> str:
 
 
 def _arudha_house(bhava_house: int, lord_house: int) -> int:
-    """Arudha (pada) house of a bhava given its lord's house (1-indexed, mod 12)."""
-    count = ((lord_house - bhava_house) % 12) + 1  # bhava=1 ... lord's house
-    if count == 1:
-        count = 10  # classical exception: pada on lord's own house -> 10th from lord
-    return ((lord_house - 1) + (count - 1)) % 12 + 1
+    """Arudha (pada) house of a bhava given its lord's house (1-indexed, mod 12).
+
+    BPHS 29.4-5: count from the bhava to its lord, then the same count from the
+    lord gives the provisional pada. If that pada falls in the bhava itself or
+    in the 7th from the bhava (lord in the 4th or 10th), take the 10th from the
+    provisional pada instead — i.e. the 10th from the bhava in the first case
+    and the 4th from the bhava in the second.
+    """
+    bhava = ((bhava_house - 1) % 12) + 1
+    count = ((lord_house - bhava) % 12) + 1  # bhava=1 ... lord's house
+    provisional = ((lord_house - 1) + (count - 1)) % 12 + 1
+    if provisional == bhava:
+        return ((bhava - 1 + 9) % 12) + 1  # 10th from bhava
+    if provisional == ((bhava - 1 + 6) % 12) + 1:
+        return ((bhava - 1 + 3) % 12) + 1  # 4th from bhava
+    return provisional
 
 
 def _navamsa_sign(planet_lon: float) -> str:
@@ -155,7 +179,6 @@ def calculate_special_lagnas(chart: ChartData) -> SpecialLagnasReport:
     """
     rahu_lon = _find_planet_longitude(chart, "Rahu")
     moon_lon = _find_planet_longitude(chart, "Moon")
-    sun_lon = _find_planet_longitude(chart, "Sun")
     asc_sign = chart.ascendant.sign
     asc_house_sign = {h: _house_sign(chart, h) for h in range(1, 13)}
 
@@ -169,14 +192,15 @@ def calculate_special_lagnas(chart: ChartData) -> SpecialLagnasReport:
         al_house = _arudha_house(1, lagnesha.house)
         al_sign = asc_house_sign[al_house]
         al_lord = SIGN_LORDS[al_sign]
-        p_lon = _lon(lagnesha.longitude)
+        # Arudha is a sign-based pada: report the start of the pada's sign.
+        al_lon = _sign_index(al_sign) * 30.0
         lagnas.append(
             SpecialLagna(
                 name="Arudha Lagna",
                 sign=al_sign,
                 house=al_house,
-                degree_in_sign=round(get_degree_in_sign(p_lon), 4),
-                longitude=round(p_lon, 4),
+                degree_in_sign=0.0,
+                longitude=round(al_lon, 4),
                 lord=al_lord,
                 rationale=LAGNA_RATIONALE["Arudha Lagna"],
             )
@@ -193,14 +217,14 @@ def calculate_special_lagnas(chart: ChartData) -> SpecialLagnasReport:
         ul_house = _arudha_house(12, twelfth_lord.house)
         ul_sign = asc_house_sign[ul_house]
         ul_lord = SIGN_LORDS[ul_sign]
-        p_lon = _lon(twelfth_lord.longitude)
+        ul_lon = _sign_index(ul_sign) * 30.0
         lagnas.append(
             SpecialLagna(
                 name="Upapada Lagna",
                 sign=ul_sign,
                 house=ul_house,
-                degree_in_sign=round(get_degree_in_sign(p_lon), 4),
-                longitude=round(p_lon, 4),
+                degree_in_sign=0.0,
+                longitude=round(ul_lon, 4),
                 lord=ul_lord,
                 rationale=LAGNA_RATIONALE["Upapada Lagna"],
             )
@@ -210,33 +234,50 @@ def calculate_special_lagnas(chart: ChartData) -> SpecialLagnasReport:
             f"House {ul_house} ({ul_sign}). {LAGNA_RATIONALE['Upapada Lagna']}"
         )
 
-    # -------- Indu Lagna (tithi count from Moon sign) --------
-    if moon_lon is not None and sun_lon is not None:
-        tithi = _tithi_number(sun_lon, moon_lon)
-        moon_idx = _sign_index(get_sign(moon_lon))
-        indu_idx = (moon_idx + tithi - 1) % 12
+    # -------- Indu Lagna (kalas of the 9th lords from Lagna and Moon) --------
+    # Uttara Kalamrita: add the kalas of the lord of the 9th sign from Lagna
+    # and the lord of the 9th sign from the Moon, take mod 12 (0 -> 12) and
+    # count that many signs from the Moon's sign (inclusive).
+    if moon_lon is not None:
+        ninth_from_lagna_lord = SIGN_LORDS[asc_house_sign[9]]
+        moon_sign = get_sign(moon_lon)
+        moon_idx = _sign_index(moon_sign)
+        ninth_from_moon_sign = ZODIAC_SIGNS[(moon_idx + 8) % 12]
+        ninth_from_moon_lord = SIGN_LORDS[ninth_from_moon_sign]
+        kalas = INDU_KALA_BY_LORD[ninth_from_lagna_lord] + INDU_KALA_BY_LORD[
+            ninth_from_moon_lord
+        ]
+        remainder = kalas % 12
+        steps = remainder - 1 if remainder != 0 else 11
+        indu_idx = (moon_idx + steps) % 12
         indu_sign = ZODIAC_SIGNS[indu_idx]
-        indu_house = _house_for_longitude(_lon(moon_lon + (tithi - 1) * 30.0), asc_sign)
+        indu_lon = indu_idx * 30.0
+        indu_house = _house_for_longitude(indu_lon, asc_sign)
         indu_lord = SIGN_LORDS[indu_sign]
         lagnas.append(
             SpecialLagna(
                 name="Indu Lagna",
                 sign=indu_sign,
                 house=indu_house,
-                degree_in_sign=round(get_degree_in_sign(_lon(moon_lon + (tithi - 1) * 30.0)), 4),
-                longitude=round(_lon(moon_lon + (tithi - 1) * 30.0), 4),
+                degree_in_sign=0.0,
+                longitude=round(indu_lon, 4),
                 lord=indu_lord,
                 rationale=LAGNA_RATIONALE["Indu Lagna"],
             )
         )
         notes.append(
-            f"Indu Lagna: Tithi {tithi} counted from Moon sign → {indu_sign} (House {indu_house}). "
+            f"Indu Lagna: 9th lord from Lagna {ninth_from_lagna_lord} ({INDU_KALA_BY_LORD[ninth_from_lagna_lord]} kalas) + "
+            f"9th lord from Moon {ninth_from_moon_lord} ({INDU_KALA_BY_LORD[ninth_from_moon_lord]} kalas) = {kalas}; "
+            f"{remainder or 12} signs from Moon ({moon_sign}) → {indu_sign} (House {indu_house}). "
             f"{LAGNA_RATIONALE['Indu Lagna']}"
         )
 
-    # -------- Bhrigu Lagna / Bhrigu Bindu (Rahu-Moon midpoint) --------
+    # -------- Bhrigu Lagna / Bhrigu Bindu (forward Rahu→Moon midpoint) --------
     if rahu_lon is not None and moon_lon is not None:
-        bindu_lon = _lon((rahu_lon + moon_lon) / 2.0)
+        # The Bhrigu Bindu is the midpoint of the arc running in zodiacal
+        # order from Rahu to the Moon: Rahu + ((Moon - Rahu) mod 360) / 2.
+        # A plain average is 180° wrong when the Moon precedes Rahu.
+        bindu_lon = _lon(rahu_lon + ((moon_lon - rahu_lon) % 360.0) / 2.0)
         bindu_sign = get_sign(bindu_lon)
         bindu_house = _house_for_longitude(bindu_lon, asc_sign)
         bindu_lord = SIGN_LORDS[bindu_sign]
@@ -286,40 +327,44 @@ def calculate_special_lagnas(chart: ChartData) -> SpecialLagnasReport:
         f"(House {ghati_house}). {LAGNA_RATIONALE['Ghati Lagna']}"
     )
 
-    # -------- Sri Lagna (9th / Bhagya axis prosperity) --------
-    ninth_sign = asc_house_sign[9]
-    ninth_lord_name = SIGN_LORDS[ninth_sign]
-    ninth_lord = _planet_by_name(chart, ninth_lord_name)
-    if ninth_lord:
-        sri_house = ninth_lord.house
-        sri_sign = asc_house_sign[sri_house]
+    # -------- Sri Lagna (Asc + Moon's elapsed nakshatra fraction * 360) --------
+    # Classical Sree Lagna: multiply the fraction of the Moon's nakshatra
+    # already traversed by 360° and add it to the longitude of the Lagna.
+    if moon_lon is not None:
+        elapsed_fraction = (moon_lon % NAKSHATRA_SPAN_DEG) / NAKSHATRA_SPAN_DEG
+        sri_lon = _lon(chart.ascendant.longitude + elapsed_fraction * 360.0)
+        sri_sign = get_sign(sri_lon)
+        sri_house = _house_for_longitude(sri_lon, asc_sign)
         sri_lord = SIGN_LORDS[sri_sign]
-        p_lon = _lon(ninth_lord.longitude)
         lagnas.append(
             SpecialLagna(
                 name="Sri Lagna",
                 sign=sri_sign,
                 house=sri_house,
-                degree_in_sign=round(get_degree_in_sign(p_lon), 4),
-                longitude=round(p_lon, 4),
+                degree_in_sign=round(get_degree_in_sign(sri_lon), 4),
+                longitude=round(sri_lon, 4),
                 lord=sri_lord,
                 rationale=LAGNA_RATIONALE["Sri Lagna"],
             )
         )
         notes.append(
-            f"Sri Lagna: 9th lord {ninth_lord_name} in House {ninth_lord.house} → Sri Lagna in "
-            f"House {sri_house} ({sri_sign}). {LAGNA_RATIONALE['Sri Lagna']}"
+            f"Sri Lagna: Lagna longitude {chart.ascendant.longitude:.2f}° + Moon nakshatra "
+            f"progress {elapsed_fraction:.4f} × 360° → {sri_sign} (House {sri_house}) at "
+            f"{get_degree_in_sign(sri_lon):.2f}°. {LAGNA_RATIONALE['Sri Lagna']}"
         )
 
     # -------- Karakamsha Lagna (Atmakaraka's navamsa/D9 sign) --------
+    # Seven-karaka scheme (Sun..Saturn; Rahu is not used as a karaka here).
+    # The Atmakaraka is the planet with the highest degree within its sign,
+    # not the highest absolute longitude.
     atma_name = None
-    atma_lon = -1.0
+    atma_deg = -1.0
     for p_name in VEDIC_PLANETS:
         p = _planet_by_name(chart, p_name)
         if p:
-            pl = _lon(p.longitude)
-            if pl > atma_lon:
-                atma_lon = pl
+            deg = get_degree_in_sign(_lon(p.longitude))
+            if deg > atma_deg:
+                atma_deg = deg
                 atma_name = p_name
     if atma_name:
         atma = _planet_by_name(chart, atma_name)
@@ -336,15 +381,15 @@ def calculate_special_lagnas(chart: ChartData) -> SpecialLagnasReport:
                 name="Karakamsha Lagna",
                 sign=d9_sign,
                 house=k_house,
-                degree_in_sign=round(get_degree_in_sign(_lon(atma.longitude)), 4),
-                longitude=round(_lon(atma.longitude), 4),
+                degree_in_sign=0.0,
+                longitude=round(k_idx * 30.0, 4),
                 lord=k_lord,
                 rationale=LAGNA_RATIONALE["Karakamsha Lagna"],
             )
         )
         notes.append(
-            f"Karakamsha Lagna: Atmakaraka {atma_name} (highest longitude) → navamsa sign {d9_sign} "
-            f"(House {k_house} from asc). {LAGNA_RATIONALE['Karakamsha Lagna']}"
+            f"Karakamsha Lagna: Atmakaraka {atma_name} (highest degree in sign, {atma_deg:.2f}°) "
+            f"→ navamsa sign {d9_sign} (House {k_house} from asc). {LAGNA_RATIONALE['Karakamsha Lagna']}"
         )
 
     return SpecialLagnasReport(lagnas=lagnas, notes=notes)

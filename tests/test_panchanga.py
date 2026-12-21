@@ -78,12 +78,11 @@ def test_panchanga_fixed_karanas_mapping():
     """Verify the 4 fixed karanas are present and mapped correctly."""
     assert 1 in FIXED_KARANAS
     assert FIXED_KARANAS[1] == ("Kinstughna", "Mars")
-    assert 57 in FIXED_KARANAS
-    assert FIXED_KARANAS[57] == ("Shakuni", "Saturn")
-    assert 58 in FIXED_KARANAS
-    assert FIXED_KARANAS[58] == ("Chatushpada", "Sun")
-    assert 59 in FIXED_KARANAS
-    assert FIXED_KARANAS[59] == ("Naga", "Moon")
+    # The last three karanas of the 60-karana month are 58, 59 and 60.
+    assert 57 not in FIXED_KARANAS
+    assert FIXED_KARANAS[58] == ("Shakuni", "Saturn")
+    assert FIXED_KARANAS[59] == ("Chatushpada", "Sun")
+    assert FIXED_KARANAS[60] == ("Naga", "Moon")
 
 
 def test_panchanga_table_formatting():

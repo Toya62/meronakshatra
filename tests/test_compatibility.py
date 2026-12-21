@@ -50,8 +50,11 @@ def test_vashya_koota():
     """Test Vashya sign harmony and predator/prey discord."""
     # Identical signs -> 2.0 pts
     assert calculate_vashya("Aries", "Aries").obtained_score == 2.0
-    # Aries is attracted to Leo -> 1.0 or 2.0 pts
-    assert calculate_vashya("Aries", "Leo").obtained_score >= 1.0
+    # Aries (Chatushpada) vs Leo (Vanachara): classical matrix gives 0.0 pt
+    assert calculate_vashya("Aries", "Leo").obtained_score == 0.0
+    # Aries (Chatushpada) vs Cancer (Jalachara): 1.0 pt; vs Gemini (Manava): 1.0 pt
+    assert calculate_vashya("Aries", "Cancer").obtained_score == 1.0
+    assert calculate_vashya("Aries", "Gemini").obtained_score == 1.0
     # Leo (Vanachara) vs Taurus (Chatushpada) -> predator conflict (0.0 pt)
     assert calculate_vashya("Leo", "Taurus").obtained_score == 0.0
 
@@ -79,6 +82,12 @@ def test_yoni_koota():
     y_enemy = calculate_yoni("Uttara Phalguni", "Chitra")
     assert y_enemy.obtained_score == 0.0
     assert y_enemy.dosha_present is True
+
+    # Classical 14x14 matrix: Horse-Sheep 2 (neutral), Horse-Snake 3 (friendly),
+    # Snake-Buffalo 1 (unfriendly).
+    assert calculate_yoni("Ashwini", "Krittika").obtained_score == 2.0
+    assert calculate_yoni("Ashwini", "Rohini").obtained_score == 3.0
+    assert calculate_yoni("Rohini", "Hasta").obtained_score == 1.0
 
 
 def test_graha_maitri_koota():

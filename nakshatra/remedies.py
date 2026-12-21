@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
-from nakshatra.compatibility import MANGLIK_HOUSES
+from nakshatra.compatibility import evaluate_chart_kuja_dosha
 from nakshatra.core import (
     ChartData,
     PlanetPosition,
@@ -421,6 +421,10 @@ def calculate_remedies(
                 f"KANTAKA SHANI ACTIVE - Saturn in 4th/10th from Moon ({ss.saturn_sign})"
             )
 
+    # Kuja (Manglik) status shared with the compatibility engine, so the
+    # remedy scan flags Mars from the same Lagna/Moon/Venus rule set.
+    kuja_report = evaluate_chart_kuja_dosha(chart)
+
     for p in all_planets:
         reasons: list[str] = []
         severity = AfflictionSeverity.MILD
@@ -452,10 +456,10 @@ def calculate_remedies(
             if severity == AfflictionSeverity.MILD:
                 severity = AfflictionSeverity.MODERATE
 
-        # Affliction Check 4: Manglik / Kuja Dosha — uses the single shared
-        # MANGLIK_HOUSES set from nakshatra.compatibility (see its comment
-        # for why the set is {1, 2, 4, 7, 8, 12}).
-        if p_name == "Mars" and p_house in MANGLIK_HOUSES:
+        # Affliction Check 4: Manglik / Kuja Dosha — uses the shared
+        # evaluate_chart_kuja_dosha rule (Lagna/Moon/Venus, MANGLIK_HOUSES
+        # {1, 2, 4, 7, 8, 12}; see nakshatra.compatibility for the rationale).
+        if p_name == "Mars" and kuja_report.is_manglik:
             reasons.append(
                 f"Kuja Dosha placement in House {p_house} (demands marital balance and anger control)"
             )
@@ -476,11 +480,10 @@ def calculate_remedies(
         # If afflicted, build dual remedy profile
         if reasons:
             par_info = PARASHARI_DATA.get(p_name, PARASHARI_DATA["Saturn"])
-            # An exalted or own-sign planet must never be STRENGTHENED with
-            # its gemstone — it is already strong. It can still appear here
-            # for propitiation (mantra, charity, seva) when the affliction
-            # comes from a transit (e.g. Sade Sati / Ashtama Shani), so the
-            # gemstone is withheld rather than the whole card being dropped.
+            # This reading uses low-cost traditional remedies only. Gemstones
+            # are never prescribed by default (no gemstone pushing); the
+            # gemstone fields carry an explicit "Not prescribed" note so the
+            # API shape stays stable for existing clients.
             if p_dignity in ("exalted", "own_sign"):
                 dignity_note = (
                     "exalted" if p_dignity == "exalted" else "in its own sign"
@@ -491,8 +494,8 @@ def calculate_remedies(
                 )
                 substitute_gem = "Not prescribed — see gemstone note"
             else:
-                gemstone = par_info["gemstone"]
-                substitute_gem = par_info["substitute_gem"]
+                gemstone = "Not prescribed — gemstones are not recommended in this reading"
+                substitute_gem = "Not prescribed"
             p_remedy = ParashariRemedy(
                 deity=par_info["deity"],
                 beej_mantra=par_info["beej_mantra"],
@@ -534,16 +537,17 @@ def calculate_remedies(
     general_guidelines = [
         "Perform one planet's remedies at a time to prevent conflicting planetary energies.",
         "Parashari Mantras & Stotrams carry pure Sattvic energy and can never cause adverse effects.",
-        "Gemstones must only be worn for functional benefics (Lords of 1st, 5th, 9th houses); wearing gemstones of functional malefics can aggravate difficulties.",
+        "This reading uses practical, low-cost traditional remedies (mantra, charity, seva and discipline); gemstones are not prescribed.",
         "All charity (Dāna) and Seva should be performed selflessly without pride or expectation of immediate reward.",
+        "Remedies are traditional and belief-based; they are optional and do not replace medical, legal or financial advice.",
     ]
 
     lal_kitab_precautions = [
-        "Perform all Lal Kitab Upayas strictly in daytime between sunrise and sunset; night-time remedies are forbidden.",
-        "Maintain the selected Lal Kitab remedy for 40 to 43 consecutive days without missing a single day; if broken, restart count.",
-        "Never perform remedies for a planet situated in its own house or exalted sign.",
-        "Never accept free gifts, charity, or alms without paying fair consideration; doing so transfers negative karmic debt.",
-        "Keep roof and terrace free of unserviceable electronic scrap, broken furniture, or rusted iron to avoid aggravating Rahu.",
+        "Traditionally, Lal Kitab Upayas are done in daytime between sunrise and sunset; if a day is missed, restart the 40-43 day count.",
+        "Maintain the selected Lal Kitab remedy for 40 to 43 consecutive days without missing a single day.",
+        "Remedies are traditionally not repeated for a planet that is in its own house or exalted sign.",
+        "Traditionally, gifts or alms are accepted only with fair consideration rather than as free charity.",
+        "Keep the roof and terrace free of unserviceable electronic scrap, broken furniture, or rusted iron.",
     ]
 
     return RemediesReport(

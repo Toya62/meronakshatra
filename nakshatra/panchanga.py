@@ -158,12 +158,14 @@ YOGA_LORDS = [
 MOVABLE_KARANAS = ["Bava", "Balava", "Kaulava", "Taitila", "Gara", "Vanija", "Vishti"]
 MOVABLE_KARANA_LORDS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
 
-# 4 Fixed Karanas
+# 4 Fixed Karanas in the 60-karana lunar month. Positions 2-57 are the seven
+# movable karanas repeated eight times; the last three positions are fixed:
+# 58 Shakuni, 59 Chatushpada, 60 Naga.
 FIXED_KARANAS = {
     1: ("Kinstughna", "Mars"),
-    57: ("Shakuni", "Saturn"),
-    58: ("Chatushpada", "Sun"),
-    59: ("Naga", "Moon"),
+    58: ("Shakuni", "Saturn"),
+    59: ("Chatushpada", "Sun"),
+    60: ("Naga", "Moon"),
 }
 
 # 7 Vedic Weekdays (Vara)

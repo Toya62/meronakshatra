@@ -10,6 +10,7 @@ import {
   normalizeChartData,
 } from "@/lib/chartData";
 import { EMPTY_BIRTH_DATA, SAMPLE_BIRTH_DATA, isPersonalDob } from "@/lib/sampleBirth";
+import { decodeChartHash } from "@/lib/chartShare";
 
 interface ChartContextValue {
   birthData: BirthDataInput;
@@ -75,26 +76,32 @@ export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     let savedBirth: BirthDataInput | null = null;
     let hasCachedChart = false;
     try {
-      const savedBirthRaw = localStorage.getItem("nakshatra_birth_data");
-      if (savedBirthRaw) {
-        const parsedBirth = JSON.parse(savedBirthRaw);
-        if (
-          parsedBirth &&
-          parsedBirth.year &&
-          parsedBirth.place_name &&
-          parsedBirth.timezone &&
-          !isPersonalDob(parsedBirth)
-        ) {
-          savedBirth = parsedBirth;
-          setBirthData(parsedBirth);
-        } else {
-          localStorage.removeItem("nakshatra_birth_data");
-          localStorage.removeItem("nakshatra_chart_data");
-          localStorage.removeItem(CHART_CACHE_VERSION_KEY);
+      const sharedBirth = typeof window !== "undefined" ? decodeChartHash(window.location.hash) : null;
+      if (sharedBirth) {
+        savedBirth = sharedBirth;
+        setBirthData(sharedBirth);
+      } else {
+        const savedBirthRaw = localStorage.getItem("nakshatra_birth_data");
+        if (savedBirthRaw) {
+          const parsedBirth = JSON.parse(savedBirthRaw);
+          if (
+            parsedBirth &&
+            parsedBirth.year &&
+            parsedBirth.place_name &&
+            parsedBirth.timezone &&
+            !isPersonalDob(parsedBirth)
+          ) {
+            savedBirth = parsedBirth;
+            setBirthData(parsedBirth);
+          } else {
+            localStorage.removeItem("nakshatra_birth_data");
+            localStorage.removeItem("nakshatra_chart_data");
+            localStorage.removeItem(CHART_CACHE_VERSION_KEY);
+          }
         }
       }
 
-      const savedChart = localStorage.getItem("nakshatra_chart_data");
+      const savedChart = !sharedBirth ? localStorage.getItem("nakshatra_chart_data") : null;
       if (savedChart && savedBirth) {
         const parsedChart = JSON.parse(savedChart);
         const cachedVersion = localStorage.getItem(CHART_CACHE_VERSION_KEY);

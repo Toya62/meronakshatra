@@ -289,19 +289,24 @@ class ChainedSynthesizer(BaseSynthesizer):
         )
 
 
+DEFAULT_OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+DEFAULT_OPENROUTER_MODEL = "google/gemini-2.5-flash"
+
+
 def _default_synthesizer() -> BaseSynthesizer:
-    """LLM synthesizer priority: 9router/router -> HuggingFace -> Google GenAI -> OpenAI -> Ollama -> Fallback."""
+    """LLM synthesizer priority: 9router/router -> OpenRouter -> HuggingFace -> Google GenAI -> OpenAI -> Ollama -> Fallback."""
     ai_provider = (os.environ.get("AI_PROVIDER") or "").lower().strip()
     google_key = os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY")
     openai_base_url = os.environ.get("OPENAI_BASE_URL")
     openai_api_key = os.environ.get("OPENAI_API_KEY")
+    openrouter_api_key = os.environ.get("OPENROUTER_API_KEY")
     hf_api_key = os.environ.get("HF_API_KEY")
 
     providers: list[BaseSynthesizer] = []
 
     if (
         ai_provider in ("9router", "router")
-        or (openai_base_url and ai_provider not in ("google", "openai", "huggingface", "hf"))
+        or (openai_base_url and ai_provider not in ("google", "openai", "huggingface", "hf", "openrouter"))
     ) and _module_available("openai"):
         providers.append(
             LLMSynthesizer(
@@ -309,6 +314,19 @@ def _default_synthesizer() -> BaseSynthesizer:
                 model=os.environ.get("OPENAI_MODEL", "nakshatra-combo"),
                 api_key=openai_api_key,
                 base_url=openai_base_url,
+            )
+        )
+
+    if (
+        ai_provider == "openrouter"
+        or (openrouter_api_key and ai_provider not in ("google", "openai", "huggingface", "hf", "9router", "router"))
+    ) and openrouter_api_key and _module_available("openai"):
+        providers.append(
+            LLMSynthesizer(
+                provider="openai",
+                model=os.environ.get("OPENROUTER_MODEL", DEFAULT_OPENROUTER_MODEL),
+                api_key=openrouter_api_key,
+                base_url=os.environ.get("OPENROUTER_BASE_URL", DEFAULT_OPENROUTER_BASE_URL),
             )
         )
 

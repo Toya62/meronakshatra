@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Bookmark, Edit3, FileText, Plus, MessageSquare, Trash2, X } from "lucide-react";
+import { Bookmark, Check, Edit3, FileText, Plus, MessageSquare, Share2, Trash2, X } from "lucide-react";
 import { BirthDataInput, ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { formatDateByLang, formatNumber } from "@/lib/i18n/formatters";
 import { formatProvenanceStamp } from "@/lib/birthValidation";
+import { encodeChartHash } from "@/lib/chartShare";
 import { en } from "@/lib/i18n/dictionaries/en";
 import { canonicalPlanetName } from "@/lib/dashaTree";
 import {
@@ -45,7 +46,20 @@ export const ActiveNativeBar: React.FC<Props> = ({
   const [saveLabel, setSaveLabel] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [copiedShare, setCopiedShare] = useState(false);
   const autoLoadedUserRef = useRef<string | null>(null);
+
+  const handleCopyShareLink = async () => {
+    if (typeof window === "undefined") return;
+    const url = `${window.location.origin}${window.location.pathname}${encodeChartHash(birthData)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 2000);
+    } catch {
+      window.location.hash = encodeChartHash(birthData);
+    }
+  };
 
   const loadSaved = useCallback(async () => {
     if (!user) {
@@ -296,6 +310,15 @@ export const ActiveNativeBar: React.FC<Props> = ({
           </button>
         )}
 
+        <button
+          type="button"
+          onClick={handleCopyShareLink}
+          className="native-btn"
+          title={isNe ? "कुण्डली लिङ्क कपी गर्नुहोस्" : "Copy shareable chart link"}
+        >
+          {copiedShare ? <Check size={13} aria-hidden="true" /> : <Share2 size={13} aria-hidden="true" />}
+          <span>{copiedShare ? (isNe ? "कपी भयो" : "Copied") : (isNe ? "सेयर" : "Share")}</span>
+        </button>
         <button
           type="button"
           onClick={onEditBirth}

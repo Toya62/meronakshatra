@@ -256,6 +256,13 @@ export const KundaliWorkspace: React.FC<Props> = ({
     .replace("jhora_", "JHora ")
     .replace(/_/g, " ")
     .trim();
+  const houseSystemRaw = birthData.house_system || "WholeSign";
+  const houseSystemName =
+    houseSystemRaw === "WholeSign" || houseSystemRaw === "Whole Sign"
+      ? isNe ? "पूर्ण राशि" : "Whole Sign"
+      : houseSystemRaw === "Equal" || houseSystemRaw === "Equal House"
+        ? isNe ? "समान भाव" : "Equal House"
+        : houseSystemRaw;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
@@ -429,7 +436,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
           <div className="kundali-stage-foot">
             <span className="kundali-stage-legend">{t.kundali.legend}</span>
             <span className="kundali-stage-facts">
-              {isNe ? "अयनांश" : "Ayanamsa"}: {ayanamsaName || "-"} · {birthData.house_system || "WholeSign"}
+              {isNe ? "अयनांश" : "Ayanamsa"}: {ayanamsaName || "-"} · {houseSystemName}
             </span>
           </div>
 

@@ -3,28 +3,28 @@ nakshatra/kalsarp.py
 Kalsarp (Kalasarpa) Dosha Analyzer.
 
 Kalsarp Dosha forms when all seven classical Grahas (Sun, Moon, Mars, Mercury,
-Jupiter, Venus, Saturn) are hemmed between Rahu and Ketu — i.e. every planet
+Jupiter, Venus, Saturn) are hemmed between Rahu and Ketu: i.e. every planet
 falls within the zodiacal arc from Rahu to Ketu (or Ketu to Rahu) in the
 direction of zodiacal motion.
 
 Twelve classical Kalsarp types are named by the Rahu–Ketu house axis:
 
-  1. Anant     — Rahu 1st / Ketu 7th
-  2. Kulik     — Rahu 2nd / Ketu 8th
-  3. Vasuki    — Rahu 3rd / Ketu 9th
-  4. Shankhpal — Rahu 4th / Ketu 10th
-  5. Padma     — Rahu 5th / Ketu 11th
-  6. Mahapadma — Rahu 6th / Ketu 12th
-  7. Takshak   — Rahu 7th / Ketu 1st
-  8. Karkotak  — Rahu 8th / Ketu 2nd
-  9. Shankhachur — Rahu 9th / Ketu 3rd
-  10. Ghatak   — Rahu 10th / Ketu 4th
-  11. Vishdhar — Rahu 11th / Ketu 5th
-  12. Sheshnag — Rahu 12th / Ketu 6th
+  1. Anant    : Rahu 1st / Ketu 7th
+  2. Kulik    : Rahu 2nd / Ketu 8th
+  3. Vasuki   : Rahu 3rd / Ketu 9th
+  4. Shankhpal: Rahu 4th / Ketu 10th
+  5. Padma    : Rahu 5th / Ketu 11th
+  6. Mahapadma: Rahu 6th / Ketu 12th
+  7. Takshak  : Rahu 7th / Ketu 1st
+  8. Karkotak : Rahu 8th / Ketu 2nd
+  9. Shankhachur: Rahu 9th / Ketu 3rd
+  10. Ghatak  : Rahu 10th / Ketu 4th
+  11. Vishdhar: Rahu 11th / Ketu 5th
+  12. Sheshnag: Rahu 12th / Ketu 6th
 
 Classification:
-  * Purna (Complete) Kalsarp — every classical planet lies inside the Rahu→Ketu arc.
-  * Ardh (Partial) Kalsarp   — at least one planet falls outside the arc.
+  * Purna (Complete) Kalsarp: every classical planet lies inside the Rahu→Ketu arc.
+  * Ardh (Partial) Kalsarp  : at least one planet falls outside the arc.
 
 All longitudes are sidereal and house placement uses the chart's house system
 (Whole Sign default), consistent with the rest of the Nakshatra engine.
@@ -40,47 +40,47 @@ VEDIC_PLANETS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
 
 # Rahu house → (Kalsarp type name, description)
 KALSARP_TYPES: dict[int, tuple[str, str]] = {
-    1: ("Anant", "Rahu in Lagna, Ketu in 7th — afflicts self, health, spouse and partnerships."),
+    1: ("Anant", "Rahu in Lagna, Ketu in 7th: afflicts self, health, spouse and partnerships."),
     2: (
         "Kulik",
-        "Rahu in 2nd, Ketu in 8th — afflicts wealth, family, speech and sudden gains/losses.",
+        "Rahu in 2nd, Ketu in 8th: afflicts wealth, family, speech and sudden gains/losses.",
     ),
     3: (
         "Vasuki",
-        "Rahu in 3rd, Ketu in 9th — afflicts courage, siblings, effort, destiny and long journeys.",
+        "Rahu in 3rd, Ketu in 9th: afflicts courage, siblings, effort, destiny and long journeys.",
     ),
     4: (
         "Shankhpal",
-        "Rahu in 4th, Ketu in 10th — afflicts home, mother, comforts, career and public status.",
+        "Rahu in 4th, Ketu in 10th: afflicts home, mother, comforts, career and public status.",
     ),
     5: (
         "Padma",
-        "Rahu in 5th, Ketu in 11th — afflicts progeny, intellect, romance, gains and elder siblings.",
+        "Rahu in 5th, Ketu in 11th: afflicts progeny, intellect, romance, gains and elder siblings.",
     ),
     6: (
         "Mahapadma",
-        "Rahu in 6th, Ketu in 12th — afflicts health, enemies, debts, isolation and expenditure.",
+        "Rahu in 6th, Ketu in 12th: afflicts health, enemies, debts, isolation and expenditure.",
     ),
     7: (
         "Takshak",
-        "Rahu in 7th, Ketu in 1st — afflicts marriage, partnerships, self and physical vitality.",
+        "Rahu in 7th, Ketu in 1st: afflicts marriage, partnerships, self and physical vitality.",
     ),
     8: (
         "Karkotak",
-        "Rahu in 8th, Ketu in 2nd — afflicts longevity, sudden events, wealth and family.",
+        "Rahu in 8th, Ketu in 2nd: afflicts longevity, sudden events, wealth and family.",
     ),
     9: (
         "Shankhachur",
-        "Rahu in 9th, Ketu in 3rd — afflicts dharma, luck, gurus, courage and short travel.",
+        "Rahu in 9th, Ketu in 3rd: afflicts dharma, luck, gurus, courage and short travel.",
     ),
-    10: ("Ghatak", "Rahu in 10th, Ketu in 4th — afflicts career, authority, home and inner peace."),
+    10: ("Ghatak", "Rahu in 10th, Ketu in 4th: afflicts career, authority, home and inner peace."),
     11: (
         "Vishdhar",
-        "Rahu in 11th, Ketu in 5th — afflicts gains, friendships, progeny and creative intelligence.",
+        "Rahu in 11th, Ketu in 5th: afflicts gains, friendships, progeny and creative intelligence.",
     ),
     12: (
         "Sheshnag",
-        "Rahu in 12th, Ketu in 6th — afflicts expenditure, foreign matters, health and service.",
+        "Rahu in 12th, Ketu in 6th: afflicts expenditure, foreign matters, health and service.",
     ),
 }
 
@@ -200,7 +200,7 @@ def analyze_kalsarp(chart: ChartData) -> KalsarpReport:
         classification = "Purna"
         has_kalsarp = True
         summary = (
-            f"Purna (Complete) Kalsarp Dosha — all {within_count} classical planets lie within the "
+            f"Purna (Complete) Kalsarp Dosha: all {within_count} classical planets lie within the "
             f"Rahu→Ketu half ({kalsarp_type or 'unknown'}). This is the complete form; "
             f"results of the houses involved are markedly modified until the axis is relieved by transit/dasha."
         )
@@ -209,7 +209,7 @@ def analyze_kalsarp(chart: ChartData) -> KalsarpReport:
         classification = "Purna"
         has_kalsarp = True
         summary = (
-            f"Purna (Complete) Kalsarp Dosha — all {total_present} classical planets lie within the "
+            f"Purna (Complete) Kalsarp Dosha: all {total_present} classical planets lie within the "
             f"Ketu→Rahu half ({kalsarp_type or 'unknown'}). This is the complete form; "
             f"results of the houses involved are markedly modified until the axis is relieved by transit/dasha."
         )
@@ -218,7 +218,7 @@ def analyze_kalsarp(chart: ChartData) -> KalsarpReport:
         has_kalsarp = True
         outside = total_present - within_count
         summary = (
-            f"Ardh (Partial) Kalsarp Dosha — {within_count} of {total_present} classical planets lie within "
+            f"Ardh (Partial) Kalsarp Dosha: {within_count} of {total_present} classical planets lie within "
             f"the Rahu→Ketu half ({kalsarp_type or 'unknown'}); {outside} planet(s) fall in the "
             f"Ketu→Rahu half, which moderates the intensity but the axis still colors the affected houses."
         )

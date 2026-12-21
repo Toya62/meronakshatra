@@ -78,7 +78,6 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-touch-icon.png",
   },
-  manifest: "/manifest.webmanifest",
 };
 
 export default function RootLayout({
@@ -93,6 +92,8 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* use-credentials keeps the manifest fetch authorized behind login proxies. */}
+        <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
         <script
           dangerouslySetInnerHTML={{
             __html: `

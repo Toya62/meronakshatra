@@ -5,7 +5,7 @@ import { ChartData } from "@/lib/types";
 import { NorthIndianChart } from "@/components/NorthIndianChart";
 import { exportPngToFile, exportSvgToFile } from "@/lib/chartExport";
 import { useLanguage } from "@/context/LanguageContext";
-import { VARGA_NAMES, VARGA_SHORT_NAMES } from "@/lib/varga";
+import { VARGA_NAMES, VARGA_NAMES_NE, VARGA_SHORT_NAMES, VARGA_SHORT_NAMES_NE } from "@/lib/varga";
 import { Download, Check, Image as ImageIcon } from "lucide-react";
 
 interface Props {
@@ -54,7 +54,8 @@ export const KundaliView: React.FC<Props> = ({
   onSelectPlanet,
   showLegend = true,
 }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isNe = lang === "ne";
   const [exporting, setExporting] = useState<"png" | "svg" | null>(null);
   const [exportSuccess, setExportSuccess] = useState<"png" | "svg" | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -91,7 +92,7 @@ export const KundaliView: React.FC<Props> = ({
   };
 
   const selectableVargas = VARGAS.filter((v) => v !== disabledVarga);
-  const vargaName = VARGA_NAMES[selectedVarga] || selectedVarga;
+  const vargaName = (isNe ? VARGA_NAMES_NE[selectedVarga] : undefined) || VARGA_NAMES[selectedVarga] || selectedVarga;
 
   return (
     <div className="chart-panel">
@@ -130,7 +131,7 @@ export const KundaliView: React.FC<Props> = ({
               >
                 {selectableVargas.map((v) => (
                   <option key={v} value={v}>
-                    {v} · {VARGA_SHORT_NAMES[v] || VARGA_NAMES[v] || v}
+                    {v} · {(isNe ? VARGA_SHORT_NAMES_NE[v] : undefined) || VARGA_SHORT_NAMES[v] || VARGA_NAMES[v] || v}
                   </option>
                 ))}
               </select>

@@ -15,11 +15,11 @@ import { ConsultWorkspace } from "@/components/ConsultWorkspace";
 import { CheenaPrintView } from "@/components/CheenaPrintView";
 import { BottomNav } from "@/components/BottomNav";
 import { BirthDataInput } from "@/lib/types";
-import { getRandomBirthData } from "@/lib/randomBirth";
+import { SAMPLE_BIRTH_DATA } from "@/lib/sampleBirth";
 import { checkApiHealth, acknowledgeAlerts, fetchProactiveAlertsFull, ProactiveAlert } from "@/lib/api";
 import { useChart } from "@/context/ChartContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { Sparkles } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import {
   WorkspaceId,
   WorkspaceRoute,
@@ -164,9 +164,11 @@ export default function Home() {
   const handlePrintCheena = () => {
     if (typeof window !== "undefined") {
       setPrintNotice(
-        "Opening print dialog. Choose 'Save as PDF' to export Cheena. If blocked, allow popups/print for this site."
+        isNe
+          ? "प्रिन्ट डायलग खुल्दैछ। चिना PDF का रूपमा सुरक्षित गर्न 'Save as PDF' छान्नुहोस्। रोकिएमा यो साइटको पपअप र प्रिन्ट अनुमति दिनुहोस्।"
+          : "Opening the print dialog. Choose 'Save as PDF' to export the Cheena. If it is blocked, allow popups and printing for this site."
       );
-      window.setTimeout(() => setPrintNotice(null), 5000);
+      window.setTimeout(() => setPrintNotice(null), 8000);
       window.print();
     }
   };
@@ -221,6 +223,7 @@ export default function Home() {
                 type="button"
                 onClick={() => setShowBirthEditor(false)}
                 aria-label={isNe ? "बन्द गर्नुहोस्" : "Close birth details"}
+                title={isNe ? "बन्द गर्नुहोस्" : "Close"}
                 className="native-btn"
                 style={{ position: "absolute", top: "14px", right: "14px", padding: "6px" }}
               >
@@ -240,7 +243,7 @@ export default function Home() {
                 <p className="modal-sub">
                   {isNe
                     ? "तपाईंको ठ्याक्कै जन्म समय र स्थानले कुण्डली बनाउँछ। विवरण तपाईंको ब्राउजरमै रहन्छ।"
-                    : "Your exact birth time and place shape your Kundli. Guest details stay in your browser."}
+                    : "Your exact birth time and place shape your Kundali. Guest details stay in your browser."}
                 </p>
               </div>
               <BirthForm
@@ -249,7 +252,7 @@ export default function Home() {
                   handleCalculateChart(data);
                   setShowBirthEditor(false);
                 }}
-                onLoadSample={() => handleCalculateChart(getRandomBirthData())}
+                onLoadSample={() => handleCalculateChart(SAMPLE_BIRTH_DATA)}
                 onCancel={() => setShowBirthEditor(false)}
                 loading={loadingChart}
               />
@@ -261,7 +264,7 @@ export default function Home() {
           <BirthForm
             initialData={birthData}
             onSubmit={handleCalculateChart}
-            onLoadSample={() => handleCalculateChart(getRandomBirthData())}
+            onLoadSample={() => handleCalculateChart(SAMPLE_BIRTH_DATA)}
             loading={loadingChart}
           />
         )}
@@ -272,7 +275,7 @@ export default function Home() {
             style={{ padding: "var(--space-4)", color: "var(--rose)", borderColor: "var(--rose)" }}
             role="alert"
           >
-            Failed to compute chart: {chartError}
+            {isNe ? "कुण्डली गणना हुन सकेन: " : "Could not cast the chart: "}{chartError}
           </div>
         )}
 
@@ -298,7 +301,7 @@ export default function Home() {
               onClick={() => setPrintNotice(null)}
               style={{ padding: "2px 8px" }}
             >
-              Dismiss
+              {isNe ? "बन्द गर्नुहोस्" : "Dismiss"}
             </button>
           </div>
         )}
@@ -318,7 +321,7 @@ export default function Home() {
             sampleChart={sampleChart}
             loadingChart={loadingChart}
             onSubmitBirth={handleCalculateChart}
-            onLoadSample={() => handleCalculateChart(getRandomBirthData())}
+            onLoadSample={() => handleCalculateChart(SAMPLE_BIRTH_DATA)}
             onNavigateWorkspace={(ws, st) =>
               updateRoute({
                 workspace: ws,
@@ -416,13 +419,14 @@ export default function Home() {
               <h3
                 style={{ fontSize: "1.15rem", fontWeight: 600, color: "var(--text-high)", display: "flex", alignItems: "center", gap: "var(--space-2)" }}
               >
-                <Sparkles size={18} color="var(--gold-vivid)" aria-hidden="true" />
+                <BookOpen size={18} color="var(--gold-vivid)" aria-hidden="true" />
                 Legal, Licensing &amp; Classical Rights
               </h3>
               <button
                 onClick={() => setLegalModalOpen(false)}
                 className="btn-ghost"
-                aria-label="Close legal notice"
+                aria-label={isNe ? "कानुनी सूचना बन्द गर्नुहोस्" : "Close legal notice"}
+                title={isNe ? "बन्द गर्नुहोस्" : "Close"}
               >
                 <X size={16} aria-hidden="true" />
               </button>

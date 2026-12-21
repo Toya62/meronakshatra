@@ -62,8 +62,8 @@ test("zodiac signs match 12 signs in en and ne", () => {
 test("planets match 13 grahas and upagrahas", () => {
   assert.strictEqual(dictionaries.ne.planets.names.Sun, "सूर्य");
   assert.strictEqual(dictionaries.ne.planets.names.Moon, "चन्द्र");
-  assert.strictEqual(dictionaries.ne.planets.glyphs.Sun, "सू");
-  assert.strictEqual(dictionaries.ne.planets.glyphs.Moon, "चं");
+  assert.strictEqual(dictionaries.ne.planets.abbreviations.Sun, "सू");
+  assert.strictEqual(dictionaries.ne.planets.abbreviations.Moon, "चं");
 });
 
 test("28 nakshatras (27 + abhijit) are translated", () => {

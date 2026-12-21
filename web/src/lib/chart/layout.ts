@@ -99,10 +99,10 @@ export function getNorthIndianTokenLayout(
 }
 
 export interface NorthIndianTokenText {
-  glyph?: string;
   label: string;
   retro?: boolean;
-  dignity?: boolean;
+  /** Dignity word shown in the pill, e.g. "Exalted". Omit when it will not fit. */
+  dignity?: string;
   degree?: string;
 }
 
@@ -112,10 +112,9 @@ export function estimateNorthIndianTokenWidth(
   parts: NorthIndianTokenText
 ): number {
   let width = fontSize * 0.72;
-  if (parts.glyph) width += fontSize * 1.2;
   width += parts.label.length * fontSize * 0.66;
   if (parts.retro) width += fontSize * 0.74;
-  if (parts.dignity) width += fontSize * 0.68;
+  if (parts.dignity) width += parts.dignity.length * fontSize * 0.52 + fontSize * 0.3;
   if (parts.degree) width += parts.degree.length * fontSize * 0.58 + fontSize * 0.22;
   return Math.ceil(width);
 }

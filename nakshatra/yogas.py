@@ -598,7 +598,7 @@ def _detect_surya_yogas(chart: ChartData) -> list[YogaResult]:
                 strength="Strong",
                 planets_involved=["Sun"] + planets_h2 + planets_h12,
                 houses_involved=[sun.house, h2, h12],
-                effects="Balanced fortunes, harmonious temperament, broad societal influence and steady prosperity.",
+                effects="Balanced fortunes, balanced temperament, broad societal influence and steady prosperity.",
             )
         )
     elif planets_h2:
@@ -648,7 +648,7 @@ def _detect_viparita_raja(chart: ChartData) -> list[YogaResult]:
             8,
             "Sarala Yoga",
             "8th lord",
-            "Fearlessness, longevity, victory through crises, profound esoteric knowledge, inheritance.",
+            "Fearlessness, longevity, victory through crises, deep classical knowledge, inheritance.",
         ),
         (
             12,
@@ -838,7 +838,7 @@ def _detect_parivartana(chart: ChartData) -> list[YogaResult]:
             seen_pairs.add(pair_key)
 
             # Classify by LORDSHIP, per the docstring above: which houses the
-            # exchanging planets rule — not by where they are placed. A planet
+            # exchanging planets rule: not by where they are placed. A planet
             # may rule two houses (e.g. Mercury rules 3 and 6 for Aries
             # Lagna), so every house either planet rules is considered;
             # any Dusthana lordship makes it Dainya, else any 3rd lordship

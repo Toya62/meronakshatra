@@ -1,5 +1,5 @@
 """
-Nakshatra — The Science of Light
+Nakshatra: The Science of Light
 Core calculation module powered by Swiss Ephemeris (pyswisseph) via mayaastrolib.
 
 Calculations:
@@ -436,7 +436,7 @@ class ChartData(BaseModel):
     def get_special_lagnas(self) -> Any:
         """
         Compute the classical special (vishesha) lagnas: Arudha, Upapada, Indu,
-        Bhrigu, Ghati, Sri, and Karakamsha — each with its house, sign, lord,
+        Bhrigu, Ghati, Sri, and Karakamsha: each with its house, sign, lord,
         degree and classical rationale.
         """
         from nakshatra.additional_lagnas import calculate_special_lagnas
@@ -703,7 +703,7 @@ def _active_period(
     """Convert an optionally-None DashaPeriod, including its subdivisions.
 
     The subdivisions matter: the Timeline view defaults to the current
-    Mahadasha and renders its bhuktis from ``current_md.subs`` — with
+    Mahadasha and renders its bhuktis from ``current_md.subs``: with
     ``include_subs=False`` the Breakdown card rendered its header over a
     blank grid. Same for ``current_ad.subs`` (pratyantardashas).
     """
@@ -1272,7 +1272,7 @@ def calculate_chart(
     rahu_nak, rahu_lord, rahu_pada = get_nakshatra(rahu_lon)
     # Whole-sign house from the sign; under quadrant systems (Placidus/Koch/
     # ...) the nodes take their house from the chart object, exactly like
-    # the 7 grahas above — falling back to whole-sign if unavailable.
+    # the 7 grahas above: falling back to whole-sign if unavailable.
     rahu_house = ((rahu_sign_idx - asc_sign_idx) % 12) + 1
     if house_system != HouseSystem.WHOLE_SIGN:
         rahu_house = _house_from_chart_object(

@@ -636,7 +636,7 @@ export async function searchPlaces(query: string, limit: number = 8): Promise<Pl
   const baseUrl = getApiBaseUrl();
   const res = await fetch(`${baseUrl}/geocode/search?q=${encodeURIComponent(query)}&limit=${limit}`);
   if (!res.ok) {
-    return [];
+    throw new Error(`Place search failed (${res.status})`);
   }
   return res.json();
 }

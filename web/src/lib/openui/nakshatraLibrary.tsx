@@ -4,7 +4,6 @@ import React from "react";
 import { defineComponent, createLibrary, type ComponentRenderProps } from "@openuidev/react-lang";
 import { z } from "zod/v4";
 import {
-  Sparkles,
   Clock,
   BookOpen,
   ShieldCheck,
@@ -566,7 +565,7 @@ const VedicReadingView: React.FC<ComponentRenderProps<z.infer<typeof VedicReadin
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-2)", flexWrap: "wrap" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-            <Sparkles size={16} color="var(--gold-vivid)" aria-hidden="true" />
+            <BookOpen size={16} color="var(--gold-vivid)" aria-hidden="true" />
             <h2 {...bindSource?.("title")} className="serif-section" style={{ margin: 0, fontSize: "var(--type-section)", color: "var(--gold-bright)" }}>
               {props.title}
             </h2>

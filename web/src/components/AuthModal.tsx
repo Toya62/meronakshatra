@@ -142,6 +142,7 @@ export const AuthModal: React.FC = () => {
           type="button"
           onClick={closeAuthModal}
           aria-label="Close sign in dialog"
+          title="Close"
           className="native-btn"
           style={{ position: "absolute", top: "14px", right: "14px", padding: "6px" }}
         >
@@ -157,7 +158,7 @@ export const AuthModal: React.FC = () => {
           </h2>
           <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "4px" }}>
             {mode === "login"
-              ? "Unlock 5 daily AI consultations and saved chart history."
+              ? "Sign in for 5 AI consultations each day and saved chart history."
               : "Start with 5 free AI readings every day. Birth charts remain unlimited."}
           </p>
         </div>

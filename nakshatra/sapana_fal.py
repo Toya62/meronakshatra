@@ -1,4 +1,4 @@
-"""Classical Vedic & Nepali Sapana Fal (Swapna Shastra — Dream Interpretation).
+"""Classical Vedic & Nepali Sapana Fal (Swapna Shastra: Dream Interpretation).
 
 Provides bilingual (English & Nepali) classical dream symbol meanings grounded
 in Swapna Adhyaya and traditional Nepali Panchanga folklore.

@@ -4,35 +4,9 @@
 
   <!-- Emblem (scaled 256 -> 300px) -->
   <g transform="translate(106, 36) scale(1.171875)">
-    <rect x="32" y="32" width="192" height="192" stroke="#C89B62" stroke-width="3" />
-    <rect x="40" y="40" width="176" height="176" stroke="#C89B62" stroke-width="2" />
-    <circle cx="32" cy="32" r="4.5" fill="#C89B62" />
-    <circle cx="224" cy="32" r="4.5" fill="#C89B62" />
-    <circle cx="32" cy="224" r="4.5" fill="#C89B62" />
-    <circle cx="224" cy="224" r="4.5" fill="#C89B62" />
-    <path
-      d="M 128 40 C 131 54, 150 62, 172 84 C 194 106, 202 125, 216 128
-         C 202 131, 194 150, 172 172 C 150 194, 131 202, 128 216
-         C 125 202, 106 194, 84 172 C 62 150, 54 131, 40 128
-         C 54 125, 62 106, 84 84 C 106 62, 125 54, 128 40 Z"
-      stroke="#C89B62"
-      stroke-width="2.5"
-      stroke-linejoin="round"
-    />
-    <line x1="40" y1="40" x2="84" y2="84" stroke="#C89B62" stroke-width="2.2" />
-    <line x1="216" y1="40" x2="172" y2="84" stroke="#C89B62" stroke-width="2.2" />
-    <line x1="216" y1="216" x2="172" y2="172" stroke="#C89B62" stroke-width="2.2" />
-    <line x1="40" y1="216" x2="84" y2="172" stroke="#C89B62" stroke-width="2.2" />
-
-    <!-- Surya-Bindu (☉) -->
-    <circle cx="128" cy="128" r="24" stroke="#C89B62" stroke-width="6.5" />
-    <circle cx="128" cy="128" r="6" fill="#C89B62" />
-
-    <!-- Tilted Navagraha orbit + 3 beads -->
-    <ellipse cx="128" cy="128" rx="62" ry="26" transform="rotate(-32 128 128)" stroke="#C89B62" stroke-width="2.5" />
-    <circle cx="163.2" cy="88.5" r="5.8" fill="#C89B62" />
-    <circle cx="182.4" cy="102" r="4.8" fill="#C89B62" />
-    <circle cx="86.2" cy="167.1" r="5.6" fill="#C89B62" />
+    <rect x="36" y="36" width="184" height="184" stroke="#C89B62" stroke-width="7" />
+    <polygon points="128,36 220,128 128,220 36,128" stroke="#C89B62" stroke-width="5" stroke-linejoin="round" />
+    <polygon points="128,84 139,117 172,128 139,139 128,172 117,139 84,128 117,117" fill="#C89B62" stroke-linejoin="round" />
   </g>
 
   <!-- Wordmark -->

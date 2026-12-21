@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { ChevronLeft, ChevronRight, Calendar, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { NakshatraLogo } from "@/components/NakshatraLogo";
 import { useLanguage } from "@/context/LanguageContext";
 import {
+  TodayIcon,
   KundaliIcon,
   DashaIcon,
   MatchingIcon,
@@ -37,7 +38,7 @@ const WORKSPACES: {
     labelNe: "आजको पात्रो",
     subEn: "",
     subNe: "",
-    Icon: Calendar,
+    Icon: TodayIcon,
   },
   {
     id: "kundali",
@@ -204,6 +205,7 @@ export const Sidebar: React.FC<Props> = ({
             type="button"
             onClick={onCloseMobile}
             aria-label="Close navigation drawer"
+            title="Close navigation"
             className="btn-icon"
             style={{
               width: "28px",
@@ -265,7 +267,7 @@ export const Sidebar: React.FC<Props> = ({
                   textAlign: "left",
                 }}
               >
-                <Icon size={18} strokeWidth={active ? 2.1 : 1.75} aria-hidden="true" style={{ flexShrink: 0 }} />
+                <Icon size={20} strokeWidth={active ? 2.1 : 1.85} aria-hidden="true" style={{ flexShrink: 0 }} />
                 {!slim && (
                   <span style={{ fontSize: "0.96rem", fontWeight: active ? 600 : 500, lineHeight: 1.25 }}>
                     {label}

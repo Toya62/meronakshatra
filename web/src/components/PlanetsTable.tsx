@@ -12,6 +12,7 @@ import {
 import { buildFormattedChartExport } from "@/lib/exportChartJson";
 import { Download, Table } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { formatNakshatra } from "@/lib/i18n/formatters";
 
 interface Props {
   chart: ChartData;
@@ -238,7 +239,7 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
 
                   {/* Nakshatra: wraps instead of forcing the table wider */}
                   <td style={{ padding: "7px 6px", color: "var(--text-high)", lineHeight: 1.3 }}>
-                    {lang === "ne" ? (t.nakshatras[b.nakshatra as keyof typeof t.nakshatras] || b.nakshatra) : b.nakshatra}
+                    {formatNakshatra(b.nakshatra, t.nakshatras.names, lang)}
                   </td>
 
                   {/* Pada */}
@@ -262,7 +263,7 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
                       ) : b.name === "Rahu" || b.name === "Ketu" ? (
                         <span className="badge badge-gold">{lang === "ne" ? "सदैव वक्री" : "Always Retro"}</span>
                       ) : b.retrograde ? (
-                        <span className="badge badge-rose">{lang === "ne" ? "℞ वक्री" : "℞ Retro"}</span>
+                        <span className="badge badge-rose">{lang === "ne" ? "वक्री" : "Retrograde"}</span>
                       ) : (
                         <span className="badge badge-emerald">{lang === "ne" ? "मार्गी" : "Direct"}</span>
                       )}

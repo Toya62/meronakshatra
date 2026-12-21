@@ -828,11 +828,23 @@ summary:focus-visible,
 
 .birth-form-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--border-subtle);
+}
+.birth-now-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem !important;
+  padding: 5px 10px !important;
+  min-height: 32px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
 }
 .birth-form-head h3 {
   margin: 0;
@@ -842,41 +854,6 @@ summary:focus-visible,
   letter-spacing: 0.01em;
   line-height: 1.1;
   color: var(--text-high);
-}
-
-.birth-form-presets {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  max-width: 100%;
-  padding: 0 1px 4px;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x proximity;
-  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 36px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 36px), transparent 100%);
-}
-.birth-form-presets::-webkit-scrollbar {
-  display: none;
-}
-.birth-form-presets .chip {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 30px;
-  padding: 4px 9px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  border-color: var(--border-subtle);
-  scroll-snap-align: start;
-}
-.birth-form-presets .chip:hover {
-  border-color: var(--border-card-hover);
 }
 
 .birth-form-grid {
@@ -910,6 +887,264 @@ summary:focus-visible,
 }
 .birth-field-place input {
   font-family: var(--font-sans);
+}
+
+/* Verified birthplace summary / unresolved-place hint */
+.birth-place-summary {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--gold-border);
+  background: var(--gold-dim);
+  border-radius: var(--radius-md);
+}
+.birth-place-summary-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.birth-place-summary-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+.birth-place-name {
+  font-size: 0.98rem;
+  line-height: 1.35;
+  color: var(--text-high);
+  overflow-wrap: anywhere;
+}
+.birth-place-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 7px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-mid);
+  font-family: var(--font-mono);
+}
+.birth-place-hint {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 9px 12px;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text-mid);
+}
+.birth-place-hint.is-warning {
+  border-color: rgba(217, 119, 6, 0.45);
+  color: var(--amber);
+}
+
+/* ─── Shared place picker ───────────────────────────────────────────────── */
+.place-picker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.place-picker-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-mid);
+  margin: 0;
+}
+.place-picker-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.place-picker-search-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--text-low);
+  pointer-events: none;
+}
+.place-picker-input {
+  width: 100%;
+  padding: 10px 36px 10px 34px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.94rem !important;
+  font-variant-numeric: normal !important;
+  color: var(--text-high);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  min-height: 42px;
+}
+.place-picker-input:focus {
+  outline: none;
+  border-color: var(--gold-vivid);
+  box-shadow: 0 0 0 2px var(--gold-dim);
+}
+.place-picker-input[aria-invalid="true"] {
+  border-color: var(--rose);
+}
+.place-picker-clear {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--text-mid);
+  cursor: pointer;
+}
+.place-picker-clear:hover {
+  background: var(--bg-subtle);
+  color: var(--text-high);
+}
+.place-picker-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 70;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+  overflow-y: auto;
+  max-height: 300px;
+}
+.place-picker.is-compact .place-picker-input {
+  min-height: 38px;
+  font-size: 0.88rem !important;
+  padding: 8px 34px 8px 32px !important;
+}
+.place-picker-status {
+  padding: 11px 13px;
+  font-size: var(--type-small);
+  color: var(--text-mid);
+  line-height: 1.45;
+}
+.place-picker-status.is-error {
+  color: var(--rose);
+}
+.place-picker-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 13px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-high);
+  cursor: pointer;
+}
+.place-picker-option:last-child {
+  border-bottom: none;
+}
+.place-picker-option:hover,
+.place-picker-option.is-active {
+  background: var(--gold-dim);
+}
+.place-picker-option-name {
+  font-size: var(--type-small);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.place-picker-option-meta {
+  font-size: var(--type-micro);
+  color: var(--text-mid);
+  font-family: var(--font-mono);
+  line-height: 1.35;
+}
+.place-picker-selected {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--gold-border);
+  background: var(--gold-dim);
+  border-radius: var(--radius-md);
+}
+.place-picker-selected-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.place-picker-selected-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+.place-picker-selected-badge {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--emerald);
+}
+.place-picker-selected-name {
+  font-size: 0.94rem;
+  line-height: 1.35;
+  color: var(--text-high);
+  overflow-wrap: anywhere;
+}
+.place-picker-selected-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  font-size: 0.76rem;
+  color: var(--text-mid);
+  font-family: var(--font-mono);
+}
+
+/* ─── Milan (compatibility) person fields ───────────────────────────────── */
+.milan-person-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.milan-field-full {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.milan-person-grid label {
+  display: block;
+  font-size: var(--type-micro);
+  font-weight: 600;
+  color: var(--text-mid);
+  margin-bottom: 5px;
+}
+.milan-person-grid input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-small);
+}
+@media (max-width: 420px) {
+  .milan-person-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .birth-advanced {
@@ -1670,8 +1905,11 @@ summary:focus-visible,
 }
 
 @media (pointer: coarse) {
-  .birth-form-presets .chip {
-    min-height: 34px;
+  .birth-now-btn {
+    min-height: 36px;
+  }
+  .place-picker-input {
+    min-height: 44px;
   }
 }
 

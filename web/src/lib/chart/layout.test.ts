@@ -67,17 +67,16 @@ test("estimateNorthIndianTokenWidth keeps corner tokens inside the 94px budget",
   const widestTight = estimateNorthIndianTokenWidth(layout.fontSize, {
     label: "Ra",
     retro: true,
-    dignity: true,
     degree: "19.5°",
   });
   assert.ok(widestTight <= 94, `Widest tight-side token ${widestTight} exceeds 94`);
-  const withGlyph = estimateNorthIndianTokenWidth(layout.fontSize, {
-    glyph: "☊",
+  const withDignityWord = estimateNorthIndianTokenWidth(layout.fontSize, {
     label: "Ra",
-    dignity: true,
+    retro: true,
+    dignity: "Debilitated",
     degree: "19.5°",
   });
-  assert.ok(withGlyph > 94, "Glyph should be dropped on tight side when it overflows");
+  assert.ok(withDignityWord > 94, "Dignity word should be dropped on tight side when it overflows");
 });
 
 test("getSouthIndianCellLayout wraps 5+ planet stelliums into 2 columns within cell bounds", () => {

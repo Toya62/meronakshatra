@@ -8,6 +8,7 @@ import { CalendarView } from "@/components/CalendarView";
 import { PanchangaView } from "@/components/PanchangaView";
 import { MuhurthaView } from "@/components/MuhurthaView";
 import { RashiFalView } from "@/components/RashiFalView";
+import { isValidIanaTimeZone } from "@/lib/birthValidation";
 
 interface Props {
   subTab: string;
@@ -34,6 +35,21 @@ export const TodayWorkspace: React.FC<Props> = ({
 
   const activeSub = tabs.some((t) => t.id === subTab) ? subTab : "patro";
 
+  // Only pass location props when a real chart with a resolved place is
+  // active. Without one, Panchanga, Patro and Muhurta ask for a location
+  // instead of silently using a default city.
+  const hasActivePlace = Boolean(
+    hasChart &&
+      birthData.place_name &&
+      birthData.timezone &&
+      isValidIanaTimeZone(birthData.timezone) &&
+      (birthData.latitude !== 0 || birthData.longitude !== 0)
+  );
+  const placeLat = hasActivePlace ? birthData.latitude : undefined;
+  const placeLon = hasActivePlace ? birthData.longitude : undefined;
+  const placeTz = hasActivePlace ? birthData.timezone : undefined;
+  const placeName = hasActivePlace ? birthData.place_name : undefined;
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
       <div className="workspace-tabs-bar" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
@@ -48,32 +64,36 @@ export const TodayWorkspace: React.FC<Props> = ({
       {activeSub === "patro" && (
         <div className="today-bento-grid">
           <CalendarView
-            defaultLat={birthData.latitude}
-            defaultLon={birthData.longitude}
-            defaultTz={birthData.timezone}
+            defaultLat={placeLat}
+            defaultLon={placeLon}
+            defaultTz={placeTz}
+            defaultPlaceName={placeName}
           />
           <PanchangaView
-            defaultLat={birthData.latitude}
-            defaultLon={birthData.longitude}
-            defaultTz={birthData.timezone}
+            defaultLat={placeLat}
+            defaultLon={placeLon}
+            defaultTz={placeTz}
+            defaultPlaceName={placeName}
           />
         </div>
       )}
 
       {activeSub === "panchanga" && (
         <PanchangaView
-          defaultLat={birthData.latitude}
-          defaultLon={birthData.longitude}
-          defaultTz={birthData.timezone}
+          defaultLat={placeLat}
+          defaultLon={placeLon}
+          defaultTz={placeTz}
+          defaultPlaceName={placeName}
         />
       )}
 
       {activeSub === "muhurtha" && (
         <MuhurthaView
-          defaultLat={birthData.latitude}
-          defaultLon={birthData.longitude}
-          defaultTz={birthData.timezone}
-          birth={birthData}
+          defaultLat={placeLat}
+          defaultLon={placeLon}
+          defaultTz={placeTz}
+          defaultPlaceName={placeName}
+          birth={hasChart ? birthData : undefined}
         />
       )}
 

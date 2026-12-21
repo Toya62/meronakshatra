@@ -153,7 +153,7 @@ export interface TranslationSchema {
       | "Pluto",
       string
     >;
-    glyphs: Record<
+    abbreviations: Record<
       | "Sun"
       | "Moon"
       | "Mars"

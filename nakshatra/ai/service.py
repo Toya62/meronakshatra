@@ -60,7 +60,7 @@ def validate_birth_context(birth_context: dict[str, Any] | None) -> list[str]:
     request with them (400) instead of letting the model reason over a
     hollow chart. Internal callers that pass partial dicts (e.g. the
     retrieval concept expansion, which only reads ``ascendant`` /
-    ``moon_sign``) do not go through this check — it guards the API
+    ``moon_sign``) do not go through this check: it guards the API
     trust boundary only.
     """
     problems: list[str] = []

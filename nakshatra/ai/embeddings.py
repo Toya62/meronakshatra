@@ -203,7 +203,7 @@ class EmbeddingStore:
         """Return top_k (chunk_index, result) pairs by cosine similarity.
 
         The index is the chunk's position in the store (insertion order,
-        matching :attr:`chunks`). Callers must use it — never match a hit
+        matching :attr:`chunks`). Callers must use it: never match a hit
         back to a chunk by its serialized content: two identical chunks
         serialize identically and would collapse to one index.
         """

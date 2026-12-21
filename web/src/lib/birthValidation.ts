@@ -105,7 +105,7 @@ export function checkHistoricalTzWarning(
   if (isDst) {
     return {
       shouldVerify: true,
-      reason: "Daylight Saving Time active — confirm local clock observed DST on this date.",
+      reason: "Daylight Saving Time active: confirm local clock observed DST on this date.",
     };
   }
   if (year < 1986 && timezone === "Asia/Kathmandu") {
@@ -160,7 +160,7 @@ export function detectCalendarEdgeWarning(params: {
 }): string | null {
   const { calendarSystem, adYear, adMonth, adDay, bsYear, bsDay, conversionFailed } = params;
   if (conversionFailed) {
-    return "BS/AD mapping unavailable for this date — verify month length (29–32 days) or year range (1970–2100 BS).";
+    return "BS/AD mapping unavailable for this date: verify month length (29–32 days) or year range (1970–2100 BS).";
   }
   if (calendarSystem === "bikram" && (bsYear < 1970 || bsYear > 2100)) {
     return "Bikram Sambat table is verified for 1970–2100 BS; dates outside this range may be approximate.";
@@ -172,7 +172,7 @@ export function detectCalendarEdgeWarning(params: {
     const isLeap = (adYear % 4 === 0 && adYear % 100 !== 0) || adYear % 400 === 0;
     return isLeap
       ? "Leap day (Feb 29): verify BS equivalent carefully."
-      : `${adYear} is not a leap year — Feb 29 is invalid.`;
+      : `${adYear} is not a leap year: Feb 29 is invalid.`;
   }
   return null;
 }

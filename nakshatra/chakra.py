@@ -6,15 +6,15 @@ and Ghatchakra.
 These are the classical support chakras that platforms such as Nava Kundali
 expose alongside the birth chart:
 
-* Navatara Chakra — the 9 Tara (Janma, Sampat, Vipat, Kshema, Pratyari,
+* Navatara Chakra: the 9 Tara (Janma, Sampat, Vipat, Kshema, Pratyari,
   Sadhaka, Vadha, Mitra, Ati-Mitra) of every planet counted from the birth
   (Janma) nakshatra. Good taras: Sampat, Kshema, Sadhaka, Mitra, Ati-Mitra.
   Bad taras: Janma, Vipat, Pratyari, Vadha.
-* Compound Relationship — Panchadha Maitri: natural friendship (Naisargika)
+* Compound Relationship: Panchadha Maitri: natural friendship (Naisargika)
   combined with temporary friendship (Tatkalika) from house position, yielding
   intimate friend / friend / enemy / bitter enemy / neutral for every planet
   pair.
-* Ghatchakra — the ghati-count wheel derived from ghatis elapsed since
+* Ghatchakra: the ghati-count wheel derived from ghatis elapsed since
   sunrise; each house is assigned a ruling planet cycling through the
   weekday-lord sequence starting from the Ghati Lagna. NOTE on the
   convention: the classical Ghatika Lagna is a SIGN (ghatis since sunrise
@@ -22,7 +22,7 @@ expose alongside the birth chart:
   this wheel is the derived weekday-lord cycle used by modern software
   (e.g. Nava Kundali): the cycle is anchored on the weekday lord of the
   birth day and advances one lord per ghati elapsed since sunrise. The
-  rulers are therefore weekday lords, NOT the sign lords of the houses —
+  rulers are therefore weekday lords, NOT the sign lords of the houses.
   Aries in house 1 is ruled by the weekday-cycle lord for that ghati,
   not by Mars. The UI must label them "Ghati Lord" to avoid that
   misreading.
@@ -321,7 +321,7 @@ def ghati_context(chart: ChartData) -> tuple[int, int]:
 
     Ghatis are 24-minute units elapsed since local sunrise at the birthplace
     (true sunrise from the ephemeris; 06:00 local only if it cannot be
-    computed), counted from the most recent sunrise — so a pre-sunrise birth
+    computed), counted from the most recent sunrise: so a pre-sunrise birth
     counts ghatis since the previous day's sunrise. The count is mapped to
     1..12 (0 -> 12), preserving the previous convention. ``weekday_idx`` is
     the Vedic weekday (Monday=0 ... Sunday=6): the Vedic day starts at

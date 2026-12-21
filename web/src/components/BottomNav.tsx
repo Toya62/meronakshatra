@@ -1,9 +1,8 @@
 "use client";
 
 import React from "react";
-import { Calendar } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { KundaliIcon, DashaIcon, MatchingIcon, ConsultationIcon } from "@/components/VedicIcons";
+import { TodayIcon, KundaliIcon, DashaIcon, MatchingIcon, ConsultationIcon } from "@/components/VedicIcons";
 import type { WorkspaceId } from "@/lib/workspaceRouting";
 
 interface Props {
@@ -16,7 +15,7 @@ export const BottomNav: React.FC<Props> = ({ activeWorkspace, onWorkspaceChange 
   const isNe = lang === "ne";
 
   const items: { id: WorkspaceId; label: string; Icon: React.ElementType }[] = [
-    { id: "today", label: isNe ? "पात्रो" : "Today", Icon: Calendar },
+    { id: "today", label: isNe ? "पात्रो" : "Today", Icon: TodayIcon },
     { id: "kundali", label: isNe ? "कुण्डली" : "Kundali", Icon: KundaliIcon },
     { id: "timing", label: isNe ? "दशा" : "Timing", Icon: DashaIcon },
     { id: "milan", label: isNe ? "मिलान" : "Milan", Icon: MatchingIcon },
@@ -35,7 +34,7 @@ export const BottomNav: React.FC<Props> = ({ activeWorkspace, onWorkspaceChange 
             aria-current={isActive ? "page" : undefined}
             className={`mobile-bottom-nav-btn${isActive ? " active" : ""}`}
           >
-            <Icon size={18} strokeWidth={isActive ? 2.2 : 1.8} aria-hidden="true" />
+            <Icon size={20} strokeWidth={isActive ? 2.1 : 1.85} aria-hidden="true" />
             <span>{label}</span>
           </button>
         );

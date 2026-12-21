@@ -254,7 +254,7 @@ class MuhurthaReport(BaseModel):
     latitude: float
     longitude: float
     # None when there is no sunrise/sunset on the day (polar day/night),
-    # like PanchangaData.sunrise_time — never an invented 06:00/18:00.
+    # like PanchangaData.sunrise_time: never an invented 06:00/18:00.
     sunrise_time: str | None
     sunset_time: str | None
     next_sunrise_time: str | None
@@ -285,7 +285,7 @@ class MuhurthaReport(BaseModel):
         lines.append("=" * 80)
         lines.append(f" Observation Time   : {self.timestamp} ({self.timezone})")
         lines.append(
-            f" Solar Day Bounds   : Sunrise {self.sunrise_time or '— (no sunrise)'} | Sunset {self.sunset_time or '— (no sunset)'}"
+            f" Solar Day Bounds   : Sunrise {self.sunrise_time or 'not available (no sunrise)'} | Sunset {self.sunset_time or 'not available (no sunset)'}"
         )
         lines.append("-" * 80)
         lines.append(
@@ -320,7 +320,7 @@ class MuhurthaReport(BaseModel):
             if self.special_yogas.active_yogas
             else "None"
         )
-        lines.append(f" 4. CELESTIAL YOGAS  : {active_yogas_str}")
+        lines.append(f" 4. PANCHANGA YOGAS  : {active_yogas_str}")
         bhadra_str = (
             "YES (Vishti/Bhadra Karana in progress - inauspicious)"
             if self.special_yogas.vishti_bhadra_active
@@ -391,8 +391,8 @@ def calculate_muhurtha(
         raise ValueError(msg)
 
     # Calculate Sunrise, Sunset, and Next Sunrise exact JDs.
-    # A failed rise_trans (e.g. polar latitudes) yields None — like
-    # panchanga.py — never a fabricated 06:00/18:00 (midnight JD + 0.25/0.75).
+    # A failed rise_trans (e.g. polar latitudes) yields None: like
+    # panchanga.py: never a fabricated 06:00/18:00 (midnight JD + 0.25/0.75).
     midnight_dt = Datetime([local_dt.year, local_dt.month, local_dt.day], 0.0, t_tz_str)
     flag_rise = swe.CALC_RISE | swe.BIT_DISC_CENTER
     flag_set = swe.CALC_SET | swe.BIT_DISC_CENTER
@@ -675,7 +675,7 @@ def calculate_muhurtha(
             )
         )
 
-    # 5. Auspicious Celestial Yogas
+    # 5. Auspicious Panchanga Yogas
     current_nak_name = panchanga.nakshatra.name
     active_yogas: list[str] = []
 

@@ -1,4 +1,5 @@
-import type { Language } from "./types";
+import type { Language } from "./types.ts";
+import { en } from "./dictionaries/en.ts";
 
 const DEVANAGARI_DIGITS = ["०", "१", "२", "३", "४", "५", "६", "७", "८", "९"];
 
@@ -23,7 +24,7 @@ export function formatNumber(input: number | string, lang: Language): string {
 }
 
 /**
- * Formats celestial degrees (e.g. 24.385°) with precision and language formatting.
+ * Formats ecliptic longitude degrees (e.g. 24.385°) with precision and language formatting.
  */
 export function formatDegree(deg: number, lang: Language, decimals: number = 2): string {
   const fixed = deg.toFixed(decimals);
@@ -38,4 +39,14 @@ export function formatDateByLang(year: number, month: number, day: number, lang:
   const d = String(day).padStart(2, "0");
   const raw = `${year}-${m}-${d}`;
   return formatNumber(raw, lang);
+}
+
+/**
+ * Localizes an English nakshatra name (as returned by the backend) with the
+ * active language's nakshatra list. Falls back to the input when unknown.
+ */
+export function formatNakshatra(name: string, names: readonly string[], lang: Language): string {
+  if (lang !== "ne") return name;
+  const idx = en.nakshatras.names.indexOf(name);
+  return (idx >= 0 ? names[idx] : undefined) || name;
 }

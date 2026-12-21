@@ -456,7 +456,7 @@ def calculate_remedies(
             if severity == AfflictionSeverity.MILD:
                 severity = AfflictionSeverity.MODERATE
 
-        # Affliction Check 4: Manglik / Kuja Dosha — uses the shared
+        # Affliction Check 4: Manglik / Kuja Dosha: uses the shared
         # evaluate_chart_kuja_dosha rule (Lagna/Moon/Venus, MANGLIK_HOUSES
         # {1, 2, 4, 7, 8, 12}; see nakshatra.compatibility for the rationale).
         if p_name == "Mars" and kuja_report.is_manglik:
@@ -489,12 +489,12 @@ def calculate_remedies(
                     "exalted" if p_dignity == "exalted" else "in its own sign"
                 )
                 gemstone = (
-                    f"Not prescribed — {p_name} is {dignity_note}; "
+                    f"Not prescribed: {p_name} is {dignity_note}; "
                     f"do not wear {par_info['gemstone']} to strengthen it"
                 )
-                substitute_gem = "Not prescribed — see gemstone note"
+                substitute_gem = "Not prescribed: see gemstone note"
             else:
-                gemstone = "Not prescribed — gemstones are not recommended in this reading"
+                gemstone = "Not prescribed: gemstones are not recommended in this reading"
                 substitute_gem = "Not prescribed"
             p_remedy = ParashariRemedy(
                 deity=par_info["deity"],

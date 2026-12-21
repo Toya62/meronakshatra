@@ -115,6 +115,45 @@ export const VARGA_SHORT_NAMES: Record<string, string> = {
   D60: "Shastiamsa",
 };
 
+/** Nepali varga labels for Nepali mode. */
+export const VARGA_NAMES_NE: Record<string, string> = {
+  D1: "राशि (मूल)",
+  D2: "होरा (धन)",
+  D3: "द्रेक्काण (सहोदर र साहस)",
+  D4: "चतुर्थांश (भाग्य र घर)",
+  D7: "सप्तांश (सन्तान र वंश)",
+  D9: "नवांश (धर्म र जीवनसाथी)",
+  D10: "दशांश (कर्म र प्रतिष्ठा)",
+  D12: "द्वादशांश (मातापिता र वंश)",
+  D16: "षोडशांश (सवारी र सुख)",
+  D20: "विंशांश (आध्यात्मिक प्रगति)",
+  D24: "चतुर्विंशांश (उच्च शिक्षा)",
+  D27: "सप्तविंशांश (बल र दुर्बलता)",
+  D30: "त्रिंशांश (अरिष्ट र विपत्ति)",
+  D40: "खवेदांश (शुभ फल)",
+  D45: "अक्षवेदांश (सामान्य विषय)",
+  D60: "षष्ट्यंश (कर्म र पूर्वजन्म)",
+};
+
+export const VARGA_SHORT_NAMES_NE: Record<string, string> = {
+  D1: "राशि",
+  D2: "होरा",
+  D3: "द्रेक्काण",
+  D4: "चतुर्थांश",
+  D7: "सप्तांश",
+  D9: "नवांश",
+  D10: "दशांश",
+  D12: "द्वादशांश",
+  D16: "षोडशांश",
+  D20: "विंशांश",
+  D24: "चतुर्विंशांश",
+  D27: "सप्तविंशांश",
+  D30: "त्रिंशांश",
+  D40: "खवेदांश",
+  D45: "अक्षवेदांश",
+  D60: "षष्ट्यंश",
+};
+
 /** (Nakshatra name, lord) in order: mirrors nakshatra/core.py NAKSHATRAS. */
 export const NAKSHATRAS: ReadonlyArray<readonly [string, string]> = [
   ["Ashwini", "Ketu"],

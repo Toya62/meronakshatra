@@ -1,4 +1,4 @@
-"""ChartPromptContract — deep module for formatting deterministic chart truth into AI prompts.
+"""ChartPromptContract: deep module for formatting deterministic chart truth into AI prompts.
 
 Owns the boundary between raw Swiss Ephemeris ``ChartData`` dicts and the
 structured, token-bounded text + compact JSON sent to the LLM.
@@ -58,11 +58,11 @@ def format_muhurtha_lines(muh: dict[str, Any], reference: str) -> list[str]:
     if sunrise is None and sunset is None:
         lines.append(
             "  • No sunrise/sunset on this day at this place (polar day/night); "
-            "muhurtha windows are unavailable — do not invent times."
+            "muhurtha windows are unavailable: do not invent times."
         )
         return lines
     if sunrise:
-        lines.append(f"  • Sunrise {sunrise} | Sunset {sunset or '—'}")
+        lines.append(f"  • Sunrise {sunrise} | Sunset {sunset or 'not available'}")
     hora = muh.get("current_hora") or {}
     if isinstance(hora, dict) and hora.get("ruling_planet"):
         lines.append(
@@ -78,7 +78,7 @@ def format_muhurtha_lines(muh: dict[str, Any], reference: str) -> list[str]:
         )
     rahu_kalam = muh.get("rahu_kalam") or {}
     if isinstance(rahu_kalam, dict) and rahu_kalam.get("start_time"):
-        active = " [ACTIVE NOW — avoid new beginnings]" if rahu_kalam.get("is_active") else ""
+        active = " [ACTIVE NOW: avoid new beginnings]" if rahu_kalam.get("is_active") else ""
         lines.append(
             f"  • Rahu Kalam [AVOID]: {rahu_kalam.get('start_time')} - "
             f"{rahu_kalam.get('end_time')}{active}"
@@ -93,7 +93,7 @@ def format_muhurtha_lines(muh: dict[str, Any], reference: str) -> list[str]:
     score = muh.get("muhurtha_score")
     verdict = muh.get("verdict")
     if score is not None or verdict:
-        lines.append(f"  • Muhurtha Score: {score}/100 — {verdict or ''}".rstrip(" —"))
+        lines.append(f"  • Muhurtha Score: {score}/100: {verdict or ''}".rstrip(" :"))
     return lines
 
 
@@ -565,7 +565,7 @@ def format_chart_contract(
             if cancellations
             else ""
         )
-        lines.append(f"  • Kuja Dosha: {status} — severity {severity}{score_str}{afflicted_str}{cancel_str}")
+        lines.append(f"  • Kuja Dosha: {status}: severity {severity}{score_str}{afflicted_str}{cancel_str}")
     else:
         lines.append("  • Kuja Dosha: not evaluated in the chart context provided; do not assume Manglik status.")
     if isinstance(ashtakoota, dict) and ashtakoota.get("total_score") is not None:
@@ -573,10 +573,10 @@ def format_chart_contract(
         pct = ashtakoota.get("percentage")
         verdict = ashtakoota.get("verdict") or ""
         pct_str = f" ({pct}%)" if pct is not None else ""
-        verdict_str = f" — {verdict}" if verdict else ""
+        verdict_str = f": {verdict}" if verdict else ""
         lines.append(f"  • Ashtakoota: {total}/36{pct_str}{verdict_str}")
     else:
-        lines.append("  • Ashtakoota: no partner chart provided — no compatibility score calculated; do not invent one.")
+        lines.append("  • Ashtakoota: no partner chart provided: no compatibility score calculated; do not invent one.")
 
     # Predictions & Remedies
     predictions = chart.get("predictions")

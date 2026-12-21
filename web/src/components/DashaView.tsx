@@ -147,6 +147,65 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
   const [extRetryTick, setExtRetryTick] = useState(0);
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
+  const extSystemForKeys: ExtendedDashaSystem | null = extendedData
+    ? system === "yogini"
+      ? extendedData.yogini
+      : tribhagiVariant === "balanced"
+        ? extendedData.tribhagi_balanced
+        : extendedData.tribhagi_unbalanced
+    : null;
+
+  // Open the running period's path (Mahadasha -> Antardasha -> Pratyantardasha)
+  // as soon as a chart or system loads, so the current period is never hidden.
+  const currentTreeKeys = useMemo(() => {
+    if (system === "vimshottari") {
+      if (!dashas) return null;
+      const mdIdx = dashas.mahadashas.findIndex(
+        (md) => dashas.current_md && md.lord === dashas.current_md.lord && md.start === dashas.current_md.start
+      );
+      if (mdIdx < 0) return null;
+      const md = dashas.mahadashas[mdIdx];
+      const mdKey = `vim-${md.lord}-${md.start}-${mdIdx}`;
+      const adIdx = (md.subs ?? []).findIndex(
+        (ad) => dashas.current_ad && ad.lord === dashas.current_ad.lord && ad.start === dashas.current_ad.start
+      );
+      if (adIdx < 0) return { mdKey, adKey: null, pdKey: null };
+      const ad = md.subs![adIdx];
+      const adKey = `${mdKey}-ad-${adIdx}`;
+      const pdIdx = (ad.subs ?? []).findIndex(
+        (pd) => dashas.current_pd && pd.lord === dashas.current_pd.lord && pd.start === dashas.current_pd.start
+      );
+      const pdKey = pdIdx >= 0 ? `${adKey}-pd-${pdIdx}` : null;
+      return { mdKey, adKey, pdKey };
+    }
+    if (!extSystemForKeys) return null;
+    const ext = extSystemForKeys as ExtendedDashaSystem & { current_pd?: ExtendedDashaPeriod | null };
+    const mdIdx = ext.mahadashas.findIndex(
+      (md) => ext.current_md && md.lord === ext.current_md.lord && md.start === ext.current_md.start
+    );
+    if (mdIdx < 0) return null;
+    const md = ext.mahadashas[mdIdx];
+    const mdKey = `ext-${mdIdx}-${md.start}`;
+    const adIdx = (md.subs ?? []).findIndex(
+      (ad) => ext.current_ad && ad.lord === ext.current_ad.lord && ad.start === ext.current_ad.start
+    );
+    if (adIdx < 0) return { mdKey, adKey: null, pdKey: null };
+    const ad = md.subs![adIdx];
+    const adKey = `${mdKey}-ad-${adIdx}`;
+    const pdIdx = (ad.subs ?? []).findIndex(
+      (pd) => ext.current_pd && pd.lord === ext.current_pd.lord && pd.start === ext.current_pd.start
+    );
+    const pdKey = pdIdx >= 0 ? `${adKey}-pd-${pdIdx}` : null;
+    return { mdKey, adKey, pdKey };
+  }, [dashas, system, extSystemForKeys]);
+
+  useEffect(() => {
+    if (!currentTreeKeys) return;
+    setExpandedKey(currentTreeKeys.mdKey);
+    setExpandedSub(currentTreeKeys.adKey);
+    setExpandedPd(currentTreeKeys.pdKey);
+  }, [currentTreeKeys]);
+
   useEffect(() => {
     if (!birth || system === "vimshottari" || extendedData) return;
     let active = true;
@@ -170,7 +229,6 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
   useEffect(() => {
     setExtendedData(null);
     setExtError(null);
-    setExpandedKey(null);
   }, [birth]);
 
   const planetName = (lord: string): string =>
@@ -214,13 +272,8 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
     );
   }
 
-  const extSystem: ExtendedDashaSystem | null = extendedData
-    ? system === "yogini"
-      ? extendedData.yogini
-      : tribhagiVariant === "balanced"
-        ? extendedData.tribhagi_balanced
-        : extendedData.tribhagi_unbalanced
-    : null;
+  const extSystem = extSystemForKeys;
+  const extCurrentPd = (extSystem as (ExtendedDashaSystem & { current_pd?: ExtendedDashaPeriod | null }) | null)?.current_pd ?? null;
 
   const vimRows: RowPeriod[] = dashas.mahadashas.map((md: DashaPeriod, idx: number) => {
     const isCurrent = dashas.current_md?.lord === md.lord && dashas.current_md?.start === md.start;
@@ -252,7 +305,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
     };
   });
 
-  const extRows: RowPeriod[] = (extSystem?.mahadashas ?? []).slice(0, 16).map(
+  const extRows: RowPeriod[] = (extSystem?.mahadashas ?? []).map(
     (md: ExtendedDashaPeriod, idx: number) => {
       const isCurrent =
         extSystem?.current_md?.lord === md.lord && extSystem?.current_md?.start === md.start;
@@ -270,6 +323,13 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
           end: ad.end,
           isCurrent:
             extSystem?.current_ad?.lord === ad.lord && extSystem?.current_ad?.start === ad.start,
+          subs: ad.subs?.map((pd) => ({
+            title: pd.yogini ? `${pd.yogini} (${planetName(pd.lord)})` : planetName(pd.lord),
+            start: pd.start,
+            end: pd.end,
+            isCurrent:
+              extCurrentPd?.lord === pd.lord && extCurrentPd?.start === pd.start,
+          })),
         })),
       };
     }
@@ -333,6 +393,15 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
             start: extSystem.current_ad.start,
             end: extSystem.current_ad.end,
             color: "var(--text-high)",
+          },
+          extCurrentPd && {
+            label: t.dasha.pratyantardasha,
+            lord: extCurrentPd.yogini
+              ? `${extCurrentPd.yogini} (${planetName(extCurrentPd.lord)})`
+              : planetName(extCurrentPd.lord),
+            start: extCurrentPd.start,
+            end: extCurrentPd.end,
+            color: "var(--text-mid)",
           },
         ].filter(Boolean) as CurrentCard[]);
 

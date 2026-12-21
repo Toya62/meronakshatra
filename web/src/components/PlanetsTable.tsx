@@ -33,6 +33,7 @@ function planetColor(name: string, isAsc: boolean): string {
 export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
   const { t, lang, num } = useLanguage();
   const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const vKey = varga.toUpperCase();
 
   // Rows follow the selected divisional: sign/house from the backend varga
@@ -56,6 +57,7 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
   const handleDownloadJSON = async () => {
     if (exporting) return;
     setExporting(true);
+    setExportError(null);
     try {
       const birth = chart.birth;
       const [extRes, doshasRes, lagnasRes, varshaRes] = await Promise.allSettled([
@@ -83,9 +85,12 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err) {
-      // Previously this failed silently (try/finally only): a broken export
-      // just flipped the button back to "JSON" with no download and no clue.
       console.error("Failed to download chart JSON:", err);
+      setExportError(
+        lang === "ne"
+          ? "JSON निर्यात हुन सकेन। फेरि प्रयास गर्नुहोस्।"
+          : "JSON export failed. Please try again."
+      );
     } finally {
       setExporting(false);
     }
@@ -123,6 +128,11 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
           {exporting ? (lang === "ne" ? "निर्यात..." : "Exporting...") : "JSON"}
         </button>
       </div>
+      {exportError && (
+        <p role="alert" style={{ margin: "0 0 var(--space-2)", fontSize: "var(--type-micro)", color: "var(--rose)" }}>
+          {exportError}
+        </p>
+      )}
 
       {/* Table: no fixed min-width: the 8 columns fit the data rail without
           a horizontal scrollbar. Nakshatra wraps; padding is compact. */}

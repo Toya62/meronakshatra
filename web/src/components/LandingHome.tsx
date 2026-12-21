@@ -1,22 +1,12 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  ArrowRight,
-  Calendar,
-  Check,
-  Compass,
-  Heart,
-  Lock,
-  ShieldCheck,
-  Sparkles,
-  Sun,
-} from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ArrowRight, Check } from "lucide-react";
 import { BirthDataInput, ChartData, PanchangaData } from "@/lib/types";
 import { fetchPanchanga } from "@/lib/api";
 import { BirthForm } from "./BirthForm";
 import { NorthIndianChart } from "./NorthIndianChart";
-import { Eyebrow, FaqAccordion } from "@/ui";
+import { FaqAccordion } from "@/ui";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { WorkspaceId } from "@/lib/workspaceRouting";
@@ -41,47 +31,19 @@ export const LandingHome: React.FC<Props> = ({
   onNavigateWorkspace,
   onOpenLegal,
 }) => {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const { openPricingModal } = useAuth();
   const isNe = lang === "ne";
   const [panchanga, setPanchanga] = useState<PanchangaData | null>(null);
-
-  // Living hero chart: a slow spotlight tours the occupied houses,
-  // drawing aspect lines, until the reader taps a house themselves.
-  const [tourHouse, setTourHouse] = useState<number | null>(null);
+  const [panchangaError, setPanchangaError] = useState(false);
   const [selectedHouse, setSelectedHouse] = useState<number | null>(null);
-  const [tourPaused, setTourPaused] = useState(false);
-  const tourIndexRef = useRef(0);
+  const [sampleOffline, setSampleOffline] = useState(false);
 
-  const occupiedHouses = useMemo(() => {
-    if (!sampleChart) return [];
-    const houses = new Set<number>();
-    [...sampleChart.planets, sampleChart.rahu, sampleChart.ketu]
-      .filter(Boolean)
-      .forEach((p) => houses.add(p.house));
-    return Array.from(houses).sort((a, b) => a - b);
-  }, [sampleChart]);
-
-  useEffect(() => {
-    if (!sampleChart || occupiedHouses.length === 0 || selectedHouse !== null || tourPaused) {
-      return;
-    }
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-    const tick = () => {
-      if (document.hidden) return;
-      tourIndexRef.current = (tourIndexRef.current + 1) % occupiedHouses.length;
-      setTourHouse(occupiedHouses[tourIndexRef.current]);
-    };
-    setTourHouse(occupiedHouses[tourIndexRef.current % occupiedHouses.length]);
-    const id = window.setInterval(tick, 4000);
-    return () => window.clearInterval(id);
-  }, [sampleChart, occupiedHouses, selectedHouse, tourPaused]);
-
-  const activeHouse = selectedHouse ?? tourHouse;
+  // A reader-chosen house stays put. No auto-tour: the chart is a document,
+  // not a carousel.
+  const activeHouse = selectedHouse ?? 1;
   const activeTargets =
-    activeHouse !== null && sampleChart
+    sampleChart && activeHouse !== null
       ? Array.from(
           new Set(
             (sampleChart.vedic_aspects || [])
@@ -91,27 +53,40 @@ export const LandingHome: React.FC<Props> = ({
         )
       : [];
   const activePlanets =
-    activeHouse !== null && sampleChart
+    sampleChart && activeHouse !== null
       ? [...sampleChart.planets, sampleChart.rahu, sampleChart.ketu]
           .filter(Boolean)
           .filter((p) => p.house === activeHouse)
           .map((p) => p.name)
       : [];
   const labels = houseLabels(isNe);
-  const heroCaption =
-    activeHouse !== null
-      ? isNe
-        ? `${activePlanets.join(", ")} भाव ${activeHouse} (${labels[activeHouse - 1]}) मा। ${activeTargets.length > 0 ? `भाव ${activeTargets.join(", ")} मा पनि प्रभाव पार्छ।` : ""}`
-        : `${activePlanets.join(", ")} in House ${activeHouse}, ${labels[activeHouse - 1]}.${activeTargets.length > 0 ? ` Also influences Houses ${activeTargets.join(", ")}.` : ""}`
-      : isNe
-        ? "वास्तविक नमूना चार्ट, साइन-इन चाहिँदैन। कुनै भावमा क्लिक गर्नुहोस्।"
-        : "Real sample chart, no sign-in needed. Tap any house.";
+
+  const houseSummary = (() => {
+    if (activeHouse === null) return "";
+    const label = labels[activeHouse - 1];
+    const planets = activePlanets.length > 0 ? activePlanets.join(", ") : null;
+    const targets = activeTargets.length > 0 ? activeTargets.join(", ") : null;
+    if (isNe) {
+      return `${planets ? `${planets} भाव ${activeHouse} (${label}) मा।` : `भाव ${activeHouse}, ${label}।`}${targets ? ` भाव ${targets} मा पनि प्रभाव पार्छ।` : ""}`;
+    }
+    return `${planets ? `${planets} in House ${activeHouse}, ${label}.` : `House ${activeHouse}, ${label}.`}${targets ? ` Also influences Houses ${targets}.` : ""}`;
+  })();
+
+  useEffect(() => {
+    if (sampleChart) {
+      setSampleOffline(false);
+      return;
+    }
+    const id = window.setTimeout(() => setSampleOffline(true), 7000);
+    return () => window.clearTimeout(id);
+  }, [sampleChart]);
 
   useEffect(() => {
     let active = true;
     const now = new Date();
     const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    setPanchangaError(false);
     fetchPanchanga(
       dateStr,
       timeStr,
@@ -122,11 +97,23 @@ export const LandingHome: React.FC<Props> = ({
       .then((data) => {
         if (active) setPanchanga(data);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) {
+          setPanchanga(null);
+          setPanchangaError(true);
+        }
+      });
     return () => {
       active = false;
     };
   }, [birthData.latitude, birthData.longitude, birthData.timezone]);
+
+  const panchangaCells = [
+    { label: isNe ? "तिथि" : "Tithi", value: panchanga?.tithi?.name },
+    { label: isNe ? "नक्षत्र" : "Nakshatra", value: panchanga?.nakshatra?.name },
+    { label: isNe ? "सूर्योदय" : "Sunrise", value: panchanga?.sunrise_time },
+    { label: isNe ? "सूर्यास्त" : "Sunset", value: panchanga?.sunset_time },
+  ];
 
   const faqItems = isNe
     ? [
@@ -166,30 +153,30 @@ export const LandingHome: React.FC<Props> = ({
         },
       ];
 
-  const whatYouGet = isNe
+  const indexItems: Array<{ n: string; title: string; desc: string; ws: WorkspaceId }> = isNe
     ? [
-        { title: "कुण्डली", desc: "D1–D60 वर्ग, षड्बल, भाव चलित, के.पी. र अष्टकवर्ग।", icon: Compass, ws: "kundali" as WorkspaceId },
-        { title: "समय र दशा", desc: "विंशोत्तरी, योगिनी, त्रिभागी दशा र गोचर साढेसाती।", icon: Calendar, ws: "timing" as WorkspaceId },
-        { title: "मिलान", desc: "३६ गुण अष्टकूट र मङ्गल दोष परिहार विश्लेषण।", icon: Heart, ws: "milan" as WorkspaceId },
-        { title: "AI परामर्श", desc: "बृहत् पाराशर होरा शास्त्र र फलदीपिकामा आधारित उत्तर।", icon: Sparkles, ws: "consult" as WorkspaceId },
+        { n: "01", title: "कुण्डली", desc: "D1–D60 वर्ग, षड्बल, भाव चलित, के.पी. कस्प र अष्टकवर्ग।", ws: "kundali" },
+        { n: "02", title: "समय र दशा", desc: "विंशोत्तरी, योगिनी र त्रिभागी दशा, गोचर र मितिसहित साढेसाती।", ws: "timing" },
+        { n: "03", title: "मिलान", desc: "स्थिति जाँचिएको मङ्गल दोषसहित ३६ गुण अष्टकूट मिलान।", ws: "milan" },
+        { n: "04", title: "परामर्श", desc: "तपाईंको ग्रह स्थिति र दशा उद्धृत गर्ने शास्त्र-आधारित उत्तर।", ws: "consult" },
       ]
     : [
-        { title: "Kundali", desc: "D1–D60 Vargas, Shadbala, Bhava Chalit, KP cusps, and Ashtakavarga.", icon: Compass, ws: "kundali" as WorkspaceId },
-        { title: "Timing", desc: "Vimshottari, Yogini & Tribhagi Dashas plus dated Sade Sati windows.", icon: Calendar, ws: "timing" as WorkspaceId },
-        { title: "Milan", desc: "36-point Ashtakoota compatibility with placement-verified Kuja checks.", icon: Heart, ws: "milan" as WorkspaceId },
-        { title: "Consult", desc: "Scripture-grounded AI readings citing your exact chart placements.", icon: Sparkles, ws: "consult" as WorkspaceId },
+        { n: "01", title: "Kundali", desc: "D1–D60 vargas, Shadbala, Bhava Chalit, KP sub-lords, and Ashtakavarga.", ws: "kundali" },
+        { n: "02", title: "Timing", desc: "Vimshottari, Yogini and Tribhagi dashas, live gochar, and dated Sade Sati windows.", ws: "timing" },
+        { n: "03", title: "Milan", desc: "36-point Ashtakoota compatibility with placement-verified Kuja dosha checks.", ws: "milan" },
+        { n: "04", title: "Consult", desc: "Scripture-grounded readings that cite your exact placements and dashas.", ws: "consult" },
       ];
 
   const steps = isNe
     ? [
-        { n: "01", title: "जन्म विवरण राख्नुहोस्", desc: "मिति, समय र स्थान (BS वा AD) छान्नुहोस् वा नमूना कुण्डली लोड गर्नुहोस्।" },
-        { n: "02", title: "शुद्ध गणना हेर्नुहोस्", desc: "D1, D9, ग्रह स्थिति, अष्टकवर्ग र सक्रिय दशा तुरुन्तै खुल्छन्।" },
-        { n: "03", title: "गहिरो विश्लेषण लिनुहोस्", desc: "षड्बल, के.पी. र शास्त्रीय AI परामर्शबाट स्पष्ट निर्णय गर्नुहोस्।" },
+        { n: "01", title: "जन्म विवरण राख्नुहोस्", desc: "मिति, समय र स्थान, AD वा BS मा। अक्षांश र DST आईएएनए समयक्षेत्रबाट मिलाइन्छ।" },
+        { n: "02", title: "गणना जाँच्नुहोस्", desc: "D1 र D9 छेउछाउमा खुल्छन्: डिग्री, नक्षत्र, पद, वर्ग र सक्रिय दशा।" },
+        { n: "03", title: "स्रोतसहित पढ्नुहोस्", desc: "हरेक उत्तरले शास्त्र, तपाईंको कुण्डली र व्यावहारिक मार्गदर्शन अलग देखाउँछ।" },
       ]
     : [
-        { n: "01", title: "Enter birth details", desc: "Pick date, time, and birthplace (AD or BS), or click Load Sample Chart." },
-        { n: "02", title: "Inspect verified math", desc: "D1 & D9 charts, planetary degrees, Ashtakavarga, and active Dashas open immediately." },
-        { n: "03", title: "Explore deeper layers", desc: "Review Shadbala, KP cusps, transit windows, and scripture-grounded AI guidance." },
+        { n: "01", title: "Enter birth details", desc: "Date, time, and place in AD or BS. Coordinates and DST resolve from the IANA timezone." },
+        { n: "02", title: "Inspect the calculation", desc: "D1 and D9 open side by side with degrees, nakshatras, padas, vargas, and active dashas." },
+        { n: "03", title: "Read with sources", desc: "Every reading separates scripture, your chart placements, and practical guidance." },
       ];
 
   const proFeatures = isNe
@@ -200,57 +187,44 @@ export const LandingHome: React.FC<Props> = ({
         "प्रिन्ट-रेडी चिना (PDF) र दैनिक १०० AI परामर्श",
       ]
     : [
-        "Shadbala & Bhavabala strength breakdowns",
-        "KP house cusps, sub-lords & significators",
-        "Extended Yogini & Tribhagi Dashas + dated Sade Sati windows",
-        "Cheena PDF export & 100 AI consultations per day",
+        "Shadbala and Bhavabala strength tables",
+        "KP house cusps, sub-lords, and significators",
+        "Extended Yogini and Tribhagi dashas",
+        "Print-ready Cheena PDF and 100 AI readings a day",
       ];
 
+  const trustItems = isNe
+    ? ["Swiss Ephemeris प्रमाणित गणना", "अतिथि विवरण ब्राउजरमै रहन्छ", "अंग्रेजी र नेपाली दुवै भाषा"]
+    : ["Swiss Ephemeris verified", "Guest details stay in your browser", "English and Nepali throughout"];
+
   return (
-    <div className="view-stack" style={{ gap: "var(--space-8)" }}>
-      {/* Above-the-fold Two-Column Hero */}
-      <section className="landing-hero-grid" aria-label={isNe ? "जन्म कुण्डली सुरुवात" : "Birth Chart Calculator"}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)", minWidth: 0, justifyContent: "center" }}>
-          <div>
-            <Eyebrow>{isNe ? "वैदिक पञ्चाङ्ग र कुण्डली" : "Vedic Ephemeris & Jyotish"}</Eyebrow>
-            <h1 className="hero-brand">NAKSHATRA</h1>
-            <p className="hero-brand-sub">
-              {isNe
-                ? "तपाईंको जन्म कुण्डली, तपाईंको दशा, र स्पष्ट उत्तर।"
-                : "Your birth chart, your timing, your answers."}
-            </p>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-            <button
-              type="button"
-              className="hero-cta-primary"
-              onClick={onLoadSample}
-              disabled={loadingChart}
-            >
-              <span>{isNe ? "नमूना कुण्डली हेर्नुहोस्" : "View a sample Kundli"}</span>
-              <ArrowRight size={16} aria-hidden="true" />
-            </button>
-            <div className="hero-cta-row">
-              <button
-                type="button"
-                className="hero-cta-secondary"
-                onClick={() => onNavigateWorkspace("today", "panchanga")}
-              >
-                <span>{isNe ? "आजको पञ्चाङ्ग" : "Today's Panchanga"}</span>
-                <ArrowRight size={14} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="hero-cta-secondary"
-                onClick={openPricingModal}
-              >
-                <span>{isNe ? "योजनाहरू" : "Pricing"}</span>
-                <ArrowRight size={14} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
+    <div className="landing-page">
+      {/* Front page: headline and birth form */}
+      <section className="landing-masthead" aria-label={isNe ? "जन्म कुण्डली सुरुवात" : "Birth chart calculator"}>
+        <div className="landing-masthead-copy">
+          <p className="editorial-kicker">
+            {isNe ? "वैदिक पञ्चाङ्ग र ज्योतिष" : "Vedic ephemeris and jyotish"}
+          </p>
+          <h1 className="landing-title">
+            {isNe ? (
+              <>तपाईंको जन्म कुण्डली, <span className="landing-title-accent">स्पष्ट रूपमा।</span></>
+            ) : (
+              <>The sky at your birth, <span className="landing-title-accent">set down plainly.</span></>
+            )}
+          </h1>
+          <p className="landing-dek">
+            {isNe
+              ? "Swiss Ephemeris गणना, शास्त्रीय पाराशरी अध्ययन र आजको पञ्चाङ्ग — अंग्रेजी र नेपालीमा। सुरु गर्न खाता चाहिँदैन।"
+              : "Swiss Ephemeris calculations, classical Parashari readings, and today's panchanga — in English and Nepali. No account is needed to begin."}
+          </p>
+          <ul className="landing-dateline" aria-label={isNe ? "गणना विवरण" : "Calculation facts"}>
+            <li>Swiss Ephemeris</li>
+            <li>{isNe ? "झोरा लहिरी अयनांश" : "JHora Lahiri ayanamsa"}</li>
+            <li>{isNe ? "ब्राउजरमै गोप्य" : "Private in your browser"}</li>
+            <li>{isNe ? "निःशुल्क प्रयास" : "Free to try"}</li>
+          </ul>
+        </div>
+        <div className="landing-form">
           <BirthForm
             initialData={birthData}
             onSubmit={onSubmitBirth}
@@ -258,192 +232,218 @@ export const LandingHome: React.FC<Props> = ({
             loading={loadingChart}
           />
         </div>
+      </section>
 
-        <div
-          className="card"
-          style={{ padding: "var(--space-4)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}
-          onMouseEnter={() => setTourPaused(true)}
-          onMouseLeave={() => setTourPaused(false)}
-        >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
-            <Eyebrow>{isNe ? "प्रत्यक्ष नमूना D1" : "Live Sample D1"}</Eyebrow>
-            <span className="badge badge-gold">
-              {sampleChart ? `${sampleChart.ascendant.sign} Lagna` : "Kathmandu"}
-            </span>
-          </div>
-          {sampleChart ? (
-            <NorthIndianChart
-              chart={sampleChart}
-              varga="D1"
-              size={440}
-              selectedHouse={activeHouse}
-              onSelectHouse={setSelectedHouse}
-              aspectTargets={activeTargets}
-            />
-          ) : (
-            <div className="skeleton" style={{ height: "360px", borderRadius: "var(--radius-md)" }} />
-          )}
-          <div className="hero-house-labels" aria-label={isNe ? "भाव अर्थहरू" : "House meanings"}>
-            {houseLabels(isNe).map((label, i) => (
-              <span key={label} className="hero-house-label">
-                <b>H{i + 1}</b>
-                <span>{label}</span>
+      {/* Live sample chart and today's almanac */}
+      <section className="landing-chart-feature" aria-label={isNe ? "नमूना कुण्डली र आजको पञ्चाङ्ग" : "Sample chart and today's panchanga"}>
+        <div className="landing-chart-panel">
+          <div className="landing-panel-head">
+            <div>
+              <p className="editorial-kicker">{isNe ? "नमूना D1 कुण्डली" : "Sample D1 chart"}</p>
+              <h2 className="landing-panel-title">
+                {isNe ? "एक वास्तविक लग्न कुण्डली" : "A working Lagna chart"}
+              </h2>
+            </div>
+            {sampleChart && (
+              <span className="badge badge-gold">
+                {sampleChart.ascendant.sign} {isNe ? "लग्न" : "Lagna"}
               </span>
-            ))}
+            )}
           </div>
-          <p className="hero-chart-caption" style={{ margin: 0 }} aria-live="polite">
-            {heroCaption}
-          </p>
-        </div>
-      </section>
 
-      {/* Slim One-Line Daily Panchanga Strip */}
-      <section className="panchanga-strip" aria-label={isNe ? "आजको पञ्चाङ्ग" : "Today's Panchanga"}>
-        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)" }}>
-          <span className="eyebrow">
-            <Sun size={14} aria-hidden="true" />
-            <span>{isNe ? "आजको पञ्चाङ्ग" : "Today's Panchanga"}</span>
-          </span>
-          {panchanga ? (
-            <span style={{ color: "var(--text-high)", fontWeight: 500 }}>
-              {panchanga.tithi?.name} · {panchanga.nakshatra?.name}
-              {panchanga.sunrise_time && panchanga.sunset_time
-                ? ` · ${panchanga.sunrise_time} / ${panchanga.sunset_time}`
-                : ""}
-            </span>
-          ) : (
-            <span style={{ color: "var(--text-mid)" }}>
-              {isNe ? "काठमाडौं मानक समय अनुसार दैनिक पञ्चाङ्ग उपलब्ध छ।" : "Daily Tithi, Nakshatra, Sunrise & Sunset ready."}
-            </span>
+          <div className="landing-chart-stage">
+            {sampleChart ? (
+              <NorthIndianChart
+                chart={sampleChart}
+                varga="D1"
+                size={470}
+                selectedHouse={activeHouse}
+                onSelectHouse={setSelectedHouse}
+                aspectTargets={activeTargets}
+              />
+            ) : sampleOffline ? (
+              <div className="chart-placeholder" role="status">
+                <span className="editorial-kicker">{isNe ? "नमूना उपलब्ध छैन" : "Sample unavailable"}</span>
+                <p>
+                  {isNe
+                    ? "गणना इन्जिनसँग सम्पर्क हुँदैन। जन्म विवरण राखेर प्रयास गर्नुहोस्।"
+                    : "The calculation engine is not reachable from this preview. Enter birth details to try the form."}
+                </p>
+              </div>
+            ) : (
+              <div className="chart-placeholder is-loading" role="status" aria-live="polite">
+                <span className="editorial-kicker">{isNe ? "नमूना लोड हुँदैछ" : "Loading sample chart"}</span>
+              </div>
+            )}
+          </div>
+
+          {sampleChart && (
+            <>
+              <p className="landing-chart-caption">{houseSummary}</p>
+              <div className="hero-house-labels" aria-label={isNe ? "भाव अर्थहरू" : "House meanings"}>
+                {labels.map((label, i) => (
+                  <span key={label} className="hero-house-label">
+                    <b>H{i + 1}</b>
+                    <span>{label}</span>
+                  </span>
+                ))}
+              </div>
+            </>
           )}
         </div>
-        <button
-          type="button"
-          className="btn-ghost"
-          onClick={() => onNavigateWorkspace("today", "panchanga")}
-          style={{ display: "inline-flex", alignItems: "center", gap: "6px", color: "var(--accent)", fontWeight: 600 }}
-        >
-          <span>{isNe ? "पूरा पञ्चाङ्ग हेर्नुहोस्" : "Full Panchanga"}</span>
-          <ArrowRight size={14} aria-hidden="true" />
-        </button>
-      </section>
 
-      {/* Trust Strip */}
-      <section className="trust-strip" aria-label={isNe ? "विश्वसनीयता" : "Trust highlights"}>
-        {[
-          { icon: ShieldCheck, text: isNe ? "Swiss Ephemeris शुद्ध गणना" : "Swiss Ephemeris verified" },
-          { icon: Lock, text: isNe ? "तपाईंको विवरण गोप्य रहन्छ" : "Private in your browser" },
-          { icon: Compass, text: isNe ? "नेपाली र English दुवै भाषा" : "Bilingual EN / नेपाली" },
-          { icon: Sparkles, text: isNe ? "साइन-इन बिना निःशुल्क प्रयास" : "No sign-up needed to try" },
-        ].map((item) => (
-          <div key={item.text} style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "var(--type-small)", color: "var(--text-high)", fontWeight: 500 }}>
-            <item.icon size={16} color="var(--accent)" aria-hidden="true" style={{ flexShrink: 0 }} />
-            <span>{item.text}</span>
+        <aside className="landing-almanac" aria-label={isNe ? "आजको पञ्चाङ्ग" : "Today's panchanga"}>
+          <div className="landing-panel-head">
+            <div>
+              <p className="editorial-kicker">{isNe ? "आजको पञ्चाङ्ग" : "Today's panchanga"}</p>
+              <h2 className="landing-panel-title">
+                {isNe ? "दिनका पाँच अंग" : "The day in five limbs"}
+              </h2>
+            </div>
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => onNavigateWorkspace("today", "panchanga")}
+            >
+              <span>{isNe ? "पूरा हेर्नुहोस्" : "Full panchanga"}</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </button>
           </div>
-        ))}
+
+          {panchangaError && !panchanga ? (
+            <p
+              role="status"
+              style={{
+                margin: "var(--space-3) 0",
+                fontSize: "var(--type-small)",
+                color: "var(--text-mid)",
+              }}
+            >
+              {isNe
+                ? "पञ्चाङ्ग अहिले उपलब्ध छैन। पछि फेरि प्रयास गर्नुहोस्।"
+                : "Panchanga is unavailable right now. Try again in a moment."}
+            </p>
+          ) : (
+            <dl className="panchanga-preview">
+              {panchangaCells.map((cell) => (
+                <div key={cell.label} className="panchanga-cell">
+                  <dt>{cell.label}</dt>
+                  <dd>{cell.value || "—"}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          <div className="landing-trust">
+            <ul>
+              {trustItems.map((item) => (
+                <li key={item}>
+                  <Check size={14} aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="text-link text-link-muted" onClick={onOpenLegal}>
+              {isNe ? "गणना स्रोत र लाइसेन्स" : "Calculation sources and licensing"}
+            </button>
+          </div>
+        </aside>
       </section>
 
-      {/* What You Get */}
-      <section style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-        <div>
-          <Eyebrow>{isNe ? "मुख्य सुविधाहरू" : "What you get"}</Eyebrow>
-          <h2 className="serif-section" style={{ margin: "6px 0 0", color: "var(--text-high)" }}>
-            {isNe ? "एउटै ठाउँमा सम्पूर्ण ज्योतिष" : "Complete Jyotish in one workspace"}
-          </h2>
+      {/* Workspace index */}
+      <section className="landing-section" aria-label={isNe ? "कार्यक्षेत्रहरू" : "Workspaces"}>
+        <div className="landing-section-head">
+          <div>
+            <p className="editorial-kicker">{isNe ? "कार्यक्षेत्र" : "The workspace"}</p>
+            <h2 className="landing-section-title">
+              {isNe ? "चार कार्यक्षेत्र, एउटै पूरा अध्ययन।" : "Four workspaces, one complete reading."}
+            </h2>
+          </div>
         </div>
-        <div className="feature-grid-4">
-          {whatYouGet.map((card) => (
-            <div key={card.title} className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-              <card.icon size={20} color="var(--accent)" aria-hidden="true" />
-              <h3 style={{ margin: "4px 0 0", fontSize: "var(--type-heading)", color: "var(--text-high)" }}>{card.title}</h3>
-              <p style={{ margin: 0, fontSize: "var(--type-small)", color: "var(--text-mid)", lineHeight: 1.5 }}>{card.desc}</p>
-            </div>
+        <div className="landing-index-grid">
+          {indexItems.map((item) => (
+            <button
+              key={item.n}
+              type="button"
+              className="landing-index-item"
+              onClick={() => onNavigateWorkspace(item.ws)}
+            >
+              <span className="landing-index-num">{item.n}</span>
+              <span className="landing-index-copy">
+                <span className="landing-index-title">{item.title}</span>
+                <span className="landing-index-desc">{item.desc}</span>
+              </span>
+              <ArrowRight className="landing-index-arrow" size={17} aria-hidden="true" />
+            </button>
           ))}
         </div>
       </section>
 
-      {/* How It Works */}
-      <section style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-        <div>
-          <Eyebrow>{isNe ? "कसरी काम गर्छ" : "How it works"}</Eyebrow>
-          <h2 className="serif-section" style={{ margin: "6px 0 0", color: "var(--text-high)" }}>
-            {isNe ? "तीन सरल चरण" : "Three steps to your chart"}
+      {/* Method */}
+      <section className="landing-method" aria-label={isNe ? "गणना विधि" : "Calculation method"}>
+        <div className="landing-method-head">
+          <p className="editorial-kicker">{isNe ? "गणना कसरी हुन्छ" : "How the calculation is made"}</p>
+          <h2 className="landing-section-title">
+            {isNe ? "जन्म विवरणबाट प्रमाणित कुण्डलीसम्म।" : "From birth data to a verified chart."}
           </h2>
         </div>
-        <div className="steps-grid-3">
-          {steps.map((s) => (
-            <div key={s.n} className="card" style={{ padding: "var(--space-5)" }}>
-              <span className="data-mono" style={{ color: "var(--accent)", fontWeight: 700 }}>{s.n}</span>
-              <h3 style={{ margin: "6px 0 6px", fontSize: "var(--type-heading)", color: "var(--text-high)" }}>{s.title}</h3>
-              <p style={{ margin: 0, fontSize: "var(--type-small)", color: "var(--text-mid)", lineHeight: 1.5 }}>{s.desc}</p>
-            </div>
+        <ol className="landing-steps">
+          {steps.map((step) => (
+            <li key={step.n} className="landing-step">
+              <span className="landing-index-num">{step.n}</span>
+              <h3>{step.title}</h3>
+              <p>{step.desc}</p>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
-      {/* Premium Teaser */}
-      <section className="card" style={{ padding: "var(--space-6)", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "var(--space-6)" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", maxWidth: "620px" }}>
-          <Eyebrow>{isNe ? "नक्षत्र प्रो" : "Nakshatra Pro"}</Eyebrow>
-          <h2 className="serif-section" style={{ margin: 0, color: "var(--text-high)" }}>
-            {isNe ? "व्यावसायिक ज्योतिष तहहरू खोल्नुहोस्" : "Unlock professional calculation depth"}
+      {/* Pro band */}
+      <section className="landing-pro" aria-label={isNe ? "नक्षत्र प्रो" : "Nakshatra Pro"}>
+        <div>
+          <p className="editorial-kicker editorial-kicker-onband">Nakshatra Pro</p>
+          <h2 className="landing-section-title">
+            {isNe ? "जिज्ञासाभन्दा अभ्यासका लागि।" : "For practice, not just curiosity."}
           </h2>
-          <ul style={{ listStyle: "none", display: "grid", gap: "8px", margin: 0, padding: 0 }}>
+          <ul className="landing-pro-list">
             {proFeatures.map((feat) => (
-              <li key={feat} style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
-                <Check size={15} color="var(--emerald)" aria-hidden="true" style={{ flexShrink: 0 }} />
-                <span>{feat}</span>
-              </li>
+              <li key={feat}>{feat}</li>
             ))}
           </ul>
         </div>
-        <button type="button" onClick={openPricingModal} className="btn-primary btn-pill">
-          {isNe ? "योजनाहरू हेर्नुहोस्" : "View Plans"}
+        <button type="button" onClick={openPricingModal} className="btn-band">
+          <span>{isNe ? "योजना हेर्नुहोस्" : "Compare plans"}</span>
+          <ArrowRight size={16} aria-hidden="true" />
         </button>
       </section>
 
       {/* FAQ */}
-      <section style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+      <section className="landing-faq" aria-label={isNe ? "सामान्य प्रश्नहरू" : "Common questions"}>
         <div>
-          <Eyebrow>{isNe ? "प्रायः सोधिने प्रश्नहरू" : "FAQ"}</Eyebrow>
-          <h2 className="serif-section" style={{ margin: "6px 0 0", color: "var(--text-high)" }}>
+          <p className="editorial-kicker">{isNe ? "प्रश्नहरू" : "Questions"}</p>
+          <h2 className="landing-section-title">
             {isNe ? "सामान्य जिज्ञासाहरू" : "Common questions"}
           </h2>
         </div>
         <FaqAccordion items={faqItems} />
       </section>
 
-      {/* Four-Column Footer */}
-      <footer className="site-footer-grid">
-        <div>
-          <div className="serif-section" style={{ fontSize: "1.1rem", color: "var(--text-high)" }}>NAKSHATRA</div>
-          <p style={{ margin: "8px 0 0", fontSize: "var(--type-small)", color: "var(--text-mid)", maxWidth: "34ch" }}>
-            {isNe
-              ? "Swiss Ephemeris र शास्त्रीय ज्योतिषमा आधारित द्विभाषी कुण्डली इन्जिन।"
-              : "Depth-first Vedic astrology powered by Swiss Ephemeris and classical Jyotish texts."}
-          </p>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          <strong style={{ fontSize: "var(--type-small)", color: "var(--text-high)" }}>{isNe ? "सेवाहरू" : "Workspaces"}</strong>
-          <button type="button" className="btn-ghost" style={{ justifyContent: "flex-start", padding: 0 }} onClick={() => onNavigateWorkspace("kundali")}>Kundali</button>
-          <button type="button" className="btn-ghost" style={{ justifyContent: "flex-start", padding: 0 }} onClick={() => onNavigateWorkspace("timing")}>Dasha &amp; Gochar</button>
-          <button type="button" className="btn-ghost" style={{ justifyContent: "flex-start", padding: 0 }} onClick={() => onNavigateWorkspace("milan")}>Milan</button>
-          <button type="button" className="btn-ghost" style={{ justifyContent: "flex-start", padding: 0 }} onClick={() => onNavigateWorkspace("consult")}>AI Consult</button>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          <strong style={{ fontSize: "var(--type-small)", color: "var(--text-high)" }}>{isNe ? "उपकरणहरू" : "Tools"}</strong>
-          <button type="button" className="btn-ghost" style={{ justifyContent: "flex-start", padding: 0 }} onClick={() => onNavigateWorkspace("today", "panchanga")}>Panchanga</button>
-          <button type="button" className="btn-ghost" style={{ justifyContent: "flex-start", padding: 0 }} onClick={() => onNavigateWorkspace("today", "rashifal")}>Rashifal</button>
-          <button type="button" className="btn-ghost" style={{ justifyContent: "flex-start", padding: 0 }} onClick={() => onNavigateWorkspace("today", "calendar")}>Nepali Patro</button>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          <strong style={{ fontSize: "var(--type-small)", color: "var(--text-high)" }}>{isNe ? "जानकारी" : "About"}</strong>
-          <button type="button" className="btn-ghost" style={{ justifyContent: "flex-start", padding: 0 }} onClick={openPricingModal}>Nakshatra Pro</button>
-          <button type="button" className="btn-ghost" style={{ justifyContent: "flex-start", padding: 0 }} onClick={onOpenLegal}>
-            {isNe ? "कानूनी र लाइसेन्स" : "Licensing & Sources"}
-          </button>
-        </div>
-      </footer>
+      <p
+        role="note"
+        style={{
+          margin: "var(--space-6) auto 0",
+          maxWidth: "var(--size-container-lg)",
+          padding: "var(--space-4) var(--space-5) 0",
+          borderTop: "1px solid var(--border-subtle)",
+          fontSize: "var(--type-micro)",
+          lineHeight: 1.55,
+          color: "var(--text-low)",
+        }}
+      >
+        {isNe
+          ? "ज्योतिष मार्गदर्शन र आत्मचिन्तनका लागि हो। यो चिकित्सा, कानुनी, वित्तीय वा मानसिक स्वास्थ्य सल्लाहको विकल्प होइन।"
+          : `${t.consultation.disclaimer} Astrology is for guidance and reflection only. It is not a substitute for medical, legal, financial, or mental-health advice.`}
+      </p>
     </div>
   );
 };

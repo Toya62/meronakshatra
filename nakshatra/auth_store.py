@@ -18,6 +18,7 @@ from pydantic import BaseModel
 TierType = Literal["free", "pro"]
 UsageTierType = Literal["guest", "free", "pro"]
 ProviderType = Literal["password", "google"]
+RoleType = Literal["client", "astrologer"]
 
 
 def _hash_password(password: str, salt: bytes | None = None) -> str:
@@ -67,6 +68,7 @@ class UserRecord(BaseModel):
     name: str
     tier: TierType
     provider: ProviderType
+    role: RoleType = "client"
     created_at: str
 
 
@@ -117,6 +119,7 @@ class AuthStore:
                     google_sub TEXT,
                     provider TEXT NOT NULL DEFAULT 'password',
                     tier TEXT NOT NULL DEFAULT 'free',
+                    role TEXT NOT NULL DEFAULT 'client',
                     stripe_customer_id TEXT,
                     created_at TEXT NOT NULL,
                     UNIQUE(tenant_id, email)
@@ -139,11 +142,18 @@ class AuthStore:
                     ON saved_charts (tenant_id, user_id, created_at);
                 """
             )
+            # Lightweight migration for databases created before the role column.
+            columns = {row["name"] for row in conn.execute("PRAGMA table_info(users)")}
+            if "role" not in columns:
+                conn.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'client'")
 
     @staticmethod
     def _row_to_user(row: sqlite3.Row) -> UserRecord:
         tier_val: TierType = "pro" if row["tier"] == "pro" else "free"
         prov_val: ProviderType = "google" if row["provider"] == "google" else "password"
+        keys = row.keys()
+        raw_role = row["role"] if "role" in keys else "client"
+        role_val: RoleType = "astrologer" if raw_role == "astrologer" else "client"
         return UserRecord(
             id=str(row["id"]),
             tenant_id=str(row["tenant_id"]),
@@ -151,6 +161,7 @@ class AuthStore:
             name=str(row["name"]),
             tier=tier_val,
             provider=prov_val,
+            role=role_val,
             created_at=str(row["created_at"]),
         )
 
@@ -246,6 +257,21 @@ class AuthStore:
                 WHERE id = ? AND tenant_id = ?
                 """,
                 (tier, stripe_customer_id, user_id, tenant_id),
+            )
+
+    def set_user_role(
+        self,
+        user_id: str,
+        role: RoleType,
+        tenant_id: str = "default",
+    ) -> None:
+        """Assign a local/dev role ("client" or "astrologer") to an account."""
+        if role not in ("client", "astrologer"):
+            raise ValueError("role must be 'client' or 'astrologer'")
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "UPDATE users SET role = ? WHERE id = ? AND tenant_id = ?",
+                (role, user_id, tenant_id),
             )
 
     def get_usage_status(self, subject_key: str, tier: UsageTierType) -> UsageStatus:

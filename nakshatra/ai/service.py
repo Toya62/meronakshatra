@@ -26,6 +26,7 @@ from nakshatra.ai.openui import UiMode
 from nakshatra.ai.pipeline import default_pipeline
 from nakshatra.ai.retrieval import HybridRetriever, SearchResult
 from nakshatra.ai.synthesize import (
+    AI_UNAVAILABLE_NOTICE,
     Answer,
     BaseSynthesizer,
     FallbackSynthesizer,
@@ -114,12 +115,46 @@ DEFAULT_HF_BASE_URL = "https://router.huggingface.co/v1"
 
 
 class ChainedSynthesizer(BaseSynthesizer):
-    """Try configured LLM synthesizers in priority order before falling back."""
+    """Try configured LLM synthesizers in priority order before falling back.
+
+    When every provider fails, the fallback is explicit: ``last_notice`` (and
+    ``pop_fallback_notice()``) carries the user-facing unavailable notice,
+    ``last_fallback_reason`` carries the provider errors for logs, and
+    ``fallback_used`` is ``True``. ``synthesize()`` also sets
+    ``Answer.fallback_reason`` and prefixes the answer with the notice;
+    ``synthesize_stream()`` prefixes the token stream with the notice so plain
+    callers cannot mistake the reference list for a generated answer.
+    """
 
     def __init__(self, providers: list[BaseSynthesizer]) -> None:
         self.providers = providers
         self.model = getattr(providers[0], "model", "chained") if providers else "fallback"
         self.provider = getattr(providers[0], "provider", "chained") if providers else "fallback"
+        self.last_notice = None
+        self.last_fallback_reason = None
+        self.fallback_used = False
+
+    def _reset_fallback_state(self) -> None:
+        self.last_notice = None
+        self.last_fallback_reason = None
+        self.fallback_used = False
+
+    @staticmethod
+    def _failure_label(synth: BaseSynthesizer, detail: str | None) -> str:
+        provider = getattr(synth, "provider", synth.__class__.__name__)
+        model = getattr(synth, "model", "")
+        prefix = f"{provider} ({model})" if model else str(provider)
+        return f"{prefix}: {detail or 'provider unavailable'}"
+
+    @staticmethod
+    def _drain_provider_notice(synth: BaseSynthesizer) -> str | None:
+        pop = getattr(synth, "pop_fallback_notice", None)
+        return pop() if callable(pop) else None
+
+    def _record_all_failed(self, failures: list[str]) -> None:
+        self.last_notice = AI_UNAVAILABLE_NOTICE
+        self.last_fallback_reason = "; ".join(failures) if failures else "all providers unavailable"
+        self.fallback_used = True
 
     def synthesize(
         self,
@@ -130,27 +165,52 @@ class ChainedSynthesizer(BaseSynthesizer):
         ui_mode: UiMode = "markdown",
         chat_history: list[dict] | None = None,
     ) -> Answer:
+        self._reset_fallback_state()
+        failures: list[str] = []
         for synth in self.providers:
-            ans = synth.synthesize(
-                question,
-                results,
-                birth_context=birth_context,
-                language=language,
-                ui_mode=ui_mode,
-                chat_history=chat_history,
-            )
-            if ans.model != "fallback":
+            try:
+                ans = synth.synthesize(
+                    question,
+                    results,
+                    birth_context=birth_context,
+                    language=language,
+                    ui_mode=ui_mode,
+                    chat_history=chat_history,
+                )
+            except Exception as exc:
+                self._drain_provider_notice(synth)
+                failures.append(self._failure_label(synth, str(exc)))
+                continue
+            provider_notice = self._drain_provider_notice(synth)
+            if ans.model != "fallback" and ans.fallback_reason is None:
                 self.model = ans.model
                 self.provider = getattr(synth, "provider", self.provider)
                 return ans
-        return FallbackSynthesizer().synthesize(
+            detail = (
+                ans.fallback_reason
+                or getattr(synth, "last_fallback_reason", None)
+                or provider_notice
+                or "provider unavailable"
+            )
+            failures.append(self._failure_label(synth, detail))
+        self._record_all_failed(failures)
+        self.model = "fallback"
+        self.provider = "fallback"
+        ans = FallbackSynthesizer().synthesize(
             question,
             results,
             birth_context=birth_context,
             language=language,
             ui_mode=ui_mode,
             chat_history=chat_history,
+            notice=AI_UNAVAILABLE_NOTICE,
         )
+        ans.fallback_reason = self.last_fallback_reason
+        if ui_mode == "openui":
+            # The OpenUI fallback program already embeds the unavailable notice.
+            return ans
+        ans.answer = f"*[Notice: {AI_UNAVAILABLE_NOTICE}]*\n\n{ans.answer}"
+        return ans
 
     def synthesize_stream(
         self,
@@ -161,6 +221,8 @@ class ChainedSynthesizer(BaseSynthesizer):
         ui_mode: UiMode = "markdown",
         chat_history: list[dict] | None = None,
     ) -> Iterator[str]:
+        self._reset_fallback_state()
+        failures: list[str] = []
         for synth in self.providers:
             buffered: list[str] = []
             try:
@@ -174,6 +236,13 @@ class ChainedSynthesizer(BaseSynthesizer):
                 ):
                     if not buffered and "service temporarily unavailable" in token:
                         # Primary degraded to FallbackSynthesizer notice; try next configured provider first.
+                        provider_notice = self._drain_provider_notice(synth)
+                        detail = (
+                            getattr(synth, "last_fallback_reason", None)
+                            or provider_notice
+                            or token.strip()
+                        )
+                        failures.append(self._failure_label(synth, detail))
                         buffered = []
                         raise RuntimeError("Primary degraded to fallback")
                     buffered.append(token)
@@ -181,14 +250,35 @@ class ChainedSynthesizer(BaseSynthesizer):
                 if buffered:
                     self.model = getattr(synth, "model", self.model)
                     self.provider = getattr(synth, "provider", self.provider)
+                    self.fallback_used = False
+                    self.last_notice = None
+                    self.last_fallback_reason = None
                     return
-            except Exception:
+            except Exception as exc:
                 if buffered:
+                    # Partial answer already streamed; LLM layer appended its own
+                    # interruption notice. Never append a second answer.
                     return
+                if not any(item.startswith(self._failure_label(synth, "")) for item in failures):
+                    failures.append(self._failure_label(synth, str(exc)))
                 continue
-        fb = FallbackSynthesizer()
+        self._record_all_failed(failures)
         self.model = "fallback"
         self.provider = "fallback"
+        fb = FallbackSynthesizer()
+        if ui_mode == "openui":
+            # The OpenUI fallback program already embeds the unavailable notice.
+            notice_str = AI_UNAVAILABLE_NOTICE
+            yield fb.synthesize(
+                question,
+                results,
+                birth_context=birth_context,
+                language=language,
+                ui_mode="openui",
+                notice=notice_str,
+            ).answer
+            return
+        yield f"*[Notice: {AI_UNAVAILABLE_NOTICE}]*\n\n"
         yield from fb.synthesize_stream(
             question,
             results,

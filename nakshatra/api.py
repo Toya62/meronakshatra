@@ -18,7 +18,7 @@ import time
 from calendar import monthrange
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
@@ -29,7 +29,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from nakshatra.additional_lagnas import (
     SpecialLagnasReport,
@@ -57,6 +57,7 @@ from nakshatra.calendar_bs import (
 from nakshatra.chakra import (
     ChakraReport,
 )
+from nakshatra.client_ip import get_client_ip
 from nakshatra.compatibility import (
     CompatibilityReport,
     evaluate_chart_kuja_dosha,
@@ -157,8 +158,19 @@ class ChartRequest(BaseModel):
     @field_validator("timezone")
     @classmethod
     def validate_timezone(cls, v: str) -> str:
-        # Basic validation - could use zoneinfo for full validation
+        try:
+            ZoneInfo(v)
+        except Exception as exc:
+            raise ValueError(f"Unknown IANA timezone: {v!r}") from exc
         return v
+
+    @model_validator(mode="after")
+    def validate_calendar_date(self) -> ChartRequest:
+        try:
+            datetime(self.year, self.month, self.day)
+        except ValueError as exc:
+            raise ValueError(f"Invalid birth date: {exc}") from exc
+        return self
 
 
 class ChartResponse(BaseModel):
@@ -353,7 +365,7 @@ class PredictRequest(ChartRequest):
 
     domain: str | None = Field(
         None,
-        description="Domain filter: career, relationship, wealth, spiritual_dharma, health. If omitted, returns all domains.",
+        description="Domain filter: career, relationship, wealth, spiritual_dharma, health, education, children, foreign_travel. If omitted, returns all domains.",
     )
     include_transits: bool = Field(
         True,
@@ -572,7 +584,19 @@ async def _validation_error_handler(request: Request, exc: RequestValidationErro
             status_code=400,
             content={"detail": "Invalid language: must be 'en' or 'ne'"},
         )
-    return JSONResponse(status_code=422, content={"detail": errors})
+    # Custom validators put the raised exception object in ctx.error; it is
+    # not JSON serializable, so stringify ctx (otherwise a bad input -> 500).
+    safe_errors: list[dict[str, Any]] = []
+    for err in errors:
+        safe: dict[str, Any] = {
+            "type": err.get("type"),
+            "loc": list(err.get("loc", ())),
+            "msg": err.get("msg"),
+        }
+        if "ctx" in err and isinstance(err["ctx"], dict):
+            safe["ctx"] = {k: str(v) for k, v in err["ctx"].items()}
+        safe_errors.append(safe)
+    return JSONResponse(status_code=422, content={"detail": safe_errors})
 
 
 cors_origins_env = os.environ.get("CORS_ORIGINS", "")
@@ -1353,38 +1377,42 @@ async def doshas_endpoint(request: ChartRequest) -> dict[str, Any]:
 @app.post("/dashas/extended", tags=["Dashas"])
 async def extended_dashas_endpoint(request: ChartRequest) -> dict[str, Any]:
     """
-    Extended Vedic Dasha systems: Yogini (36-year) and Tribhagi (80-year / 40-year).
+            Extended Vedic Dasha systems: Yogini (36-year) and Tribhagi (40-year cycle, 3 cycles = 120 years).
+
+        All returned timestamps use the birth place's local wall clock, matching Vimshottari output.
     """
     try:
         chart = _build_chart(request)
         moon = next((p for p in chart.planets if p.name == "Moon"), None)
         if moon is None:
             raise HTTPException(status_code=500, detail="Moon position unavailable")
-        tz = ZoneInfo(request.timezone)
-        birth_utc = datetime(
+        # Keep birth-local wall time: the dasha helpers format naive datetimes
+        # and compare them as strings, so passing UTC shifted every displayed date.
+        birth_local = datetime(
             request.year,
             request.month,
             request.day,
             request.hour,
             request.minute,
             request.second,
-            tzinfo=tz,
-        ).astimezone(timezone.utc)
+        )
         return {
             "success": True,
             "data": {
-                "yogini": calculate_yogini_dasha(moon.longitude, birth_utc),
+                "yogini": calculate_yogini_dasha(moon.longitude, birth_local),
                 "tribhagi_balanced": calculate_tribhagi_dasha(
-                    moon.longitude, birth_utc, mode="balanced"
+                    moon.longitude, birth_local, mode="balanced"
                 ),
                 "tribhagi_unbalanced": calculate_tribhagi_dasha(
-                    moon.longitude, birth_utc, mode="unbalanced"
+                    moon.longitude, birth_local, mode="unbalanced"
                 ),
             },
             "meta": {
                 "ayanamsa": chart.ayanamsa.value,
                 "moon_longitude": round(moon.longitude, 4),
                 "moon_nakshatra": moon.nakshatra,
+                "time_basis": "birth_local",
+                "timezone": request.timezone,
             },
         }
     except ValueError as e:
@@ -1739,13 +1767,9 @@ async def rag_ingest(
 
 
 def _client_ip_from_request(request: Request) -> str:
-    fwd = request.headers.get("x-forwarded-for")
-    if fwd:
-        return fwd.split(",")[0].strip()
-    real_ip = request.headers.get("x-real-ip")
-    if real_ip:
-        return real_ip.strip()
-    return request.client.host if request.client else "127.0.0.1"
+    # Guest quota keys use the real peer IP; client-supplied forwarded headers
+    # are ignored unless the request came through a trusted proxy.
+    return get_client_ip(request)
 
 
 def get_tenant_context(
@@ -2149,6 +2173,11 @@ def rag_ask(
         }
         if missing_parts:
             meta["partial_context"] = missing_parts
+        if getattr(answer, "fallback_reason", None):
+            from nakshatra.ai.synthesize import AI_UNAVAILABLE_NOTICE
+
+            meta["ai_notice"] = AI_UNAVAILABLE_NOTICE
+            meta["fallback_reason"] = answer.fallback_reason
         return RAGAskResponse(
             data=answer,
             references=references,
@@ -2286,6 +2315,19 @@ async def rag_ask_stream(
                 f"validation_valid={validation.valid} latency_ms={latency_ms:.1f} "
                 f"is_fallback={final_model == 'fallback'}"
             )
+            fallback_notice = None
+            pop_notice = getattr(synthesizer, "pop_fallback_notice", None)
+            if callable(pop_notice):
+                fallback_notice = pop_notice()
+            if fallback_notice:
+                notice_payload = json.dumps(
+                    {
+                        "type": "notice",
+                        "code": "ai_unavailable",
+                        "message": fallback_notice,
+                    }
+                )
+                yield f"data: {notice_payload}\n\n"
             done_payload = json.dumps(
                 {
                     "type": "done",
@@ -2293,6 +2335,7 @@ async def rag_ask_stream(
                     "model": final_model,
                     "validation": validation.model_dump(),
                     "cleaned_answer": cleaned_answer,
+                    "notice": fallback_notice,
                 }
             )
             yield f"data: {done_payload}\n\n"

@@ -40,18 +40,29 @@ def test_yogini_dasha_balance_at_midpoint():
     assert abs(first["duration_years"] - 0.5) < 0.02
 
 
-def test_tribhagi_dasha_balanced_and_unbalanced():
+def test_tribhagi_dasha_third_scale_three_cycles():
+    """Classical Tribhagi: every Vimshottari period is 1/3, a cycle is 40
+    years and the default run is 3 cycles = 120 years (27 Mahadashas)."""
     birth = datetime(1995, 5, 15, 10, 30, 0, tzinfo=timezone.utc)
     bal = calculate_tribhagi_dasha(moon_lon=0.0, birth_dt=birth, mode="balanced")
     assert bal["system"] == "Tribhagi"
     assert bal["mode"] == "balanced"
-    assert abs(bal["total_cycle_years"] - 80.0) < 0.01
+    assert abs(bal["total_cycle_years"] - 40.0) < 0.01
+    assert len(bal["mahadashas"]) == 27
     assert bal["mahadashas"][0]["lord"] == "Ketu"
-    assert abs(bal["mahadashas"][0]["duration_years"] - (7.0 * 2.0 / 3.0)) < 0.02
+    assert abs(bal["mahadashas"][0]["duration_years"] - (7.0 / 3.0)) < 0.02
+    # 27 * 40/9 average = 120 years from birth to the last period's end.
+    from datetime import datetime as dt
 
+    last_end = dt.strptime(bal["mahadashas"][-1]["end"], "%Y-%m-%d %H:%M:%S")
+    first_start = dt.strptime(bal["mahadashas"][0]["start"], "%Y-%m-%d %H:%M:%S")
+    assert abs((last_end - first_start).days / 365.25 - 120.0) < 0.1
+
+    # Both legacy mode names now use the same classical 1/3 scale.
     unbal = calculate_tribhagi_dasha(moon_lon=0.0, birth_dt=birth, mode="unbalanced")
     assert unbal["mode"] == "unbalanced"
     assert abs(unbal["total_cycle_years"] - 40.0) < 0.01
+    assert len(unbal["mahadashas"]) == 27
     assert abs(unbal["mahadashas"][0]["duration_years"] - (7.0 / 3.0)) < 0.02
 
 

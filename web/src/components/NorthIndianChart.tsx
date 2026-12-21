@@ -18,6 +18,9 @@ interface Props {
   aspectTargets?: number[];
   /** House where the selected house's lord sits. */
   rulerHouse?: number | null;
+  /** Planet the reader tapped, if any. */
+  selectedPlanet?: string | null;
+  onSelectPlanet?: (planet: string | null) => void;
 }
 
 interface GrahaStyle {
@@ -64,13 +67,13 @@ const ZODIAC_METADATA: Record<number, { english: string; sanskrit: string; lord:
 
 const BHAVA_METADATA: Record<number, { title: string; sanskrit: string; classification: string; significations: string }> = {
   1:  { title: "1st House", sanskrit: "Tanu Bhava",    classification: "Kendra & Trikona (Dharma)", significations: "Self, physical vitality, constitution & character" },
-  2:  { title: "2nd House", sanskrit: "Dhana Bhava",   classification: "Maraka & Panaphara (Artha)", significations: "Wealth, family heritage, speech & resources" },
+  2:  { title: "2nd House", sanskrit: "Dhana Bhava",   classification: "Dhana & Panaphara (Artha) · Maraka (house of care)", significations: "Wealth, family heritage, speech & resources" },
   3:  { title: "3rd House", sanskrit: "Sahaja Bhava",  classification: "Upachaya & Apoklima (Kama)", significations: "Courage, initiative, siblings & willpower" },
   4:  { title: "4th House", sanskrit: "Sukha Bhava",   classification: "Kendra (Moksha)", significations: "Mother, peace of mind, home, land & heart" },
   5:  { title: "5th House", sanskrit: "Putra Bhava",   classification: "Trikona (Dharma)", significations: "Intellect, past-life merit (Purva Punya) & creativity" },
   6:  { title: "6th House", sanskrit: "Ari/Roga Bhava", classification: "Dusthana & Upachaya (Artha)", significations: "Service, debt, competitors & health resilience" },
-  7:  { title: "7th House", sanskrit: "Kalatra Bhava", classification: "Kendra & Maraka (Kama)", significations: "Spouse, partnership, contracts & public dealings" },
-  8:  { title: "8th House", sanskrit: "Randhra Bhava", classification: "Dusthana (Moksha)", significations: "Longevity, transformation, mysteries & unearned wealth" },
+  7:  { title: "7th House", sanskrit: "Kalatra Bhava", classification: "Kendra & Kalatra (Kama) · Maraka (house of care)", significations: "Spouse, partnership, contracts & public dealings" },
+  8:  { title: "8th House", sanskrit: "Randhra Bhava", classification: "Dusthana (Moksha)", significations: "Transformation, shared resources, research & sudden change" },
   9:  { title: "9th House", sanskrit: "Dharma Bhava",  classification: "Trikona (Dharma)", significations: "Destiny, higher philosophy, guru, father & divine grace" },
   10: { title: "10th House", sanskrit: "Karma Bhava",  classification: "Kendra & Upachaya (Artha)", significations: "Career, public stature, authority & life work" },
   11: { title: "11th House", sanskrit: "Labha Bhava",  classification: "Upachaya (Kama)", significations: "Gains, fulfillment of hopes, elder peers & networks" },
@@ -89,7 +92,7 @@ interface PlanetBadgeData {
 }
 
 export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
-  ({ chart, varga = "D1", size = 520, selectedHouse = null, onSelectHouse, aspectTargets = [], rulerHouse = null }, ref) => {
+  ({ chart, varga = "D1", size = 520, selectedHouse = null, onSelectHouse, aspectTargets = [], rulerHouse = null, selectedPlanet = null, onSelectPlanet }, ref) => {
   const { t, lang, num } = useLanguage();
   const [hoveredHouse, setHoveredHouse] = useState<number | null>(null);
 
@@ -320,7 +323,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
           aspectRatio: "1 / 1",
           height: "auto",
           filter: "var(--chart-drop-shadow)",
-          borderRadius: "var(--radius-lg)",
+          borderRadius: "var(--radius-sm)",
           background: "var(--chart-bg)",
           border: "1px solid var(--chart-border)",
           userSelect: "none",
@@ -330,22 +333,22 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
         <defs>
           {/* Kendra Auspicious Radial Warmth */}
           <radialGradient id="kendraGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(223, 177, 91, 0.15)" />
-            <stop offset="70%" stopColor="rgba(223, 177, 91, 0.04)" />
+            <stop offset="0%" stopColor="var(--chart-kendra, rgba(223, 177, 91, 0.15))" />
+            <stop offset="70%" stopColor="transparent" />
             <stop offset="100%" stopColor="transparent" />
           </radialGradient>
 
           {/* Trikona Grace Indigo/Cyan Tint */}
           <radialGradient id="trikonaGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(56, 189, 248, 0.12)" />
-            <stop offset="70%" stopColor="rgba(56, 189, 248, 0.03)" />
+            <stop offset="0%" stopColor="var(--chart-trikona, rgba(56, 189, 248, 0.12))" />
+            <stop offset="70%" stopColor="transparent" />
             <stop offset="100%" stopColor="transparent" />
           </radialGradient>
 
           {/* Hover highlight illumination */}
           <radialGradient id="hoverGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(252, 237, 190, 0.22)" />
-            <stop offset="100%" stopColor="rgba(223, 177, 91, 0.08)" />
+            <stop offset="0%" stopColor="var(--chart-hover, rgba(252, 237, 190, 0.22))" />
+            <stop offset="100%" stopColor="transparent" />
           </radialGradient>
 
           {/* Aspect line arrowhead */}
@@ -368,8 +371,8 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
         </defs>
 
         {/* Double Engraved Frame */}
-        <rect x="1" y="1" width={w - 2} height={h - 2} rx="16" fill="none" stroke="var(--gold-border)" strokeWidth="2.5" />
-        <rect x="7" y="7" width={w - 14} height={h - 14} rx="12" fill="none" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="6 3" />
+        <rect x="1" y="1" width={w - 2} height={h - 2} rx="6" fill="none" stroke="var(--gold-border)" strokeWidth="1.5" />
+        <rect x="7" y="7" width={w - 14} height={h - 14} rx="4" fill="none" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="5 4" />
 
         {/* 4 Corner Rosette Accents */}
         {[[10, 10], [w - 10, 10], [10, h - 10], [w - 10, h - 10]].map(([rx, ry], idx) => (
@@ -386,8 +389,8 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
           const isAspectTarget = aspectTargets.includes(ch.house);
           const isRulerHouse = rulerHouse === ch.house && !isSelected;
           let chamberFill = "transparent";
-          if (isSelected) chamberFill = "rgba(216, 178, 110, 0.28)";
-          else if (isAspectTarget) chamberFill = "rgba(56, 189, 248, 0.16)";
+          if (isSelected) chamberFill = "var(--chart-selected-fill, rgba(216, 178, 110, 0.28))";
+          else if (isAspectTarget) chamberFill = "var(--chart-aspect-fill, rgba(56, 189, 248, 0.16))";
           else if (isHovered) chamberFill = "url(#hoverGlow)";
           else if (ch.type === "kendra-trikona" || ch.type === "kendra") chamberFill = "url(#kendraGlow)";
           else if (ch.type === "trikona") chamberFill = "url(#trikonaGlow)";
@@ -579,6 +582,25 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                         fontSize={fontSize}
                         fontWeight="700"
                         fontFamily="var(--font-sans)"
+                        role={onSelectPlanet ? "button" : undefined}
+                        tabIndex={onSelectPlanet ? 0 : undefined}
+                        aria-label={onSelectPlanet ? `${p.name} details` : undefined}
+                        aria-pressed={onSelectPlanet ? selectedPlanet === p.name : undefined}
+                        textDecoration={selectedPlanet === p.name ? "underline" : undefined}
+                        style={{ cursor: onSelectPlanet ? "pointer" : undefined }}
+                        onClick={(e) => {
+                          if (!onSelectPlanet) return;
+                          e.stopPropagation();
+                          onSelectPlanet(selectedPlanet === p.name ? null : p.name);
+                        }}
+                        onKeyDown={(e) => {
+                          if (!onSelectPlanet) return;
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onSelectPlanet(selectedPlanet === p.name ? null : p.name);
+                          }
+                        }}
                       >
                         {!useTwoCol && (
                           <tspan fill={style.color}>{style.glyph} </tspan>
@@ -700,7 +722,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
               </span>
             </div>
             <span style={{ color: "var(--text-mid)", fontSize: "0.76rem" }}>
-              {lang === "ne" ? "भाव विवरण हेर्न कोठामा क्लिक गर्नुहोस्" : "Tap or hover house chamber to inspect"}
+              {lang === "ne" ? "विवरण हेर्न भाव वा ग्रहमा क्लिक गर्नुहोस्" : "Tap a house or planet to inspect"}
             </span>
           </div>
         )}

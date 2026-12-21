@@ -1,4 +1,4 @@
-import { fetchJsonWithTimeout, formatFetchError } from "./api/client";
+import { extractErrorDetail, fetchJsonWithTimeout, formatFetchError } from "./api/client";
 import {
   BirthDataInput,
   BikramSambatDate,
@@ -286,7 +286,7 @@ export async function askConsultation(
   uiMode: "markdown" | "openui" = "markdown",
   chatHistory?: ChatMessage[],
   sessionId?: string
-): Promise<{ answer: RAGAnswer; references: SearchReference[] }> {
+): Promise<{ answer: RAGAnswer; references: SearchReference[]; notice?: AINotice }> {
   const baseUrl = getApiBaseUrl();
   const body: Record<string, unknown> = {
     question,
@@ -329,19 +329,95 @@ export async function askConsultation(
       throw new Error("Scripture library not loaded");
     }
     const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || "Consultation query failed");
+    throw new Error(extractErrorDetail(err, "Consultation query failed"));
   }
 
   const json = await res.json();
   return {
     answer: json.data,
     references: json.references || [],
+    notice: normalizeConsultNotice(json.notice ?? json.meta?.notice ?? json.meta?.ai_notice),
   };
+}
+
+export interface AINotice {
+  code?: string;
+  message: string;
+}
+
+export function normalizeConsultNotice(raw: unknown): AINotice | undefined {
+  if (!raw) return undefined;
+  if (typeof raw === "string" && raw.trim()) return { code: "ai_notice", message: raw.trim() };
+  if (typeof raw === "object") {
+    const rec = raw as { code?: unknown; message?: unknown; detail?: unknown };
+    const message =
+      typeof rec.message === "string" && rec.message.trim()
+        ? rec.message.trim()
+        : typeof rec.detail === "string" && rec.detail.trim()
+        ? rec.detail.trim()
+        : "";
+    if (message) {
+      return { code: typeof rec.code === "string" ? rec.code : undefined, message };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Process one SSE `data:` JSON payload. Exported so the terminal-event logic
+ * can be unit-tested without a network stream.
+ * Returns true when the event is terminal (`done` or `error`).
+ */
+export function dispatchConsultStreamEvent(
+  payload: unknown,
+  handlers: StreamHandlers
+): boolean {
+  if (!payload || typeof payload !== "object") return false;
+  const parsed = payload as {
+    type?: string;
+    token?: string;
+    error?: string;
+    code?: string;
+    message?: string;
+    detail?: string;
+  };
+  if (parsed.type === "init") {
+    handlers.onInit?.(parsed as unknown as { model: string; references: SearchReference[] });
+    return false;
+  }
+  if (parsed.type === "token") {
+    if (typeof parsed.token === "string") handlers.onToken?.(parsed.token);
+    return false;
+  }
+  if (parsed.type === "notice") {
+    const notice = normalizeConsultNotice(parsed);
+    if (notice) handlers.onNotice?.(notice);
+    return false;
+  }
+  if (parsed.type === "done") {
+    handlers.onDone?.(
+      parsed as unknown as {
+        citations: RAGAnswer["citations"];
+        model: string;
+        validation?: ValidationResult | null;
+        cleaned_answer?: string;
+      }
+    );
+    return true;
+  }
+  if (parsed.type === "error") {
+    handlers.onError?.(
+      parsed.error || parsed.message || parsed.detail || "The AI service returned an error. Please retry."
+    );
+    return true;
+  }
+  return false;
 }
 
 export interface StreamHandlers {
   onInit?: (data: { model: string; references: SearchReference[] }) => void;
   onToken?: (token: string) => void;
+  onNotice?: (notice: AINotice) => void;
   onDone?: (data: {
     citations: RAGAnswer["citations"];
     model: string;
@@ -400,18 +476,22 @@ export async function askConsultationStream(
   });
 
   if (!res.ok) {
-    if (res.status === 429) {
-      const errBody = await res.json().catch(() => ({}));
-      const msg = errBody?.detail || "Daily AI consultation limit reached.";
-      const err = new Error(msg) as Error & { status?: number };
-      err.status = 429;
-      throw err;
-    }
     if (res.status === 404) {
       throw new Error("Scripture library not loaded");
     }
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || "Streaming consultation failed");
+    const errBody = await res.json().catch(() => ({ detail: res.statusText }));
+    const msg = extractErrorDetail(
+      errBody,
+      res.status === 429
+        ? "Daily AI consultation limit reached. Please try again later."
+        : "Streaming consultation failed"
+    );
+    const err = new Error(msg) as Error & { status?: number; code?: string };
+    err.status = res.status;
+    if (errBody && typeof (errBody as { code?: unknown }).code === "string") {
+      err.code = (errBody as { code: string }).code;
+    }
+    throw err;
   }
 
   if (!res.body) {
@@ -421,6 +501,25 @@ export async function askConsultationStream(
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let sawTerminal = false;
+
+  const processFrame = (block: string) => {
+    const trimmed = block.trim();
+    if (!trimmed) return;
+    // A frame may contain multiple `data:` lines; join them per SSE rules.
+    const dataLines = trimmed
+      .split("\n")
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).trimStart());
+    if (dataLines.length === 0) return;
+    const jsonStr = dataLines.join("\n");
+    try {
+      const parsed = JSON.parse(jsonStr);
+      if (dispatchConsultStreamEvent(parsed, handlers)) sawTerminal = true;
+    } catch {
+      // ignore parse errors on partial frames
+    }
+  };
 
   try {
     while (true) {
@@ -432,27 +531,22 @@ export async function askConsultationStream(
       if (done) break;
 
       buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n\n");
-      buffer = lines.pop() || "";
+      const blocks = buffer.split("\n\n");
+      buffer = blocks.pop() || "";
+      for (const block of blocks) processFrame(block);
+    }
 
-      for (const block of lines) {
-        const trimmed = block.trim();
-        if (!trimmed.startsWith("data: ")) continue;
-        const jsonStr = trimmed.slice(6);
-        try {
-          const parsed = JSON.parse(jsonStr);
-          if (parsed.type === "init") {
-            handlers.onInit?.(parsed);
-          } else if (parsed.type === "token") {
-            handlers.onToken?.(parsed.token);
-          } else if (parsed.type === "done") {
-            handlers.onDone?.(parsed);
-          } else if (parsed.type === "error") {
-            handlers.onError?.(parsed.error);
-          }
-        } catch {
-          // ignore parse errors on partial frames
-        }
+    if (!signal?.aborted) {
+      // Flush the decoder and any final frame that arrived without a trailing blank line.
+      buffer += decoder.decode();
+      const tail = buffer.trim();
+      if (tail) {
+        for (const block of buffer.split("\n\n")) processFrame(block);
+      }
+      if (!sawTerminal) {
+        handlers.onError?.(
+          "The consultation ended before a complete answer arrived. Please retry."
+        );
       }
     }
   } catch (err: unknown) {
@@ -609,30 +703,29 @@ export async function fetchPredictions(
   includeTransits: boolean = true
 ): Promise<Record<string, DomainPrediction>> {
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/predict`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      year: input.year,
-      month: input.month,
-      day: input.day,
-      hour: input.hour,
-      minute: input.minute,
-      second: input.second || 0,
-      latitude: input.latitude,
-      longitude: input.longitude,
-      timezone: input.timezone,
-      place_name: input.place_name,
-      ayanamsa: input.ayanamsa || "jhora_lahiri",
-      house_system: input.house_system || "WholeSign",
-      domain: domain || null,
-      include_transits: includeTransits,
-    }),
-  });
-  if (!res.ok) {
-    throw new Error(`Failed to calculate prediction: ${res.statusText}`);
-  }
-  const json = await res.json();
+  const json = await fetchJsonWithTimeout<{ data: Record<string, DomainPrediction> }>(
+    `${baseUrl}/predict`,
+    {
+      method: "POST",
+      label: "Predictions",
+      body: JSON.stringify({
+        year: input.year,
+        month: input.month,
+        day: input.day,
+        hour: input.hour,
+        minute: input.minute,
+        second: input.second || 0,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        timezone: input.timezone,
+        place_name: input.place_name,
+        ayanamsa: input.ayanamsa || "jhora_lahiri",
+        house_system: input.house_system || "WholeSign",
+        domain: domain || null,
+        include_transits: includeTransits,
+      }),
+    }
+  );
   return json.data;
 }
 

@@ -17,8 +17,8 @@ import { KpView } from "@/components/KpView";
 import { BhavaChalitView } from "@/components/BhavaChalitView";
 import { VARGA_NAMES } from "@/lib/varga";
 import { houseLabels } from "@/lib/houseLabels";
-import { HouseSidebar } from "@/components/HouseSidebar";
-import { SIGN_LORDS, ZODIAC_ORDER } from "@/lib/beginnerGuide";
+import { HouseSidebar, PlanetSidebar } from "@/components/HouseSidebar";
+import { KEY_TERMS, SIGN_LORDS, ZODIAC_ORDER } from "@/lib/beginnerGuide";
 
 interface Props {
   subTab: string;
@@ -65,10 +65,19 @@ export const KundaliWorkspace: React.FC<Props> = ({
   // Beginner exploration: tapped house on the D1 chart, its aspect
   // targets (blue houses + lines) and where its lord sits.
   const [selectedHouse, setSelectedHouse] = useState<number | null>(null);
+  const [selectedPlanet, setSelectedPlanet] = useState<string | null>(null);
   useEffect(() => {
     setSelectedHouse(null);
+    setSelectedPlanet(null);
   }, [chartData, selectedVarga]);
 
+  const planetKey = selectedPlanet
+    ? selectedPlanet.toLowerCase().includes("rahu") || selectedPlanet.toLowerCase().includes("north")
+      ? "Rahu"
+      : selectedPlanet.toLowerCase().includes("ketu") || selectedPlanet.toLowerCase().includes("south")
+        ? "Ketu"
+        : selectedPlanet
+    : null;
   const aspectTargets =
     selectedHouse !== null && chartData
       ? Array.from(
@@ -78,7 +87,30 @@ export const KundaliWorkspace: React.FC<Props> = ({
               .map((a) => a.target_house)
           )
         )
-      : [];
+      : planetKey && chartData
+        ? Array.from(
+            new Set(
+              (chartData.vedic_aspects || [])
+                .filter((a) => {
+                  const ap = a.planet.toLowerCase();
+                  if (planetKey === "Rahu") return ap.includes("rahu") || ap.includes("north");
+                  if (planetKey === "Ketu") return ap.includes("ketu") || ap.includes("south");
+                  return a.planet === planetKey;
+                })
+                .map((a) => a.target_house)
+            )
+          )
+        : [];
+
+  const handleSelectHouse = (house: number | null) => {
+    setSelectedPlanet(null);
+    setSelectedHouse(house);
+  };
+
+  const handleSelectPlanet = (planet: string | null) => {
+    setSelectedHouse(null);
+    setSelectedPlanet(planet);
+  };
 
   const rulerHouse = (() => {
     if (selectedHouse === null || !chartData) return null;
@@ -179,9 +211,31 @@ export const KundaliWorkspace: React.FC<Props> = ({
           </div>
           <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", margin: 0 }}>
             {isNe
-              ? "कुनै पनि भावमा क्लिक गर्नुहोस्: त्यसको अर्थ, जोडिएका भावहरू र स्वामी कहाँ छ देखिन्छ।"
-              : "Tap any house on the Lagna chart to see what it means, which houses it connects to, and where its lord sits."}
+              ? "कुनै पनि भाव वा ग्रहमा क्लिक गर्नुहोस्: अर्थ, जोडिएका भावहरू, स्वामी र दृष्टि देखिन्छ।"
+              : "Tap any house or planet on the Lagna chart to see what it means, which houses it connects to, its lord and its aspects."}
           </p>
+          <details style={{ fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
+            <summary style={{ cursor: "pointer", color: "var(--gold-bright)", fontWeight: 600 }}>
+              {isNe ? "सजिलो शब्दावली: लग्न, दशा, योग, दोष" : "Plain-language key: Lagna, Dasha, Yoga, Dosha"}
+            </summary>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
+              {(["Lagna", "Dasha", "Yoga", "Dosha"] as const).map((term) => (
+                <div
+                  key={term}
+                  style={{
+                    background: "var(--bg-subtle)",
+                    border: "1px solid var(--border-subtle)",
+                    borderRadius: "var(--radius-sm)",
+                    padding: "var(--space-2) var(--space-3)",
+                    lineHeight: 1.55,
+                  }}
+                >
+                  <strong style={{ color: "var(--text-high)" }}>{term}</strong>:{" "}
+                  {isNe ? KEY_TERMS[term].ne : KEY_TERMS[term].en}
+                </div>
+              ))}
+            </div>
+          </details>
 
           {/* Authentic Side-by-Side D1 Lagna + Independent Right-Chart Varga */}
           <div
@@ -210,9 +264,11 @@ export const KundaliWorkspace: React.FC<Props> = ({
                 onVargaChange={onVargaChange}
                 size={480}
                 selectedHouse={selectedVarga === "D1" ? selectedHouse : null}
-                onSelectHouse={selectedVarga === "D1" ? setSelectedHouse : undefined}
+                onSelectHouse={selectedVarga === "D1" ? handleSelectHouse : undefined}
                 aspectTargets={selectedVarga === "D1" ? aspectTargets : []}
                 rulerHouse={selectedVarga === "D1" ? rulerHouse : null}
+                selectedPlanet={selectedVarga === "D1" ? selectedPlanet : null}
+                onSelectPlanet={selectedVarga === "D1" ? handleSelectPlanet : undefined}
               />
             </div>
 
@@ -237,13 +293,27 @@ export const KundaliWorkspace: React.FC<Props> = ({
             </div>
           </div>
 
-          {selectedHouse !== null && selectedVarga === "D1" && (
+          {selectedPlanet !== null && selectedVarga === "D1" && (
+            <div style={{ flex: "0 1 340px", minWidth: "min(100%, 300px)" }}>
+              <PlanetSidebar
+                chart={chartData}
+                planet={selectedPlanet}
+                onClose={() => setSelectedPlanet(null)}
+                onSelectHouse={(h) => {
+                  setSelectedPlanet(null);
+                  setSelectedHouse(h);
+                }}
+              />
+            </div>
+          )}
+
+          {selectedHouse !== null && selectedPlanet === null && selectedVarga === "D1" && (
             <div style={{ flex: "0 1 340px", minWidth: "min(100%, 300px)" }}>
               <HouseSidebar
                 chart={chartData}
                 house={selectedHouse}
                 onClose={() => setSelectedHouse(null)}
-                onSelectHouse={setSelectedHouse}
+                onSelectHouse={handleSelectHouse}
               />
             </div>
           )}

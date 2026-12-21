@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Marcellus, JetBrains_Mono, Noto_Sans_Devanagari } from "next/font/google";
+import { IBM_Plex_Sans, Marcellus, JetBrains_Mono, Noto_Sans_Devanagari } from "next/font/google";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { ChartProvider } from "@/context/ChartContext";
@@ -7,6 +7,7 @@ import { AuthModal } from "@/components/AuthModal";
 import { PricingModal } from "@/components/PricingModal";
 import { Starfield } from "@/components/Starfield";
 import "./globals.css";
+import "./patrika.css";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -15,22 +16,22 @@ export const viewport: Viewport = {
   userScalable: true,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#1c1715" },
-    { media: "(prefers-color-scheme: light)", color: "#faf6ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#15120f" },
+    { media: "(prefers-color-scheme: light)", color: "#f4eee1" },
   ],
 };
 
 const marcellus = Marcellus({
   subsets: ["latin"],
-  variable: "--font-cinzel",
+  variable: "--font-display",
   weight: ["400"],
   display: "swap",
 });
 
-const inter = Inter({
+const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
   variable: "--font-ibm-plex-sans",
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -88,7 +89,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${marcellus.variable} ${inter.variable} ${jetbrainsMono.variable} ${notoSansDevanagari.variable}`}
+      className={`${marcellus.variable} ${ibmPlexSans.variable} ${jetbrainsMono.variable} ${notoSansDevanagari.variable}`}
       suppressHydrationWarning
     >
       <head>

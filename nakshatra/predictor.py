@@ -5,7 +5,10 @@ Deterministic multi-step classical Vedic predictive evaluation across core life 
 - Relationships & Marriage (7th Bhava, Kalatra, D9 Navamsha)
 - Wealth & Prosperity (2nd & 11th Bhavas, Dhana, SAV balance)
 - Spiritual Dharma & Moksha (9th & 12th Bhavas, Ketu, D9/D20)
-- Vitality & Health (1st, 6th & 8th Bhavas, Lagnesha, Ayur)
+- Vitality & Health (1st, 6th & 8th Bhavas, Lagnesha, Ayur) — traditional vitality reading, not medical advice
+- Education & Learning (4th, 5th & 9th Bhavas, Mercury, Jupiter, D24)
+- Children & Progeny (5th & 9th Bhavas, Jupiter, D7 Saptamsha)
+- Foreign Travel & Settlement (9th & 12th Bhavas, Rahu, Saturn)
 
 Evaluates:
 1. Natal Promise (Bhava lords, dignities, occupants, SAV bindus, Shadbala)
@@ -49,6 +52,9 @@ class DomainCategory(str, Enum):
     WEALTH = "wealth"
     SPIRITUAL_DHARMA = "spiritual_dharma"
     HEALTH = "health"
+    EDUCATION = "education"
+    CHILDREN = "children"
+    FOREIGN_TRAVEL = "foreign_travel"
 
 
 class PromiseTier(str, Enum):
@@ -772,7 +778,7 @@ def evaluate_wealth(chart: ChartData, transits: TransitReport | None = None) -> 
             "Dāna: Allocate 5-10% of earnings toward spiritual charity and helping students",
             "Maintain meticulous personal bookkeeping and avoid speculative debt",
         ],
-        key_verdict=f"Wealth potential is {tier.value.upper()}. Long-term abundance grows via ethical compounding.",
+        key_verdict=f"Wealth potential is {tier.value.upper()}. Long-term abundance grows via ethical compounding. This is a traditional reading, not financial advice.",
         score=score,
     )
 
@@ -913,7 +919,7 @@ def evaluate_health(chart: ChartData, transits: TransitReport | None = None) -> 
         if dignity1 in ("exalted", "own_sign"):
             score += 3
             promise_parts.append(
-                f"Lagnesha (1st lord) {lord1_name} is dignified in {p_lord1.sign}, conferring robust vitality and strong immune defense."
+                f"Lagnesha (1st lord) {lord1_name} is dignified in {p_lord1.sign}, supporting general vitality and resilience."
             )
         elif dignity1 == "debilitated":
             score -= 2
@@ -929,12 +935,12 @@ def evaluate_health(chart: ChartData, transits: TransitReport | None = None) -> 
         if s_dignity in ("exalted", "own_sign"):
             score += 2
             promise_parts.append(
-                "Sun (vitality karaka) is strong, protecting cellular immunity and heart strength."
+                "Sun (vitality karaka) is strong, supporting confidence and general vitality."
             )
         elif s_dignity == "debilitated":
             score -= 1
             promise_parts.append(
-                "Sun is debilitated, recommending adequate rest, vitamin D, and vitality preservation."
+                "Sun is debilitated, recommending adequate rest, daylight, and a steady routine."
             )
 
     if p_moon:
@@ -965,7 +971,7 @@ def evaluate_health(chart: ChartData, transits: TransitReport | None = None) -> 
         if is_vg:
             score += 1
             varga_parts.append(
-                f"Lagnesha {lord1_name} is Vargottama in D9, reinforcing physical constitution."
+                f"Lagnesha {lord1_name} is Vargottama in D9, supporting constitution in the traditional reading."
             )
 
     # 3. Dasha Timing
@@ -1020,11 +1026,545 @@ def evaluate_health(chart: ChartData, transits: TransitReport | None = None) -> 
             "Saravali Ch. 32 (Constitution & Graha Balas)",
         ],
         remedies=[
-            "Adopt an Ayurvedic Dinacharya (consistent sleep, hydration, sattvic diet)",
-            "Pranayama (Anulom Vilom) and Surya Namaskar for nervous system equilibrium",
+            "Keep a steady daily routine (consistent sleep, hydration, and a balanced diet)",
+            "Gentle pranayama or walking for calm and balance",
             "Consult licensed medical professionals for any diagnostic concerns",
         ],
-        key_verdict=f"Vitality promise is {tier.value.upper()}. Daily discipline and preventive care ensure sustained well-being.",
+        key_verdict=f"Vitality promise is {tier.value.upper()}. Daily discipline supports well-being. This is a traditional vitality reading, not a medical diagnosis or advice.",
+        score=score,
+    )
+
+
+def evaluate_education(
+    chart: ChartData, transits: TransitReport | None = None
+) -> DomainPrediction:
+    """
+    Classical evaluation of Education, Learning, and Higher Studies (4th, 5th & 9th Bhavas).
+    Scriptural basis: BPHS Ch. 24, Phaladeepika Ch. 15, Saravali Ch. 34.
+    """
+    score = 0
+    primary_houses = [4, 5, 9, 2]
+    karakas = ["Mercury", "Jupiter"]
+
+    lord4_name = get_house_lord(chart, 4)
+    lord5_name = get_house_lord(chart, 5)
+    lord9_name = get_house_lord(chart, 9)
+    p_lord4 = get_planet_by_name(chart, lord4_name) if lord4_name else None
+    p_lord5 = get_planet_by_name(chart, lord5_name) if lord5_name else None
+    p_lord9 = get_planet_by_name(chart, lord9_name) if lord9_name else None
+    p_mercury = get_planet_by_name(chart, "Mercury")
+    p_jupiter = get_planet_by_name(chart, "Jupiter")
+
+    promise_parts: list[str] = []
+    for label, lord_name, lord in (
+        ("4th lord (schooling foundation)", lord4_name, p_lord4),
+        ("5th lord (intelligence and grasp)", lord5_name, p_lord5),
+        ("9th lord (higher education)", lord9_name, p_lord9),
+    ):
+        if not lord_name or not lord:
+            continue
+        dignity = lord.dignity or calculate_dignity(lord_name, lord.sign)
+        if dignity == "exalted":
+            score += 3
+            promise_parts.append(
+                f"{label} {lord_name} is exalted in {lord.sign} in House {lord.house}, a strong classical marker for academic success."
+            )
+        elif dignity == "own_sign":
+            score += 2
+            promise_parts.append(
+                f"{label} {lord_name} is in own sign {lord.sign} in House {lord.house}, supporting steady learning."
+            )
+        elif dignity == "debilitated":
+            score -= 2
+            promise_parts.append(
+                f"{label} {lord_name} is debilitated in {lord.sign} in House {lord.house}; regular study habits and good teachers help more than quick results."
+            )
+        else:
+            if lord.house in (1, 4, 5, 9, 10, 11):
+                score += 1
+            else:
+                score -= 1
+            promise_parts.append(f"{label} {lord_name} sits in House {lord.house} ({lord.sign}).")
+
+    for house_no in (4, 5, 9):
+        occupants = get_house_occupants(chart, house_no)
+        if not occupants:
+            continue
+        names = [p.name for p in occupants]
+        promise_parts.append(f"Occupants in House {house_no}: {', '.join(names)}.")
+        for p in occupants:
+            if p.name in NATURAL_BENEFICS:
+                score += 1
+            elif p.name in NATURAL_MALEFICS:
+                score -= 1
+
+    for planet_name, planet, role in (
+        ("Mercury", p_mercury, "Mercury (Budha, intellect and analysis)"),
+        ("Jupiter", p_jupiter, "Jupiter (Guru, wisdom and higher knowledge)"),
+    ):
+        if not planet:
+            continue
+        dignity = planet.dignity or calculate_dignity(planet_name, planet.sign)
+        if dignity in ("exalted", "own_sign"):
+            score += 2
+            readable = dignity.replace("_", " ")
+            promise_parts.append(
+                f"{role} is {readable} in {planet.sign} (House {planet.house})."
+            )
+        elif dignity == "debilitated":
+            score -= 1
+            promise_parts.append(
+                f"{role} is debilitated in {planet.sign} (House {planet.house}); structured practice and guidance strengthen it."
+            )
+
+    sav5 = get_house_sav(chart, 5)
+    if sav5 is not None:
+        if sav5 >= 28:
+            score += 1
+            promise_parts.append(f"5th Bhava holds a strong {sav5} SAV bindus.")
+        elif sav5 < 25:
+            score -= 1
+            promise_parts.append(
+                f"5th Bhava holds {sav5} SAV bindus, so focused revision matters more than rote study."
+            )
+
+    # 2. Varga Confirmation (D9 for the 5th lord, D24 Siddhamsha for learning)
+    varga_parts: list[str] = []
+    d9_data = chart.vargas.get("D9") if chart.vargas else None
+    if lord5_name and p_lord5:
+        d9_status, is_vg = _varga_dignity(lord5_name, d9_data, p_lord5.sign)
+        if is_vg:
+            score += 2
+            varga_parts.append(
+                f"5th lord {lord5_name} is Vargottama (same sign in D1 & D9), confirming learning ability."
+            )
+        elif "exalted" in d9_status or "own_sign" in d9_status:
+            score += 1
+            varga_parts.append(f"5th lord {lord5_name} gains strength in D9 Navamsha: {d9_status}.")
+        elif "debilitated" in d9_status:
+            score -= 1
+            varga_parts.append(f"5th lord {lord5_name} loses strength in D9 Navamsha: {d9_status}.")
+
+    d24 = chart.get_varga("D24")
+    if d24 and d24.get("planets"):
+        for planet_name in dict.fromkeys(
+            name for name in ("Mercury", "Jupiter", lord5_name) if name
+        ):
+            vp = d24["planets"].get(planet_name)
+            if not vp:
+                continue
+            varga_parts.append(
+                f"In D24 Siddhamsha (education), {planet_name} occupies House {vp['house']} in {vp['sign']}."
+            )
+            if vp["house"] in (1, 4, 5, 9, 10, 11):
+                score += 1
+
+    # 3. Dasha Timing
+    dasha_parts: list[str] = []
+    md_lord = chart.dashas.current_md.lord if chart.dashas and chart.dashas.current_md else None
+    ad_lord = chart.dashas.current_ad.lord if chart.dashas and chart.dashas.current_ad else None
+    if md_lord and ad_lord:
+        rel = dasha_lord_relationship(md_lord, ad_lord, chart)
+        dasha_parts.append(
+            f"Operating Dasha: {md_lord} Mahadasha / {ad_lord} Antardasha ({rel['pair']} {rel['name']})."
+        )
+        if md_lord in (lord4_name, lord5_name, lord9_name, "Mercury", "Jupiter") or ad_lord in (
+            lord4_name,
+            lord5_name,
+            lord9_name,
+            "Mercury",
+            "Jupiter",
+        ):
+            score += 2
+            dasha_parts.append("Education lord or karaka is active in the current dasha period.")
+        if rel["pair"] == "5/9":
+            score += 1
+            dasha_parts.append("5/9 trinal angle favors study and higher learning.")
+        elif rel["pair"] == "6/8":
+            score -= 1
+            dasha_parts.append("6/8 angle calls for extra discipline in study schedules.")
+    else:
+        dasha_parts.append("Dasha timing requires chart calculation.")
+
+    # 4. Transits (Gochar)
+    transit_parts: list[str] = []
+    t_report = transits or (chart.get_transits() if hasattr(chart, "get_transits") else None)
+    if t_report:
+        if any(h in t_report.double_transit_houses for h in (4, 5, 9)):
+            score += 2
+            transit_parts.append(
+                "Double transit activates the education houses (4th/5th/9th), supporting admission, exams, or a new course."
+            )
+        for tp in t_report.planets:
+            if tp.name == "Jupiter" and (
+                tp.house_from_lagna in (5, 9) or tp.house_from_moon in (5, 9)
+            ):
+                score += 1
+                transit_parts.append(
+                    "Transit Jupiter touches the 5th/9th from Lagna or Moon, favoring learning and mentors."
+                )
+
+    tier = _score_to_tier(score)
+    primary_lords = [lord for lord in (lord4_name, lord5_name, lord9_name) if lord]
+    act_yogas = filter_active_yogas(chart, md_lord, ad_lord)
+    edu_yogas = [
+        y.name
+        for y in act_yogas
+        if any(k in y.name.lower() for k in ("saraswati", "vidya", "budha", "raja", "gaja"))
+    ]
+
+    return DomainPrediction(
+        domain=DomainCategory.EDUCATION,
+        promise_tier=tier,
+        primary_houses=primary_houses,
+        primary_lords=primary_lords,
+        karakas=karakas,
+        promise_summary=" ".join(promise_parts) or "Education bhavas analyzed.",
+        varga_confirmation=" ".join(varga_parts) or "D9 & D24 education confirmations verified.",
+        dasha_timing=" ".join(dasha_parts) or "Dasha timing evaluated.",
+        active_transits=transit_parts or ["Transits balanced across education bhavas."],
+        active_yogas=edu_yogas or [y.name for y in act_yogas[:2]],
+        classical_citations=[
+            "Brihat Parashara Hora Shastra (BPHS) Ch. 24 (4th, 5th & 9th Bhava Phala)",
+            "Phaladeepika Ch. 15 (Vidya and Sukha Bhavas)",
+            "Saravali Ch. 34 (Vidya Yogas)",
+        ],
+        remedies=[
+            "Saraswati Vandana or Vidya mantra before study sessions",
+            "Respect teachers and keep a fixed daily study routine",
+            "Donate books or study materials to students who need them",
+        ],
+        key_verdict=f"Education promise is {tier.value.upper()}. Consistent practice, good mentors, and curiosity shape the result.",
+        score=score,
+    )
+
+
+def evaluate_children(
+    chart: ChartData, transits: TransitReport | None = None
+) -> DomainPrediction:
+    """
+    Classical evaluation of Children, Creativity, and Progeny (5th & 9th Bhavas, D7 Saptamsha).
+    Scriptural basis: BPHS Ch. 24, Phaladeepika Ch. 15, Jaimini Sutras (Putrakaraka).
+    This is a traditional reading of chart indications, not a medical or fertility assessment.
+    """
+    score = 0
+    primary_houses = [5, 9, 2, 11]
+    karakas = ["Jupiter"]
+
+    lord5_name = get_house_lord(chart, 5)
+    lord9_name = get_house_lord(chart, 9)
+    p_lord5 = get_planet_by_name(chart, lord5_name) if lord5_name else None
+    p_lord9 = get_planet_by_name(chart, lord9_name) if lord9_name else None
+    p_jupiter = get_planet_by_name(chart, "Jupiter")
+
+    promise_parts: list[str] = []
+    for label, lord_name, lord in (
+        ("5th lord (Putra Bhava)", lord5_name, p_lord5),
+        ("9th lord (fortune and lineage)", lord9_name, p_lord9),
+    ):
+        if not lord_name or not lord:
+            continue
+        dignity = lord.dignity or calculate_dignity(lord_name, lord.sign)
+        if dignity == "exalted":
+            score += 3
+            promise_parts.append(
+                f"{label} {lord_name} is exalted in {lord.sign} in House {lord.house}, a supportive classical sign for children and creative fulfillment."
+            )
+        elif dignity == "own_sign":
+            score += 2
+            promise_parts.append(
+                f"{label} {lord_name} is in own sign {lord.sign} in House {lord.house}, supporting family happiness."
+            )
+        elif dignity == "debilitated":
+            score -= 2
+            promise_parts.append(
+                f"{label} {lord_name} is debilitated in {lord.sign} in House {lord.house}; classical texts advise patience and say remedies and time can soften this."
+            )
+        else:
+            if lord.house in (1, 5, 9, 11):
+                score += 1
+            else:
+                score -= 1
+            promise_parts.append(f"{label} {lord_name} sits in House {lord.house} ({lord.sign}).")
+
+    if p_jupiter:
+        j_dignity = p_jupiter.dignity or calculate_dignity("Jupiter", p_jupiter.sign)
+        if j_dignity in ("exalted", "own_sign"):
+            score += 2
+            promise_parts.append(
+                f"Jupiter (Putrakaraka) is {j_dignity.replace('_', ' ')} in {p_jupiter.sign} (House {p_jupiter.house}), a supportive sign for progeny."
+            )
+        elif j_dignity == "debilitated":
+            score -= 1
+            promise_parts.append(
+                f"Jupiter (Putrakaraka) is debilitated in {p_jupiter.sign} (House {p_jupiter.house}); patience and traditional remedies are advised."
+            )
+
+    occupants5 = get_house_occupants(chart, 5)
+    if occupants5:
+        names = [p.name for p in occupants5]
+        promise_parts.append(f"Occupants in House 5: {', '.join(names)}.")
+        for p in occupants5:
+            if p.name in NATURAL_BENEFICS:
+                score += 2
+            elif p.name in NATURAL_MALEFICS:
+                score -= 1
+
+    sav5 = get_house_sav(chart, 5)
+    if sav5 is not None:
+        if sav5 >= 28:
+            score += 1
+            promise_parts.append(f"5th Bhava holds a strong {sav5} SAV bindus.")
+        elif sav5 < 25:
+            score -= 1
+            promise_parts.append(f"5th Bhava holds {sav5} SAV bindus; patience is advised.")
+
+    # 2. Varga Confirmation (D7 Saptamsha is primary for progeny; D9 for 5th lord)
+    varga_parts: list[str] = []
+    d7 = chart.get_varga("D7")
+    if d7 and d7.get("planets"):
+        for planet_name in dict.fromkeys(
+            name for name in ("Jupiter", lord5_name) if name
+        ):
+            vp = d7["planets"].get(planet_name)
+            if not vp:
+                continue
+            varga_parts.append(
+                f"In D7 Saptamsha (progeny), {planet_name} occupies House {vp['house']} in {vp['sign']}."
+            )
+            if vp["house"] in (1, 2, 5, 9, 11):
+                score += 1
+            elif vp["house"] in (6, 8, 12):
+                score -= 1
+    d9_data = chart.vargas.get("D9") if chart.vargas else None
+    if lord5_name and p_lord5:
+        d9_status, is_vg = _varga_dignity(lord5_name, d9_data, p_lord5.sign)
+        if is_vg:
+            score += 1
+            varga_parts.append(f"5th lord {lord5_name} is Vargottama in D9 Navamsha.")
+        elif "debilitated" in d9_status:
+            score -= 1
+            varga_parts.append(f"5th lord {lord5_name} is debilitated in D9: {d9_status}.")
+
+    # 3. Dasha Timing
+    dasha_parts: list[str] = []
+    md_lord = chart.dashas.current_md.lord if chart.dashas and chart.dashas.current_md else None
+    ad_lord = chart.dashas.current_ad.lord if chart.dashas and chart.dashas.current_ad else None
+    if md_lord and ad_lord:
+        rel = dasha_lord_relationship(md_lord, ad_lord, chart)
+        dasha_parts.append(
+            f"Operating Dasha: {md_lord} Mahadasha / {ad_lord} Antardasha ({rel['pair']} {rel['name']})."
+        )
+        if md_lord in (lord5_name, lord9_name, "Jupiter") or ad_lord in (
+            lord5_name,
+            lord9_name,
+            "Jupiter",
+        ):
+            score += 2
+            dasha_parts.append("Jupiter or the 5th/9th lord is active in the current period, a classical time for family growth.")
+        if rel["pair"] == "5/9":
+            score += 1
+            dasha_parts.append("5/9 trinal angle supports family happiness.")
+    else:
+        dasha_parts.append("Dasha timing requires chart calculation.")
+
+    # 4. Transits
+    transit_parts: list[str] = []
+    t_report = transits or (chart.get_transits() if hasattr(chart, "get_transits") else None)
+    if t_report:
+        if 5 in t_report.double_transit_houses or 9 in t_report.double_transit_houses:
+            score += 2
+            transit_parts.append(
+                "Double transit activates the 5th/9th Bhava, a supportive classical window for family matters."
+            )
+        for tp in t_report.planets:
+            if tp.name == "Jupiter" and (
+                tp.house_from_lagna == 5 or tp.house_from_moon == 5
+            ):
+                score += 1
+                transit_parts.append("Transit Jupiter touches the 5th from Lagna or Moon.")
+
+    tier = _score_to_tier(score)
+    primary_lords = [lord for lord in (lord5_name, lord9_name) if lord]
+    act_yogas = filter_active_yogas(chart, md_lord, ad_lord)
+
+    return DomainPrediction(
+        domain=DomainCategory.CHILDREN,
+        promise_tier=tier,
+        primary_houses=primary_houses,
+        primary_lords=primary_lords,
+        karakas=karakas,
+        promise_summary=" ".join(promise_parts) or "Progeny bhavas analyzed.",
+        varga_confirmation=" ".join(varga_parts) or "D7 & D9 progeny confirmations verified.",
+        dasha_timing=" ".join(dasha_parts) or "Dasha timing evaluated.",
+        active_transits=transit_parts or ["Transits balanced across family bhavas."],
+        active_yogas=[y.name for y in act_yogas[:2]],
+        classical_citations=[
+            "Brihat Parashara Hora Shastra (BPHS) Ch. 24 (5th Bhava Phala)",
+            "Phaladeepika Ch. 15 (Putra Bhava)",
+            "Jaimini Upadesha Sutras (Putrakaraka)",
+        ],
+        remedies=[
+            "Santana Gopala mantra or prayer for family well-being",
+            "Support children's education and donate to child welfare causes",
+            "For medical or fertility questions, consult a qualified doctor; jyotisha is not a diagnosis",
+        ],
+        key_verdict=f"Family and children indications are {tier.value.upper()}. This is a traditional chart reading, not medical advice or a guarantee.",
+        score=score,
+    )
+
+
+def evaluate_foreign_travel(
+    chart: ChartData, transits: TransitReport | None = None
+) -> DomainPrediction:
+    """
+    Classical evaluation of Foreign Travel, Settlement, and Long Journeys (9th & 12th Bhavas).
+    Scriptural basis: BPHS Ch. 23 & 24, Phaladeepika Ch. 18, Saravali Ch. 36.
+    """
+    score = 0
+    primary_houses = [9, 12, 3, 7]
+    karakas = ["Rahu", "Saturn"]
+
+    lord9_name = get_house_lord(chart, 9)
+    lord12_name = get_house_lord(chart, 12)
+    p_lord9 = get_planet_by_name(chart, lord9_name) if lord9_name else None
+    p_lord12 = get_planet_by_name(chart, lord12_name) if lord12_name else None
+    p_rahu = get_planet_by_name(chart, "Rahu")
+    p_saturn = get_planet_by_name(chart, "Saturn")
+
+    promise_parts: list[str] = []
+    for label, lord_name, lord in (
+        ("9th lord (long journeys and higher aims)", lord9_name, p_lord9),
+        ("12th lord (foreign lands and residence away from home)", lord12_name, p_lord12),
+    ):
+        if not lord_name or not lord:
+            continue
+        dignity = lord.dignity or calculate_dignity(lord_name, lord.sign)
+        if dignity == "exalted":
+            score += 3
+            promise_parts.append(
+                f"{label} {lord_name} is exalted in {lord.sign} in House {lord.house}, supporting travel and life away from the birthplace."
+            )
+        elif dignity == "own_sign":
+            score += 2
+            promise_parts.append(
+                f"{label} {lord_name} is in own sign {lord.sign} in House {lord.house}."
+            )
+        elif dignity == "debilitated":
+            score -= 1
+            promise_parts.append(
+                f"{label} {lord_name} is debilitated in {lord.sign} in House {lord.house}; careful planning and paperwork matter."
+            )
+        else:
+            if lord.house in (3, 7, 9, 10, 12):
+                score += 1
+            else:
+                score -= 1
+            promise_parts.append(f"{label} {lord_name} sits in House {lord.house} ({lord.sign}).")
+
+    if p_rahu:
+        if p_rahu.house in (3, 7, 9, 12):
+            score += 2
+            promise_parts.append(
+                f"Rahu occupies House {p_rahu.house} in {p_rahu.sign}, a classical indication of travel, foreign links, or living abroad."
+            )
+        else:
+            promise_parts.append(f"Rahu occupies House {p_rahu.house} in {p_rahu.sign}.")
+    if p_saturn:
+        if p_saturn.house in (9, 12):
+            score += 1
+            promise_parts.append(
+                f"Saturn occupies House {p_saturn.house} ({p_saturn.sign}), suggesting long-term settlement built through patience."
+            )
+
+    for house_no in (9, 12):
+        occupants = get_house_occupants(chart, house_no)
+        if not occupants:
+            continue
+        names = [p.name for p in occupants]
+        promise_parts.append(f"Occupants in House {house_no}: {', '.join(names)}.")
+        for p in occupants:
+            if p.name in NATURAL_BENEFICS:
+                score += 1
+            elif p.name in NATURAL_MALEFICS and p.name not in ("Rahu", "Ketu"):
+                score -= 1
+
+    # 2. Varga Confirmation (D9 for the 9th & 12th lords)
+    varga_parts: list[str] = []
+    d9_data = chart.vargas.get("D9") if chart.vargas else None
+    for lord_name, lord in ((lord9_name, p_lord9), (lord12_name, p_lord12)):
+        if not lord_name or not lord:
+            continue
+        d9_status, is_vg = _varga_dignity(lord_name, d9_data, lord.sign)
+        if is_vg:
+            score += 2
+            varga_parts.append(f"{lord_name} is Vargottama in D9 Navamsha, strengthening travel indications.")
+        elif "exalted" in d9_status or "own_sign" in d9_status:
+            score += 1
+            varga_parts.append(f"{lord_name} gains strength in D9 Navamsha: {d9_status}.")
+        elif "debilitated" in d9_status:
+            score -= 1
+            varga_parts.append(f"{lord_name} loses strength in D9 Navamsha: {d9_status}.")
+
+    # 3. Dasha Timing
+    dasha_parts: list[str] = []
+    md_lord = chart.dashas.current_md.lord if chart.dashas and chart.dashas.current_md else None
+    ad_lord = chart.dashas.current_ad.lord if chart.dashas and chart.dashas.current_ad else None
+    if md_lord and ad_lord:
+        rel = dasha_lord_relationship(md_lord, ad_lord, chart)
+        dasha_parts.append(
+            f"Operating Dasha: {md_lord} Mahadasha / {ad_lord} Antardasha ({rel['pair']} {rel['name']})."
+        )
+        if md_lord in (lord9_name, lord12_name, "Rahu", "Saturn") or ad_lord in (
+            lord9_name,
+            lord12_name,
+            "Rahu",
+            "Saturn",
+        ):
+            score += 2
+            dasha_parts.append("A travel or foreign-settlement karaka is active in the current period.")
+        if rel["pair"] in ("2/12", "3/11"):
+            score += 1
+            dasha_parts.append(f"{rel['pair']} angle commonly brings relocation or travel expenses.")
+    else:
+        dasha_parts.append("Dasha timing requires chart calculation.")
+
+    # 4. Transits
+    transit_parts: list[str] = []
+    t_report = transits or (chart.get_transits() if hasattr(chart, "get_transits") else None)
+    if t_report:
+        if 9 in t_report.double_transit_houses or 12 in t_report.double_transit_houses:
+            score += 2
+            transit_parts.append(
+                "Double transit activates the 9th/12th Bhava, a supportive window for long-distance travel or relocation."
+            )
+
+    tier = _score_to_tier(score)
+    primary_lords = [lord for lord in (lord9_name, lord12_name) if lord]
+    act_yogas = filter_active_yogas(chart, md_lord, ad_lord)
+
+    return DomainPrediction(
+        domain=DomainCategory.FOREIGN_TRAVEL,
+        promise_tier=tier,
+        primary_houses=primary_houses,
+        primary_lords=primary_lords,
+        karakas=karakas,
+        promise_summary=" ".join(promise_parts) or "Travel bhavas analyzed.",
+        varga_confirmation=" ".join(varga_parts) or "D9 travel confirmations verified.",
+        dasha_timing=" ".join(dasha_parts) or "Dasha timing evaluated.",
+        active_transits=transit_parts or ["Transits balanced across 9th/12th bhavas."],
+        active_yogas=[y.name for y in act_yogas[:2]],
+        classical_citations=[
+            "Brihat Parashara Hora Shastra (BPHS) Ch. 23 & 24 (9th & 12th Bhava Phala)",
+            "Phaladeepika Ch. 18 (Journeys and Residence Away from Home)",
+            "Saravali Ch. 36 (Travel and Foreign Connections)",
+        ],
+        remedies=[
+            "Honor guests, travelers, and teachers with respect and hospitality",
+            "Keep documents and finances organized before any major move",
+            "Donate to travelers or students going abroad, according to your means",
+        ],
+        key_verdict=f"Foreign travel and settlement indications are {tier.value.upper()}. Effort, paperwork, and practical planning still decide the outcome.",
         score=score,
     )
 
@@ -1054,6 +1594,9 @@ EVALUATORS = {
     DomainCategory.WEALTH: evaluate_wealth,
     DomainCategory.SPIRITUAL_DHARMA: evaluate_spiritual_dharma,
     DomainCategory.HEALTH: evaluate_health,
+    DomainCategory.EDUCATION: evaluate_education,
+    DomainCategory.CHILDREN: evaluate_children,
+    DomainCategory.FOREIGN_TRAVEL: evaluate_foreign_travel,
 }
 
 
@@ -1074,7 +1617,7 @@ def evaluate_all_domains(
     chart: ChartData,
     transits: TransitReport | None = None,
 ) -> dict[str, DomainPrediction]:
-    """Evaluate all 5 core life domains simultaneously."""
+    """Evaluate all 8 life domains simultaneously."""
     results: dict[str, DomainPrediction] = {}
     for dom_enum, fn in EVALUATORS.items():
         results[dom_enum.value] = fn(chart, transits)

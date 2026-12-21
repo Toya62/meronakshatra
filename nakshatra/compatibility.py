@@ -97,21 +97,26 @@ VASHYA_CATEGORIES: dict[str, str] = {
     "Pisces": "Jalachara",
 }
 
-# Direct Vashya attraction targets per sign (Rasi -> list of signs obedient to it)
-VASHYA_TARGETS: dict[str, list[str]] = {
-    "Aries": ["Leo", "Scorpio"],
-    "Taurus": ["Cancer", "Libra"],
-    "Gemini": ["Virgo"],
-    "Cancer": ["Scorpio", "Sagittarius"],
-    "Leo": ["Libra"],
-    "Virgo": ["Pisces", "Gemini"],
-    "Libra": ["Capricorn", "Virgo"],
-    "Scorpio": ["Cancer"],
-    "Sagittarius": ["Pisces"],
-    "Capricorn": ["Aries", "Aquarius"],
-    "Aquarius": ["Aries"],
-    "Pisces": ["Capricorn"],
-}
+# Classical Vashya (Basya) 5x5 matrix, in the order Chatushpada, Manava,
+# Jalachara, Vanachara, Keeta (rows = bride's group, columns = groom's group).
+# Source: standard Ashtakoota tables (Muhurtha Chintamani / PyJHora). The
+# matrix is symmetric. Half-sign transitions (Sagittarius 1st/2nd half,
+# Capricorn 1st/2nd half) need Moon longitude and are intentionally not
+# applied here because this function receives sign names only.
+VASHYA_GROUPS: tuple[str, ...] = (
+    "Chatushpada",
+    "Manava",
+    "Jalachara",
+    "Vanachara",
+    "Keeta",
+)
+VASHYA_MATRIX: tuple[tuple[float, ...], ...] = (
+    (2.0, 1.0, 1.0, 0.0, 1.0),
+    (1.0, 2.0, 0.5, 0.0, 1.0),
+    (1.0, 0.5, 2.0, 1.0, 1.0),
+    (0.0, 0.0, 1.0, 2.0, 0.0),
+    (1.0, 0.0, 1.0, 0.0, 2.0),
+)
 
 # 9 Taras (1-9)
 TARA_NAMES = [
@@ -132,8 +137,8 @@ YONI_MAP: dict[str, tuple[str, str]] = {
     "Ashwini": ("Horse", "Male"),
     "Bharani": ("Elephant", "Male"),
     "Krittika": ("Sheep", "Female"),
-    "Rohini": ("Serpent", "Male"),
-    "Mrigashira": ("Serpent", "Female"),
+    "Rohini": ("Snake", "Male"),
+    "Mrigashira": ("Snake", "Female"),
     "Ardra": ("Dog", "Female"),
     "Punarvasu": ("Cat", "Female"),
     "Pushya": ("Sheep", "Male"),
@@ -145,8 +150,8 @@ YONI_MAP: dict[str, tuple[str, str]] = {
     "Chitra": ("Tiger", "Female"),
     "Swati": ("Buffalo", "Male"),
     "Vishakha": ("Tiger", "Male"),
-    "Anuradha": ("Hare", "Female"),
-    "Jyeshtha": ("Hare", "Male"),
+    "Anuradha": ("Deer", "Female"),
+    "Jyeshtha": ("Deer", "Male"),
     "Mula": ("Dog", "Male"),
     "Purva Ashadha": ("Monkey", "Male"),
     "Uttara Ashadha": ("Mongoose", "Male"),
@@ -158,15 +163,48 @@ YONI_MAP: dict[str, tuple[str, str]] = {
     "Revati": ("Elephant", "Female"),
 }
 
-# Natural Swabhava Vaira (Deadly Enemy) animal pairs (0 points in Yoni)
-DEADLY_ENEMY_YONIS: set[frozenset[str]] = {
-    frozenset({"Cow", "Tiger"}),
-    frozenset({"Elephant", "Lion"}),
-    frozenset({"Horse", "Buffalo"}),
-    frozenset({"Dog", "Hare"}),
-    frozenset({"Serpent", "Mongoose"}),
-    frozenset({"Monkey", "Sheep"}),
-    frozenset({"Cat", "Rat"}),
+# Classical Yoni Koota 14x14 matrix (4 same, 3 friendly, 2 neutral, 1 unfriendly,
+# 0 sworn enemy). Animal order: Horse, Elephant, Sheep, Snake, Dog, Cat, Rat,
+# Cow, Buffalo, Tiger, Deer, Monkey, Mongoose, Lion. Source: standard Yoni
+# chakra tables (PyJHora / Muhurtha Chintamani).
+YONI_ANIMALS: tuple[str, ...] = (
+    "Horse",
+    "Elephant",
+    "Sheep",
+    "Snake",
+    "Dog",
+    "Cat",
+    "Rat",
+    "Cow",
+    "Buffalo",
+    "Tiger",
+    "Deer",
+    "Monkey",
+    "Mongoose",
+    "Lion",
+)
+YONI_MATRIX: tuple[tuple[float, ...], ...] = (
+    (4, 2, 2, 3, 2, 2, 2, 1, 0, 1, 3, 3, 2, 1),
+    (2, 4, 3, 3, 2, 2, 2, 2, 3, 1, 2, 3, 2, 0),
+    (2, 3, 4, 2, 1, 2, 1, 3, 3, 1, 2, 0, 3, 1),
+    (3, 3, 2, 4, 2, 1, 1, 1, 1, 2, 2, 2, 0, 2),
+    (2, 2, 1, 2, 4, 2, 1, 2, 2, 1, 0, 2, 1, 1),
+    (2, 2, 2, 1, 2, 4, 0, 2, 2, 1, 3, 3, 2, 1),
+    (2, 2, 1, 1, 1, 0, 4, 2, 2, 2, 2, 2, 1, 2),
+    (1, 2, 3, 1, 2, 2, 2, 4, 3, 0, 3, 2, 2, 1),
+    (0, 3, 3, 1, 2, 2, 2, 3, 4, 1, 2, 2, 2, 1),
+    (1, 1, 1, 2, 1, 1, 2, 0, 1, 4, 1, 1, 2, 2),
+    (3, 2, 2, 2, 0, 3, 2, 3, 2, 1, 4, 2, 2, 1),
+    (3, 3, 0, 2, 2, 3, 2, 2, 2, 1, 2, 4, 3, 2),
+    (2, 2, 3, 0, 1, 2, 1, 2, 2, 2, 2, 3, 4, 2),
+    (1, 0, 1, 2, 1, 1, 2, 1, 1, 2, 1, 2, 2, 4),
+)
+YONI_NOTE_BY_SCORE: dict[int, str] = {
+    4: "Swavarga (same animal) - perfect biological harmony",
+    3: "Friendly animals - good biological harmony",
+    2: "Neutral animals - acceptable harmony",
+    1: "Unfriendly animals - some friction",
+    0: "Swabhava Vaira (sworn enemy pair) - Yoni Dosha",
 }
 
 # Planetary Friendship (Naisargika Sambandha)
@@ -468,31 +506,24 @@ def calculate_varna(bride_sign: str, groom_sign: str) -> KutaScore:
 
 
 def calculate_vashya(bride_sign: str, groom_sign: str) -> KutaScore:
-    """2. Vashya Koota (2 points): Mutual magnetic attraction and control."""
+    """2. Vashya Koota (2 points): Mutual magnetic attraction and control.
+
+    Uses the classical 5x5 group matrix (bride row, groom column).
+    """
     b_cat = VASHYA_CATEGORIES[bride_sign]
     g_cat = VASHYA_CATEGORIES[groom_sign]
+    score = VASHYA_MATRIX[VASHYA_GROUPS.index(b_cat)][VASHYA_GROUPS.index(g_cat)]
 
-    if bride_sign == groom_sign or b_cat == g_cat:
-        score = 2.0
-        note = "Identical sign or vashya archetype"
-    elif groom_sign in VASHYA_TARGETS.get(bride_sign, []) and bride_sign in VASHYA_TARGETS.get(
-        groom_sign, []
-    ):
-        score = 2.0
-        note = "Mutual direct attraction"
-    elif groom_sign in VASHYA_TARGETS.get(bride_sign, []) or bride_sign in VASHYA_TARGETS.get(
-        groom_sign, []
-    ):
-        score = 1.0
-        note = "One-way vashya attraction"
-    elif (b_cat == "Vanachara" and g_cat in ("Chatushpada", "Manava")) or (
-        g_cat == "Vanachara" and b_cat in ("Chatushpada", "Manava")
-    ):
-        score = 0.0
-        note = "Bhakshya-Bhakshaka (predator vs prey) discord"
+    if b_cat == g_cat:
+        note = f"Same vashya group ({b_cat})"
+    elif score == 2.0:
+        note = "Mutual vashya attraction"
+    elif score == 1.0:
+        note = "Moderate vashya affinity"
+    elif score == 0.5:
+        note = "Partial vashya affinity"
     else:
-        score = 0.5
-        note = "Neutral vashya affinity"
+        note = f"Bhakshya-Bhakshaka discord ({b_cat} vs {g_cat})"
 
     return KutaScore(
         name="Vashya",
@@ -576,23 +607,12 @@ def calculate_yoni(bride_nak: str, groom_nak: str) -> KutaScore:
     b_animal, b_gender = YONI_MAP[bride_nak]
     g_animal, g_gender = YONI_MAP[groom_nak]
 
-    pair = frozenset({b_animal, g_animal})
-    if b_animal == g_animal:
-        score = 4.0
-        note = f"Swavarga ({b_animal}) - perfect biological harmony"
-    elif pair in DEADLY_ENEMY_YONIS:
-        score = 0.0
-        note = f"Swabhava Vaira ({b_animal} vs {g_animal}) - deadly enemy pair"
-    else:
-        # Classical friendship vs neutral matrix
-        # For standard non-enemy, non-identical animals: 2 points for neutral, 3 for friendly, 1 for unfriendly
-        # We classify gender complement (male+female gives slight boost)
-        score = 2.0
-        if b_gender != g_gender:
-            score = 3.0
-            note = f"Complementary genders ({b_animal} & {g_animal})"
-        else:
-            note = f"Neutral animal union ({b_animal} & {g_animal})"
+    score = YONI_MATRIX[YONI_ANIMALS.index(b_animal)][YONI_ANIMALS.index(g_animal)]
+    note = (
+        f"{YONI_NOTE_BY_SCORE[int(score)]} ({b_animal} & {g_animal})"
+        if b_animal != g_animal
+        else f"Swavarga ({b_animal}) - perfect biological harmony"
+    )
 
     return KutaScore(
         name="Yoni",
@@ -827,9 +847,13 @@ def calculate_nadi(
     elif bride_sign and groom_sign and bride_sign == groom_sign and bride_nak != groom_nak:
         cancelled = True
         reason = f"Cancelled: Same Rasi ({bride_sign}) with different nakshatras"
-    elif bride_nak in exempt_nakshatras:
+    elif bride_nak in exempt_nakshatras and groom_nak in exempt_nakshatras:
+        # The traditional eight-nakshatra exemption is a pair rule: it applies
+        # only when both partners' nakshatras are in the list (not when only
+        # the bride's star is listed), so it can never override a dosha for a
+        # pair whose other star is outside the list.
         cancelled = True
-        reason = f"Cancelled: Classical Nakshatra exemption for {bride_nak}"
+        reason = f"Cancelled: Both nakshatras ({bride_nak}, {groom_nak}) are in the classical exemption list"
 
     score = 8.0 if cancelled else 0.0
     return KutaScore(
@@ -1016,7 +1040,10 @@ def evaluate_chart_kuja_dosha(chart: ChartData) -> KujaDoshaDetails:
             cancellations.append("Mars exalted in Capricorn")
         elif mars.sign == "Cancer":
             cancellations.append("Mars debilitated in Cancer (dosha attenuated)")
-        elif mars.sign in ("Leo", "Aquarius"):
+        elif mars.sign in ("Leo", "Sagittarius", "Pisces"):
+            # Mars's natural friends are Sun, Moon and Jupiter: Leo, Cancer
+            # (debilitation handled above), Sagittarius and Pisces. Aquarius
+            # (Saturn) is neutral, not friendly, so it is not a cancellation.
             cancellations.append(f"Mars in friendly sign {mars.sign}")
 
         # 2. Conjunction with Jupiter or Moon

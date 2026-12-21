@@ -6,6 +6,7 @@ import assert from "node:assert";
 import {
   applyConsultDone,
   applyConsultInit,
+  applyConsultNotice,
   applyConsultToken,
   type ConsultationMessage,
 } from "./consultationMessages.ts";
@@ -70,6 +71,19 @@ test("onDone replaces streamed text with the cleaned answer and keeps citations,
   assert.deepEqual(out[1].references, refs);
   assert.equal(out[1].model, "gemini-3.8-flash");
   assert.equal(out[1].isStreaming, false);
+});
+
+test("onNotice stores the AI-unavailable notice and onDone keeps it", () => {
+  const afterInits = applyConsultInit(streamed, { model: "gemini", references: [] });
+  const notified = applyConsultNotice(afterInits, {
+    code: "ai_unavailable",
+    message: "The AI service is busy or unavailable. Showing classical references instead. Please retry shortly.",
+  });
+  assert.equal(notified[1].notice?.code, "ai_unavailable");
+  assert.match(notified[1].notice?.message || "", /busy or unavailable/);
+  const done = applyConsultDone(notified, { citations: [], model: "fallback" });
+  assert.equal(done[1].notice?.code, "ai_unavailable");
+  assert.equal(done[1].isStreaming, false);
 });
 
 test("onDone keeps streamed text when no cleaned answer is provided", () => {

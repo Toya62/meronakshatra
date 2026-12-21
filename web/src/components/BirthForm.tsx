@@ -78,6 +78,8 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
   const [lon, setLon] = useState(String(initialData?.longitude ?? (DEFAULT_LOCATION.lon || 85.3240)));
   const [tz, setTz] = useState(initialData?.timezone || DEFAULT_LOCATION.tz || "Asia/Kathmandu");
   const [place, setPlace] = useState(initialData?.place_name || DEFAULT_LOCATION.place || "Kathmandu, Nepal");
+  const [placeResolved, setPlaceResolved] = useState(true);
+  const [birthTimeUnknown, setBirthTimeUnknown] = useState(initialData?.birth_time_known === false);
 
   const [ayanamsa, setAyanamsa] = useState(initialData?.ayanamsa || "jhora_lahiri");
   const [houseSystem, setHouseSystem] = useState(initialData?.house_system || "WholeSign");
@@ -212,6 +214,8 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
     setTz(initialData.timezone);
     setPlace(initialData.place_name || "");
     setQuery(initialData.place_name || "");
+    setPlaceResolved(true);
+    setBirthTimeUnknown(initialData.birth_time_known === false);
     if (initialData.ayanamsa) setAyanamsa(initialData.ayanamsa);
     if (initialData.house_system) setHouseSystem(initialData.house_system);
   }, [initialData]);
@@ -268,8 +272,20 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
     setTz(rand.timezone);
     setPlace(rand.place_name || "");
     setQuery(rand.place_name || "");
+    setPlaceResolved(true);
+    setBirthTimeUnknown(false);
+    setFormError(null);
     if (rand.ayanamsa) setAyanamsa(rand.ayanamsa);
     if (rand.house_system) setHouseSystem(rand.house_system);
+  };
+
+  const handleUnknownTimeToggle = (checked: boolean) => {
+    setBirthTimeUnknown(checked);
+    if (checked) {
+      setHour("12");
+      setMinute("0");
+      setSecond("0");
+    }
   };
 
   const handleMonthChange = (val: string) => {
@@ -338,14 +354,22 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
   };
 
   const handleLatChange = (val: string) => {
-    if (/^-?[0-9]*\.?[0-9]*$/.test(val)) setLat(val);
+    if (/^-?[0-9]*\.?[0-9]*$/.test(val)) {
+      setLat(val);
+      setPlaceResolved(true);
+      setFormError(null);
+    }
   };
   const handleLatBlur = () => {
     if (lat === "" || lat === "-") setLat("0");
   };
 
   const handleLonChange = (val: string) => {
-    if (/^-?[0-9]*\.?[0-9]*$/.test(val)) setLon(val);
+    if (/^-?[0-9]*\.?[0-9]*$/.test(val)) {
+      setLon(val);
+      setPlaceResolved(true);
+      setFormError(null);
+    }
   };
   const handleLonBlur = () => {
     if (lon === "" || lon === "-") setLon("0");
@@ -355,6 +379,8 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
   const handlePlaceChange = (val: string) => {
     setQuery(val);
     setPlace(val);
+    setPlaceResolved(false);
+    setFormError(null);
     if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
     if (!val.trim()) {
       setSuggestions([]);
@@ -378,6 +404,8 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
     setLat(String(p.latitude));
     setLon(String(p.longitude));
     setTz(p.timezone);
+    setPlaceResolved(true);
+    setFormError(null);
     setShowSuggestions(false);
   };
 
@@ -387,6 +415,8 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
     setTz(p.tz);
     setPlace(p.name);
     setQuery(p.name);
+    setPlaceResolved(true);
+    setFormError(null);
     setShowSuggestions(false);
   };
 
@@ -447,14 +477,43 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
       dtCheck.getUTCMonth() !== m - 1 ||
       dtCheck.getUTCDate() !== d
     ) {
-      setFormError(`Invalid calendar date: ${currentY}-${currentM}-${currentD}`);
+      setFormError(
+        lang === "ne"
+          ? `अमान्य मिति: ${currentY}-${currentM}-${currentD}`
+          : `Invalid calendar date: ${currentY}-${currentM}-${currentD}`
+      );
       return;
     }
-    const h = Math.min(23, Math.max(0, parseInt(hour, 10) || 0));
-    const min = Math.min(59, Math.max(0, parseInt(minute, 10) || 0));
-    const s = Math.min(59, Math.max(0, parseInt(second, 10) || 0));
-    const latitude = parseFloat(lat) || 0;
-    const longitude = parseFloat(lon) || 0;
+
+    if (!placeResolved) {
+      setFormError(
+        lang === "ne"
+          ? "स्थान सूचीबाट एउटा विकल्प छान्नुहोस्, वा अक्षांश/देशान्तर आफैँ सम्पादन गर्नुहोस्।"
+          : "Select a place from the suggestions, or edit the latitude and longitude manually."
+      );
+      return;
+    }
+
+    const latitude = parseFloat(lat);
+    const longitude = parseFloat(lon);
+    if (
+      Number.isNaN(latitude) ||
+      Number.isNaN(longitude) ||
+      (latitude === 0 && longitude === 0) ||
+      Math.abs(latitude) > 90 ||
+      Math.abs(longitude) > 180
+    ) {
+      setFormError(
+        lang === "ne"
+          ? "अक्षांश र देशान्तर मान्य हुनुपर्छ (०,० हुँदैन)। अर्को स्थान छान्नुहोस् वा आफैँ भर्नुहोस्।"
+          : "Latitude and longitude must be valid (not 0, 0). Select another place or enter coordinates manually."
+      );
+      return;
+    }
+
+    const h = birthTimeUnknown ? 12 : Math.min(23, Math.max(0, parseInt(hour, 10) || 0));
+    const min = birthTimeUnknown ? 0 : Math.min(59, Math.max(0, parseInt(minute, 10) || 0));
+    const s = birthTimeUnknown ? 0 : Math.min(59, Math.max(0, parseInt(second, 10) || 0));
 
     onSubmit({
       year: y,
@@ -469,19 +528,27 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
       place_name: place,
       ayanamsa,
       house_system: houseSystem,
+      birth_time_known: !birthTimeUnknown,
     });
   };
 
-  return (
-    <form onSubmit={handleSubmit} className="card" style={{ padding: "var(--space-6)", position: "relative" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-4)", flexWrap: "wrap", gap: "var(--space-3)" }}>
-        <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, display: "flex", alignItems: "center", gap: "var(--space-2)", color: "var(--text-high)" }}>
-          <Compass size={16} color="var(--gold-vivid)" aria-hidden="true" />
-          {t.birthForm.title}
-        </h3>
+  const ayanamsaLabel =
+    ({
+      jhora_lahiri: "JHora Lahiri",
+      lahiri: "True Lahiri",
+      raman: "B.V. Raman",
+      krishnamurti: "KP",
+      tropical: "Sayana",
+    } as Record<string, string>)[ayanamsa] || ayanamsa;
 
-        {/* Preset quick buttons & Randomizer */}
-        <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}>
+  return (
+    <form onSubmit={handleSubmit} className="card birth-form-card">
+      <div className="birth-form-head">
+        <h3>{t.birthForm.title}</h3>
+      </div>
+
+      {/* Preset quick buttons & Randomizer */}
+      <div className="birth-form-presets" role="group" aria-label={lang === "ne" ? "द्रुत प्रिसेट" : "Quick presets"}>
           <button
             type="button"
             onClick={() => {
@@ -534,7 +601,6 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               {p.name.split(",")[0]}
             </button>
           ))}
-        </div>
       </div>
 
       {formError && (
@@ -553,7 +619,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "var(--space-4)" }}>
+      <div className="birth-form-grid">
         {/* Date */}
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "var(--space-1)" }}>
@@ -570,7 +636,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                   window.dispatchEvent(new CustomEvent("calendarSystemChanged", { detail: "gregorian" }));
                 }}
                 className={`chip${calendarSystem === "gregorian" ? " active" : ""}`}
-                style={{ fontSize: "11px", padding: "1px 6px", height: "auto", lineHeight: "16px" }}
+                style={{ fontSize: "12px", padding: "2px 8px", height: "auto", lineHeight: "18px" }}
               >
                 AD
               </button>
@@ -582,7 +648,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                   window.dispatchEvent(new CustomEvent("calendarSystemChanged", { detail: "bikram" }));
                 }}
                 className={`chip${calendarSystem === "bikram" ? " active" : ""}`}
-                style={{ fontSize: "11px", padding: "1px 6px", height: "auto", lineHeight: "16px" }}
+                style={{ fontSize: "12px", padding: "2px 8px", height: "auto", lineHeight: "18px" }}
               >
                 BS (वि.सं.)
               </button>
@@ -690,39 +756,77 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
-              value={hour}
+              value={birthTimeUnknown ? "12" : hour}
               onChange={(e) => handleHourChange(e.target.value)}
               onBlur={handleHourBlur}
               placeholder="HH"
               aria-label="Birth hour"
-              required
+              disabled={birthTimeUnknown}
+              required={!birthTimeUnknown}
             />
             <input
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
-              value={minute}
+              value={birthTimeUnknown ? "00" : minute}
               onChange={(e) => handleMinuteChange(e.target.value)}
               onBlur={handleMinuteBlur}
               placeholder="MM"
               aria-label="Birth minute"
-              required
+              disabled={birthTimeUnknown}
+              required={!birthTimeUnknown}
             />
             <input
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
-              value={second}
+              value={birthTimeUnknown ? "00" : second}
               onChange={(e) => handleSecondChange(e.target.value)}
               onBlur={handleSecondBlur}
               placeholder="SS"
               aria-label="Birth second"
+              disabled={birthTimeUnknown}
             />
           </div>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              marginTop: "var(--space-2)",
+              fontSize: "var(--type-micro)",
+              color: "var(--text-mid)",
+              cursor: "pointer",
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={birthTimeUnknown}
+              onChange={(e) => handleUnknownTimeToggle(e.target.checked)}
+              style={{ width: "auto", accentColor: "var(--gold-primary)" }}
+            />
+            {lang === "ne" ? "मलाई जन्म समय थाहा छैन" : "I don't know my birth time"}
+          </label>
+          {birthTimeUnknown && (
+            <p
+              role="status"
+              style={{
+                marginTop: "var(--space-1-5)",
+                fontSize: "var(--type-micro)",
+                lineHeight: 1.45,
+                color: "var(--gold-bright)",
+                margin: 0,
+              }}
+            >
+              {lang === "ne"
+                ? "हामी दिउँसो १२:०० बजे प्रयोग गर्नेछौँ। राशि, नक्षत्र र दशा भरपर्दा रहन्छन्, तर लग्न र भाव सर्न सक्छन् — कुण्डली नजिकबाट जाँच्नुहोस्।"
+                : "We use 12:00 noon as a neutral placeholder. Your Rashi, Nakshatra and Dasha stay reliable, but the Lagna and house positions may shift — check them carefully."}
+            </p>
+          )}
         </div>
 
         {/* Place Search Autocomplete */}
-        <div ref={dropdownRef} style={{ position: "relative" }}>
+        <div ref={dropdownRef} className="birth-field-place">
           <label style={{ fontSize: "var(--type-label)", color: "var(--text-mid)", display: "flex", alignItems: "center", gap: "var(--space-1)", marginBottom: "var(--space-1)" }}>
             <MapPin size={13} aria-hidden="true" /> {t.birthForm.place}
           </label>
@@ -814,8 +918,13 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <Compass size={14} color="var(--gold-vivid)" aria-hidden="true" />
             <span style={{ fontSize: "0.86rem", fontWeight: 600, color: "var(--text-high)" }}>
-              {place || "Custom Location"}
+              {place || (lang === "ne" ? "आफ्नै स्थान" : "Custom Location")}
             </span>
+            {!placeResolved && (
+              <span className="badge badge-amber" style={{ fontSize: "0.72rem" }}>
+                {lang === "ne" ? "सूचीबाट छानिएको छैन" : "Not selected from list"}
+              </span>
+            )}
           </div>
           <span style={{ color: "var(--border-subtle)" }}>•</span>
           <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.82rem", color: "var(--text-mid)" }}>
@@ -943,14 +1052,23 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
         </div>
       )}
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "var(--space-4)", paddingTop: "var(--space-4)", borderTop: "1px solid var(--border-subtle)", flexWrap: "wrap", gap: "var(--space-3)" }}>
-        <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexWrap: "wrap" }}>
-          <Settings size={15} color="var(--text-mid)" aria-hidden="true" />
-          <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", width: "100%", maxWidth: "100%", minWidth: 0 }}>
+      <div className="birth-form-actions">
+        <details className="birth-advanced">
+          <summary>
+            <span className="birth-advanced-label">
+              <Settings size={14} aria-hidden="true" />
+              {lang === "ne" ? "गणना सेटिङ" : "Calculation settings"}
+            </span>
+            <span className="birth-advanced-current">
+              {ayanamsaLabel} · {houseSystem}
+            </span>
+          </summary>
+          <div className="birth-advanced-body">
+            <label htmlFor="birth-ayanamsa">Ayanamsa</label>
             <select
+              id="birth-ayanamsa"
               value={ayanamsa}
               onChange={(e) => setAyanamsa(e.target.value)}
-              style={{ width: "auto", maxWidth: "100%", minWidth: 0, flex: "1 1 180px" }}
               aria-label="Ayanamsa calculation system"
             >
               <option value="jhora_lahiri">JHora Lahiri (Calibrated)</option>
@@ -959,10 +1077,11 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               <option value="krishnamurti">KP (Krishnamurti)</option>
               <option value="tropical">Sayana (Tropical)</option>
             </select>
+            <label htmlFor="birth-house-system">House system</label>
             <select
+              id="birth-house-system"
               value={houseSystem}
               onChange={(e) => setHouseSystem(e.target.value)}
-              style={{ width: "auto", maxWidth: "100%", minWidth: 0, flex: "1 1 180px" }}
               aria-label="House division system"
             >
               <option value="WholeSign">Whole Sign (Vedic Default)</option>
@@ -970,9 +1089,9 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               <option value="Equal">Equal House</option>
             </select>
           </div>
-        </div>
+        </details>
 
-        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--space-2)", marginLeft: "auto" }}>
+        <div className="birth-form-buttons">
           {onLoadSample && (
             <button
               type="button"
@@ -980,16 +1099,11 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               onClick={onLoadSample}
               className="btn-secondary"
             >
-              {lang === "ne" ? "नमूना कुण्डली लोड गर्नुहोस्" : "Load Sample Chart"}
+              {lang === "ne" ? "नमूना कुण्डली" : "Load sample"}
             </button>
           )}
           {onCancel && (
-            <button
-              type="button"
-              onClick={onCancel}
-              className="btn-ghost"
-              style={{ padding: "8px 14px" }}
-            >
+            <button type="button" onClick={onCancel} className="btn-ghost">
               {lang === "ne" ? "रद्द गर्नुहोस्" : "Cancel"}
             </button>
           )}

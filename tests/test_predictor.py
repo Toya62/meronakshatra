@@ -189,8 +189,17 @@ class TestDomainEvaluators:
 
     def test_evaluate_all_domains(self, sample_chart):
         all_preds = evaluate_all_domains(sample_chart)
-        assert len(all_preds) == 5
-        for cat in ("career", "relationship", "wealth", "spiritual_dharma", "health"):
+        assert len(all_preds) == 8
+        for cat in (
+            "career",
+            "relationship",
+            "wealth",
+            "spiritual_dharma",
+            "health",
+            "education",
+            "children",
+            "foreign_travel",
+        ):
             assert cat in all_preds
             assert isinstance(all_preds[cat], DomainPrediction)
 
@@ -209,6 +218,6 @@ class TestDomainEvaluators:
 
     def test_chart_get_predictions_method(self, sample_chart):
         preds = sample_chart.get_predictions()
-        assert len(preds) == 5
+        assert len(preds) == 8
         career = sample_chart.get_predictions(domain="career")
         assert career.domain == DomainCategory.CAREER

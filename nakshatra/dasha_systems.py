@@ -1,4 +1,4 @@
-"""Extended Vedic Dasha Systems: Yogini (36y) and Tribhagi (80y/40y).
+"""Extended Vedic Dasha Systems: Yogini (36y) and Tribhagi (40y cycle, 120y).
 
 Deterministic sidereal Moon-nakshatra-based calculations matching classical
 Brihat Parashara Hora Shastra and Nepali Panchanga Nirnayak conventions.
@@ -25,7 +25,7 @@ YOGINI_SEQUENCE: tuple[tuple[str, str, int], ...] = (
 )
 
 
-# 9 Vimshottari lords & base years (scaled 2/3 for balanced Tribhagi, 1/3 for unbalanced)
+# 9 Vimshottari lords & base years; Tribhagi uses one third of each period.
 VIMSHOTTARI_BASE: tuple[tuple[str, int], ...] = (
     ("Ketu", 7),
     ("Venus", 20),
@@ -157,13 +157,21 @@ def calculate_tribhagi_dasha(
     moon_lon: float,
     birth_dt: datetime,
     mode: Literal["balanced", "unbalanced"] = "balanced",
-    cycles: int = 2,
+    cycles: int = 3,
     reference_dt: datetime | None = None,
 ) -> dict[str, Any]:
-    """Compute Tribhagi Dasha (80-year balanced = 2/3 Vimshottari, or 40-year unbalanced = 1/3)."""
+    """Compute classical Tribhagi Dasha of Vimshottari.
+
+    Each Vimshottari period is divided into three equal parts (1/3), so one
+    round of the nine lords lasts 40 years and three rounds (the default)
+    cover 120 years. ``mode`` is accepted only for API backwards
+    compatibility: both ``balanced`` and ``unbalanced`` now use the classical
+    1/3 scale and 3-cycle default; the old 2/3 (80-year) variant is not
+    classical Tribhagi.
+    """
     nak_idx, remaining_frac = _nakshatra_progress(moon_lon)
     start_idx = nak_idx % 9
-    scale = (2.0 / 3.0) if mode == "balanced" else (1.0 / 3.0)
+    scale = 1.0 / 3.0
     cycle_years = round(120.0 * scale, 2)
 
     cursor = birth_dt

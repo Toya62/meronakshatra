@@ -11,9 +11,9 @@ import { useLanguage } from "@/context/LanguageContext";
 import {
   ShieldCheck,
   Sparkles,
-  AlertTriangle,
   Flame,
   Compass,
+  Info,
 } from "lucide-react";
 
 interface Props {
@@ -173,24 +173,54 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
           </div>
         </div>
 
-        {/* Sade Sati Alert Banner */}
+        {/* Belief-based, optional remedies notice */}
+        <div
+          role="note"
+          style={{
+            marginTop: "var(--space-4)",
+            padding: "var(--space-2-5) var(--space-3)",
+            background: "var(--bg-subtle)",
+            border: "1px solid var(--border-subtle)",
+            borderRadius: "var(--radius-md)",
+            display: "flex",
+            alignItems: "flex-start",
+            gap: "var(--space-2)",
+            fontSize: "var(--type-micro)",
+            color: "var(--text-mid)",
+            lineHeight: 1.5,
+          }}
+        >
+          <Info size={14} color="var(--gold-vivid)" style={{ flexShrink: 0, marginTop: "2px" }} aria-hidden="true" />
+          <span>
+            {lang === "ne"
+              ? "यी परम्परागत, कम खर्चिला उपाय हुन्। यी विश्वासमा आधारित र स्वैच्छिक हुन्छन्; चिकित्सा, कानुनी वा वित्तीय सल्लाहको विकल्प होइनन्। कुनै रत्न खरिद गर्नु आवश्यक छैन।"
+              : "These are traditional, low-cost remedies. They are belief-based and optional, and they do not replace medical, legal, or financial advice. No gemstone purchase is needed."}
+          </span>
+        </div>
+
+        {/* Sade Sati: calm, non-alarming note */}
         {isSadeSatiActive && (
           <div
             style={{
-              marginTop: "var(--space-4)",
+              marginTop: "var(--space-3)",
               padding: "var(--space-3) var(--space-4)",
-              background: "rgba(234, 179, 8, 0.12)",
-              border: "1px solid var(--amber)",
+              background: "var(--bg-subtle)",
+              border: "1px solid var(--border-subtle)",
               borderRadius: "var(--radius-md)",
               display: "flex",
-              alignItems: "center",
+              alignItems: "flex-start",
               gap: "var(--space-3)",
             }}
           >
-            <AlertTriangle size={18} color="var(--amber)" style={{ flexShrink: 0 }} />
-            <div style={{ fontSize: "var(--type-small)", color: "var(--text-high)" }}>
-              <strong style={{ color: "var(--amber)" }}>{lang === "ne" ? "शनि गोचर सूचना: " : "Saturn Gochar Notice: "}</strong>
-              <span>{report.sade_sati_status}. {lang === "ne" ? "विशेष शनिबार छाया दान तथा कालो कुकुरको सेवा सिफारिस गरिएको छ।" : "Special Saturday Chhaya Dāna and black dog seva recommended below."}</span>
+            <Info size={17} color="var(--gold-vivid)" style={{ flexShrink: 0, marginTop: "2px" }} aria-hidden="true" />
+            <div style={{ fontSize: "var(--type-small)", color: "var(--text-high)", lineHeight: 1.5 }}>
+              <strong>{lang === "ne" ? "शनि गोचर (साढेसाती) सक्रिय छ: " : "Saturn transit (Sade Sati) is active: "}</strong>
+              <span>{report.sade_sati_status}. </span>
+              <span style={{ color: "var(--text-mid)" }}>
+                {lang === "ne"
+                  ? "यो अवधि धैर्य र अनुशासन सिक्ने समय मानिन्छ। धेरै मानिसले यो गोचर बिना ठूलो कष्ट पार गर्छन्। परम्परागत रूपमा शनिबार दान र सेवा गरिन्छ।"
+                  : "This period is traditionally seen as a time for patience and steady effort. Many people pass through it without major hardship. Saturday charity and service are traditional practices."}
+              </span>
             </div>
           </div>
         )}
@@ -235,12 +265,12 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
                   {plan.steps.map((s) => (
                     <div key={s.planet} style={{ background: "var(--bg-input)", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)", fontSize: "var(--type-small)" }}>
                       <strong style={{ color: "var(--gold-vivid)" }}>{s.planet}</strong>
-                      <span style={{ color: "var(--text-mid)" }}> · {s.action}</span>
+                                <span style={{ color: "var(--text-mid)" }}> · {s.action}</span>
                       <span style={{ display: "block", color: "var(--text-mid)", marginTop: "2px" }}>
-                        Seva: {s.seva} · {s.frequency} · {s.start_date} to {s.end_date}
+                        {lang === "ne" ? "सेवा:" : "Seva:"} {s.seva} · {s.frequency} · {s.start_date} {lang === "ne" ? "देखि" : "to"} {s.end_date}
                       </span>
                       <span style={{ display: "block", color: "var(--text-muted)", marginTop: "2px" }}>
-                        Avoid: {s.savdhani}
+                        {lang === "ne" ? "बच्नुपर्ने:" : "Avoid:"} {s.savdhani}
                       </span>
                     </div>
                   ))}
@@ -251,7 +281,7 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
         </div>
       )}
 
-      {/* ── Lal Kitab Golden Rules & Strict Precautions Card ── */}
+      {/* ── Lal Kitab Traditional Guidance Card ── */}
       <div
         className="card"
         style={{
@@ -267,7 +297,7 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
             <Flame size={17} color="var(--gold-vivid)" />
             <h3 style={{ fontSize: "var(--type-body)", fontWeight: 700, color: "var(--gold-vivid)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-              {t.remedies.goldenRules}
+              {lang === "ne" ? "परम्परागत निर्देशन" : "Traditional guidance"}
             </h3>
           </div>
           <button type="button" className="chip" style={{ fontSize: "var(--type-micro)" }}>
@@ -278,20 +308,44 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
         {showPrecautions && (
           <div style={{ marginTop: "var(--space-3)", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(var(--size-xl), 1fr))", gap: "var(--space-3)", fontSize: "var(--type-micro)" }}>
             <div style={{ background: "var(--bg-input)", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}>
-              <strong style={{ color: "var(--gold-vivid)", display: "block", marginBottom: "var(--space-0-5)" }}>{t.remedies.daytimeRuleTitle}</strong>
-              <span style={{ color: "var(--text-mid)" }}>{t.remedies.daytimeRuleDesc}</span>
+              <strong style={{ color: "var(--gold-vivid)", display: "block", marginBottom: "var(--space-0-5)" }}>
+                {lang === "ne" ? "दिनको उज्यालोमा गर्नुहोस्" : "Do remedies in daylight"}
+              </strong>
+              <span style={{ color: "var(--text-mid)" }}>
+                {lang === "ne"
+                  ? "परम्परागत लाल किताब उपाय सूर्योदयदेखि सूर्यास्तसम्म गरिन्छ। राति नगर्नुहोस्।"
+                  : "Traditional Lal Kitab remedies are done between sunrise and sunset. Skip them at night."}
+              </span>
             </div>
             <div style={{ background: "var(--bg-input)", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}>
-              <strong style={{ color: "var(--gold-vivid)", display: "block", marginBottom: "var(--space-0-5)" }}>{t.remedies.count43Title}</strong>
-              <span style={{ color: "var(--text-mid)" }}>{t.remedies.count43Desc}</span>
+              <strong style={{ color: "var(--gold-vivid)", display: "block", marginBottom: "var(--space-0-5)" }}>
+                {lang === "ne" ? "एक पटकमा एक उपाय, ४३ दिन" : "One practice at a time, 43 days"}
+              </strong>
+              <span style={{ color: "var(--text-mid)" }}>
+                {lang === "ne"
+                  ? "एक पटकमा एउटै ग्रहको एउटै उपाय ४०–४३ दिन निरन्तर गर्नुहोस्। छुटेमा फेरि पहिलो दिनबाट सुरु गर्नुहोस्।"
+                  : "Choose one planet and one remedy at a time for 40–43 consecutive days. If you miss a day, start again from day one."}
+              </span>
             </div>
             <div style={{ background: "var(--bg-input)", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}>
-              <strong style={{ color: "var(--rose)", display: "block", marginBottom: "var(--space-0-5)" }}>{t.remedies.exaltedRuleTitle}</strong>
-              <span style={{ color: "var(--text-mid)" }}>{t.remedies.exaltedRuleDesc}</span>
+              <strong style={{ color: "var(--gold-vivid)", display: "block", marginBottom: "var(--space-0-5)" }}>
+                {lang === "ne" ? "पहिले नै बलियो ग्रहलाई बलियो नबनाउनुहोस्" : "Do not strengthen an already strong planet"}
+              </strong>
+              <span style={{ color: "var(--text-mid)" }}>
+                {lang === "ne"
+                  ? "स्वराशि वा उच्च राशिमा रहेको ग्रहका लागि रत्न वा बल बढाउने उपाय नगर्नुहोस्; मन्त्र, दान र सेवा पर्याप्त हुन्छन्।"
+                  : "Skip gemstones and strength-building practices for planets in their own or exalted sign. Mantra, charity and service are enough."}
+              </span>
             </div>
             <div style={{ background: "var(--bg-input)", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}>
-              <strong style={{ color: "var(--cyan-vivid)", display: "block", marginBottom: "var(--space-0-5)" }}>{t.remedies.cleanRooftopsTitle}</strong>
-              <span style={{ color: "var(--text-mid)" }}>{t.remedies.cleanRooftopsDesc}</span>
+              <strong style={{ color: "var(--gold-vivid)", display: "block", marginBottom: "var(--space-0-5)" }}>
+                {lang === "ne" ? "घर सफा राख्नुहोस्" : "Keep the home clean"}
+              </strong>
+              <span style={{ color: "var(--text-mid)" }}>
+                {lang === "ne"
+                  ? "छानामाथि वा भर्याङमुनि बिग्रेका विद्युतीय सामान, जलेका बल्ब, खिया लागेका फलाम वा भाँचिएका फर्निचर नराख्नुहोस्।"
+                  : "Do not keep broken electrical items, fused bulbs, rusted iron or broken furniture on the roof or under stairs."}
+              </span>
             </div>
           </div>
         )}
@@ -361,7 +415,7 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
                         border: `1px solid ${isHigh ? "var(--rose)" : isMod ? "var(--amber)" : "var(--cyan-vivid)"}`,
                       }}
                     >
-                      {isHigh ? (lang === "ne" ? "उच्च तीव्रता" : "High Severity") : isMod ? (lang === "ne" ? "मध्यम तीव्रता" : "Moderate Severity") : (lang === "ne" ? "सामान्य तीव्रता" : "Low Severity")}
+                      {isHigh ? (lang === "ne" ? "उच्च प्राथमिकता" : "High priority") : isMod ? (lang === "ne" ? "मध्यम" : "Moderate") : (lang === "ne" ? "सामान्य" : "Low priority")}
                     </span>
                     <span className="chip" style={{ fontSize: "var(--type-micro)", padding: "0 var(--space-2)" }}>
                       {lang === "ne" ? "स्थिति:" : "Dignity:"} {p.dignity}
@@ -485,19 +539,19 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
                 </div>
               </div>
 
-              {/* 4. Strict Precautions (Savdhanis / Parhez) Alert Banner */}
+              {/* 4. Traditional cautions (Savdhanis) — neutral, non-alarming */}
               <div
                 style={{
-                  background: "var(--rose-dim)",
-                  border: "1px solid var(--rose)",
+                  background: "var(--bg-subtle)",
+                  border: "1px solid var(--border-subtle)",
                   borderRadius: "var(--radius-md)",
                   padding: "var(--space-3) var(--space-4)",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-1-5)" }}>
-                  <AlertTriangle size={15} color="var(--rose)" />
-                  <strong style={{ fontSize: "var(--type-small)", color: "var(--rose)", textTransform: "uppercase", letterSpacing: "0.03em" }}>
-                    {t.remedies.strictPrecautions}
+                  <Info size={15} color="var(--gold-vivid)" />
+                  <strong style={{ fontSize: "var(--type-small)", color: "var(--text-high)", textTransform: "uppercase", letterSpacing: "0.03em" }}>
+                    {lang === "ne" ? "परम्परागत ध्यान" : "Traditional cautions"}
                   </strong>
                 </div>
                 <ul style={{ paddingLeft: "var(--space-4)", margin: 0, fontSize: "var(--type-small)", color: "var(--text-high)", lineHeight: 1.5 }}>
@@ -515,7 +569,7 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
                   {t.remedies.daytimeTag}
                 </span>
                 <span style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>
-                  {lang === "ne" ? "४३ दिन नबिराई सम्पन्न गर्नुहोस्" : "Must be performed unbroken for 43 days"}
+                  {lang === "ne" ? "परम्परागत रूपमा ४३ दिनसम्म गरिन्छ" : "Traditionally observed for 43 consecutive days"}
                 </span>
               </div>
             </div>

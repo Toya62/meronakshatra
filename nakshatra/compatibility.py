@@ -554,7 +554,7 @@ def _unknown_kuta(
         is_favorable=False,
         notes=(
             f"Unknown Moon nakshatra ({bride_val or 'Unknown'} / "
-            f"{groom_val or 'Unknown'}) — {name} cannot be evaluated"
+            f"{groom_val or 'Unknown'}): {name} cannot be evaluated"
         ),
     )
 
@@ -908,7 +908,7 @@ def calculate_extended_kutas(
     )
 
     # 2. Stree Deergha: Groom nakshatra MORE THAN 13 away from bride
-    # (classical rule: "beyond the 13th" / "more than 13" — so exactly 13
+    # (classical rule: "beyond the 13th" / "more than 13": so exactly 13
     # is NOT favourable; the old code used >= 13, contradicting this).
     stree_deergha_favorable = d_b_to_g > 13
     stree_deergha_kuta = KutaScore(
@@ -967,13 +967,13 @@ def calculate_extended_kutas(
 # Kuja Dosha (Manglik) Engine
 # ---------------------------------------------------------------------------
 
-# Kuja Dosha (Manglik) houses — THE single house set used by this module,
+# Kuja Dosha (Manglik) houses: THE single house set used by this module,
 # nakshatra.remedies and nakshatra.predictor (both import MANGLIK_HOUSES;
 # do not redefine it there). Chosen set: {1, 2, 4, 7, 8, 12}, counted from
 # Lagna, Moon and Venus.
 # Why this set and not the stricter Lagna-only {1, 4, 7, 8, 12}: the oldest
 # verse (BPHS II, ch. 80, v. 47) names only 12th/4th/7th/8th from the
-# Ascendant (+ Lagna itself) with no 2nd house and no Moon/Venus count — but
+# Ascendant (+ Lagna itself) with no 2nd house and no Moon/Venus count: but
 # the fuller matching formulation this engine implements (three reference
 # points, weighted Lagna 1.0 / Moon 0.5 / Venus 0.25) is the widespread later
 # convention (AstroSage/Drik; South Indian practice adds the 2nd, the house
@@ -1204,7 +1204,7 @@ def calculate_compatibility(
 
     # Overall recommendation
     if total_pts >= 28.0 and kuja_report.is_compatible and not nadi.dosha_present:
-        rec = "Strongly Recommended (Uttama Match with harmonious celestial alignment)"
+        rec = "Strongly Recommended (Uttama Match)"
     elif total_pts >= 18.0 and kuja_report.is_compatible:
         rec = "Recommended with standard compatibility (Madhyama Match)"
     elif total_pts >= 18.0 and not kuja_report.is_compatible:

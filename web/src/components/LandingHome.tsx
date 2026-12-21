@@ -225,8 +225,8 @@ export const LandingHome: React.FC<Props> = ({
           </h1>
           <p className="landing-dek">
             {isNe
-              ? "Swiss Ephemeris गणना, शास्त्रीय पाराशरी अध्ययन र आजको पञ्चाङ्ग — अंग्रेजी र नेपालीमा। सुरु गर्न खाता चाहिँदैन।"
-              : "Swiss Ephemeris calculations, classical Parashari readings, and today's panchanga — in English and Nepali. No account is needed to begin."}
+              ? "Swiss Ephemeris गणना, शास्त्रीय पाराशरी अध्ययन र आजको पञ्चाङ्ग: अंग्रेजी र नेपालीमा। सुरु गर्न खाता चाहिँदैन।"
+              : "Swiss Ephemeris calculations, classical Parashari readings, and today's panchanga: in English and Nepali. No account is needed to begin."}
           </p>
           <ul className="landing-dateline" aria-label={isNe ? "गणना विवरण" : "Calculation facts"}>
             <li>Swiss Ephemeris</li>
@@ -363,7 +363,7 @@ export const LandingHome: React.FC<Props> = ({
               {panchangaCells.map((cell) => (
                 <div key={cell.label} className="panchanga-cell">
                   <dt>{cell.label}</dt>
-                  <dd>{cell.value || "—"}</dd>
+                  <dd>{cell.value || "Not available"}</dd>
                 </div>
               ))}
             </dl>

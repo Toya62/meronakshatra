@@ -31,7 +31,6 @@ interface Props {
 
 interface GrahaStyle {
   abbr: string;
-  glyph: string;
   name: string;
   color: string;
   bg: string;
@@ -39,16 +38,16 @@ interface GrahaStyle {
 }
 
 const GRAHA_STYLES: Record<string, GrahaStyle> = {
-  Asc: { abbr: "ASC", glyph: "⟐", name: "Ascendant", color: "var(--graha-asc, #fde047)", bg: "rgba(253, 224, 71, 0.18)", border: "rgba(253, 224, 71, 0.55)" },
-  Su:  { abbr: "Su",  glyph: "☉",  name: "Sun",       color: "var(--graha-sun, #f59e0b)", bg: "rgba(245, 158, 11, 0.16)", border: "rgba(245, 158, 11, 0.45)" },
-  Mo:  { abbr: "Mo",  glyph: "☽",  name: "Moon",      color: "var(--graha-moon, #e2e8f0)", bg: "rgba(148, 163, 184, 0.16)", border: "rgba(148, 163, 184, 0.45)" },
-  Ma:  { abbr: "Ma",  glyph: "♂",  name: "Mars",      color: "var(--graha-mars, #f87171)", bg: "rgba(248, 113, 113, 0.16)", border: "rgba(248, 113, 113, 0.45)" },
-  Me:  { abbr: "Me",  glyph: "☿",  name: "Mercury",   color: "var(--graha-mercury, #34d399)", bg: "rgba(52, 211, 153, 0.16)", border: "rgba(52, 211, 153, 0.45)" },
-  Ju:  { abbr: "Ju",  glyph: "♃",  name: "Jupiter",   color: "var(--graha-jupiter, #fbbf24)", bg: "rgba(251, 191, 36, 0.16)", border: "rgba(251, 191, 36, 0.45)" },
-  Ve:  { abbr: "Ve",  glyph: "♀",  name: "Venus",     color: "var(--graha-venus, #f472b6)", bg: "rgba(244, 114, 182, 0.16)", border: "rgba(244, 114, 182, 0.45)" },
-  Sa:  { abbr: "Sa",  glyph: "♄",  name: "Saturn",    color: "var(--graha-saturn, #93c5fd)", bg: "rgba(147, 197, 253, 0.16)", border: "rgba(147, 197, 253, 0.45)" },
-  Ra:  { abbr: "Ra",  glyph: "☊",  name: "Rahu",      color: "var(--graha-rahu, #c084fc)", bg: "rgba(192, 132, 252, 0.16)", border: "rgba(192, 132, 252, 0.45)" },
-  Ke:  { abbr: "Ke",  glyph: "☋",  name: "Ketu",      color: "var(--graha-ketu, #cbd5e1)", bg: "rgba(203, 213, 225, 0.16)", border: "rgba(203, 213, 225, 0.45)" },
+  Asc: { abbr: "ASC", name: "Ascendant", color: "var(--graha-asc, #fde047)", bg: "rgba(253, 224, 71, 0.18)", border: "rgba(253, 224, 71, 0.55)" },
+  Su:  { abbr: "Su",  name: "Sun",       color: "var(--graha-sun, #f59e0b)", bg: "rgba(245, 158, 11, 0.16)", border: "rgba(245, 158, 11, 0.45)" },
+  Mo:  { abbr: "Mo",  name: "Moon",      color: "var(--graha-moon, #e2e8f0)", bg: "rgba(148, 163, 184, 0.16)", border: "rgba(148, 163, 184, 0.45)" },
+  Ma:  { abbr: "Ma",  name: "Mars",      color: "var(--graha-mars, #f87171)", bg: "rgba(248, 113, 113, 0.16)", border: "rgba(248, 113, 113, 0.45)" },
+  Me:  { abbr: "Me",  name: "Mercury",   color: "var(--graha-mercury, #34d399)", bg: "rgba(52, 211, 153, 0.16)", border: "rgba(52, 211, 153, 0.45)" },
+  Ju:  { abbr: "Ju",  name: "Jupiter",   color: "var(--graha-jupiter, #fbbf24)", bg: "rgba(251, 191, 36, 0.16)", border: "rgba(251, 191, 36, 0.45)" },
+  Ve:  { abbr: "Ve",  name: "Venus",     color: "var(--graha-venus, #f472b6)", bg: "rgba(244, 114, 182, 0.16)", border: "rgba(244, 114, 182, 0.45)" },
+  Sa:  { abbr: "Sa",  name: "Saturn",    color: "var(--graha-saturn, #93c5fd)", bg: "rgba(147, 197, 253, 0.16)", border: "rgba(147, 197, 253, 0.45)" },
+  Ra:  { abbr: "Ra",  name: "Rahu",      color: "var(--graha-rahu, #c084fc)", bg: "rgba(192, 132, 252, 0.16)", border: "rgba(192, 132, 252, 0.45)" },
+  Ke:  { abbr: "Ke",  name: "Ketu",      color: "var(--graha-ketu, #cbd5e1)", bg: "rgba(203, 213, 225, 0.16)", border: "rgba(203, 213, 225, 0.45)" },
 };
 
 const SIGN_NAMES_TO_NUM: Record<string, number> = {
@@ -73,17 +72,17 @@ const ZODIAC_METADATA: Record<number, { english: string; sanskrit: string; lord:
 
 const BHAVA_METADATA: Record<number, { title: string; sanskrit: string; classification: string; significations: string }> = {
   1:  { title: "1st House", sanskrit: "Tanu Bhava",    classification: "Kendra & Trikona (Dharma)", significations: "Self, physical vitality, constitution & character" },
-  2:  { title: "2nd House", sanskrit: "Dhana Bhava",   classification: "Dhana & Panaphara (Artha) · Maraka (house of care)", significations: "Wealth, family heritage, speech & resources" },
+  2:  { title: "2nd House", sanskrit: "Dhana Bhava",   classification: "Dhana & Panaphara (Artha) · Maraka (care and continuity)", significations: "Wealth, family heritage, speech & resources" },
   3:  { title: "3rd House", sanskrit: "Sahaja Bhava",  classification: "Upachaya & Apoklima (Kama)", significations: "Courage, initiative, siblings & willpower" },
   4:  { title: "4th House", sanskrit: "Sukha Bhava",   classification: "Kendra (Moksha)", significations: "Mother, peace of mind, home, land & heart" },
-  5:  { title: "5th House", sanskrit: "Putra Bhava",   classification: "Trikona (Dharma)", significations: "Intellect, past-life merit (Purva Punya) & creativity" },
+  5:  { title: "5th House", sanskrit: "Putra Bhava",   classification: "Trikona (Dharma)", significations: "Intellect, Purva Punya & creativity" },
   6:  { title: "6th House", sanskrit: "Ari/Roga Bhava", classification: "Dusthana & Upachaya (Artha)", significations: "Service, debt, competitors & health resilience" },
-  7:  { title: "7th House", sanskrit: "Kalatra Bhava", classification: "Kendra & Kalatra (Kama) · Maraka (house of care)", significations: "Spouse, partnership, contracts & public dealings" },
+  7:  { title: "7th House", sanskrit: "Kalatra Bhava", classification: "Kendra & Kalatra (Kama) · Maraka (care and continuity)", significations: "Spouse, partnership, contracts & public dealings" },
   8:  { title: "8th House", sanskrit: "Randhra Bhava", classification: "Dusthana (Moksha)", significations: "Transformation, shared resources, research & sudden change" },
-  9:  { title: "9th House", sanskrit: "Dharma Bhava",  classification: "Trikona (Dharma)", significations: "Destiny, higher philosophy, guru, father & divine grace" },
+  9:  { title: "9th House", sanskrit: "Dharma Bhava",  classification: "Trikona (Dharma)", significations: "Destiny, higher philosophy, guru, father & guidance from teachers and elders" },
   10: { title: "10th House", sanskrit: "Karma Bhava",  classification: "Kendra & Upachaya (Artha)", significations: "Career, public stature, authority & life work" },
   11: { title: "11th House", sanskrit: "Labha Bhava",  classification: "Upachaya (Kama)", significations: "Gains, fulfillment of hopes, elder peers & networks" },
-  12: { title: "12th House", sanskrit: "Vyaya Bhava",  classification: "Dusthana (Moksha)", significations: "Moksha, foreign lands, sleep, solitude & spiritual liberation" },
+  12: { title: "12th House", sanskrit: "Vyaya Bhava",  classification: "Dusthana (Moksha)", significations: "Moksha, foreign lands, sleep, solitude & release and rest" },
 };
 
 interface PlanetBadgeData {
@@ -578,28 +577,37 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                     const posX = layout.dense ? (col === 0 ? -layout.colOffsetX : layout.colOffsetX) : 0;
                     const posY = (row - (rowCount - 1) / 2) * layout.stepY;
                     const style = GRAHA_STYLES[p.key] || {
-                      abbr: p.label, glyph: "•", name: p.name, color: "var(--text-high)", bg: "var(--bg-subtle)", border: "var(--border-subtle)"
+                      abbr: p.label, name: p.name, color: "var(--text-high)", bg: "var(--bg-subtle)", border: "var(--border-subtle)"
                     };
 
                     const labelText = lang === "ne"
-                      ? (t.planets.glyphs[p.name as keyof typeof t.planets.glyphs] || p.label)
+                      ? (t.planets.abbreviations[p.name as keyof typeof t.planets.abbreviations] || p.label)
                       : p.label;
                     const degreeText = layout.showDegrees && n <= 2 && p.degree ? num(p.degree) : undefined;
                     const baseParts = {
                       label: labelText,
                       retro: p.isRetro || undefined,
-                      dignity: Boolean(p.dignity?.symbol) || undefined,
                       degree: degreeText,
                     };
-
-                    // Keep the glyph on roomy chambers; side triangles drop it
-                    // when the pill would otherwise touch the border or rashi number.
-                    let glyph: string | undefined = layout.dense || tightSide ? undefined : style.glyph;
-                    if (tightSide && !layout.dense) {
-                      const withGlyph = estimateNorthIndianTokenWidth(layout.fontSize, { ...baseParts, glyph: style.glyph });
-                      if (withGlyph <= 92) glyph = style.glyph;
-                    }
-                    const pillWidth = estimateNorthIndianTokenWidth(layout.fontSize, { ...baseParts, glyph });
+                    // Text only pills: abbreviation, degree, R for retrograde.
+                    // The dignity word joins only when the pill still fits the
+                    // chamber; otherwise it is named in the inspector below.
+                    const dignityWord = p.dignity?.label || undefined;
+                    const widthBudget = layout.dense ? 0 : tightSide ? 92 : 118;
+                    const withDignity = dignityWord
+                      ? estimateNorthIndianTokenWidth(layout.fontSize, { ...baseParts, dignity: dignityWord })
+                      : 0;
+                    const shownDignity = dignityWord && withDignity <= widthBudget ? dignityWord : undefined;
+                    const pillWidth = estimateNorthIndianTokenWidth(layout.fontSize, {
+                      ...baseParts,
+                      dignity: shownDignity,
+                    });
+                    const pillAria = [
+                      p.name,
+                      p.degree ? `${p.degree}` : "",
+                      p.isRetro ? "retrograde" : "",
+                      p.dignity?.label || "",
+                    ].filter(Boolean).join(", ");
                     const isSelectedToken = selectedPlanet === p.name;
 
                     return (
@@ -610,7 +618,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                         data-pill-width={pillWidth}
                         role={onSelectPlanet ? "button" : undefined}
                         tabIndex={onSelectPlanet ? 0 : undefined}
-                        aria-label={onSelectPlanet ? `${p.name} details` : undefined}
+                        aria-label={onSelectPlanet ? `${pillAria}. Show details` : undefined}
                         aria-pressed={onSelectPlanet ? isSelectedToken : undefined}
                         style={{ cursor: onSelectPlanet ? "pointer" : undefined, outline: "none" }}
                         onClick={(e) => {
@@ -647,22 +655,19 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                           fontFamily="var(--font-sans)"
                           pointerEvents="none"
                         >
-                          {glyph && (
-                            <tspan fill={style.color}>{glyph} </tspan>
-                          )}
                           <tspan fill={style.color}>{labelText}</tspan>
                           {p.isRetro && (
                             <tspan fill="var(--amber)" fontSize={layout.fontSize - 1.5} fontWeight="800">
-                              {" ℞"}
+                              {" R"}
                             </tspan>
                           )}
-                          {p.dignity?.symbol && (
+                          {shownDignity && (
                             <tspan
                               fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
-                              fontSize={layout.fontSize - 1.5}
-                              fontWeight="800"
+                              fontSize={Math.max(9.5, layout.fontSize - 2.5)}
+                              fontWeight="700"
                             >
-                              {` ${p.dignity.symbol}`}
+                              {` ${shownDignity}`}
                             </tspan>
                           )}
                           {degreeText && (
@@ -732,17 +737,16 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                       const style = GRAHA_STYLES[p.key];
                       const pName = lang === "ne" ? (t.planets.names[p.name as keyof typeof t.planets.names] || p.name) : p.name;
                       const degText = p.degree ? ` ${num(p.degree)}` : "";
-                      const retroText = p.isRetro ? " ℞" : "";
-                      const digSym = p.dignity?.symbol ? ` ${p.dignity.symbol}` : "";
+                      const retroText = p.isRetro ? (lang === "ne" ? ", वक्री" : ", retrograde") : "";
                       const nakLabel = p.nakshatra
                         ? formatNakshatra(p.nakshatra, t.nakshatras.names, lang)
                         : "";
                       const nakAndDig = [nakLabel, p.dignity?.label || "Neutral"].filter(Boolean).join(" · ");
                       return (
                         <span key={idx} style={{ color: style?.color || "var(--text-high)", fontWeight: 600 }}>
-                          {style?.glyph} {pName}
+                          {pName}
                           <span style={{ color: "var(--text-mid)", fontWeight: 500, fontFamily: "var(--font-mono)" }}>
-                            {degText}{retroText}{digSym}
+                            {degText}{retroText}
                           </span>
                           {nakAndDig && (
                             <span style={{ color: "var(--text-low)", fontWeight: 400 }}>
@@ -790,18 +794,18 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
           }}
         >
           <span>
-            <span style={{ color: "var(--gold-bright)", fontWeight: 700 }}>■</span>{" "}
+            <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "var(--gold-bright)", verticalAlign: "-1px" }} />{" "}
             {lang === "ne" ? `छानिएको भाव ${num(selectedHouse)}` : `Selected house ${selectedHouse}`}
           </span>
           {aspectTargets.length > 0 && (
             <span>
-              <span style={{ color: "var(--cyan-vivid)", fontWeight: 700 }}>■</span>{" "}
+              <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "var(--cyan-vivid)", verticalAlign: "-1px" }} />{" "}
               {lang === "ne" ? "दृष्टि पर्ने भावहरू" : "Houses it influences"}
             </span>
           )}
           {rulerHouse !== null && rulerHouse !== selectedHouse && (
             <span>
-              <span style={{ color: "var(--gold-vivid)", fontWeight: 700 }}>┄</span>{" "}
+              <span aria-hidden="true" style={{ display: "inline-block", width: 14, borderTop: "2px dashed var(--gold-vivid)", verticalAlign: "middle" }} />{" "}
               {lang === "ne" ? `स्वामी बसेको भाव ${num(rulerHouse)}` : `Where its lord sits (house ${rulerHouse})`}
             </span>
           )}

@@ -263,7 +263,7 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
                       ) : b.name === "Rahu" || b.name === "Ketu" ? (
                         <span className="badge badge-gold">{lang === "ne" ? "सदैव वक्री" : "Always Retro"}</span>
                       ) : b.retrograde ? (
-                        <span className="badge badge-rose">{lang === "ne" ? "℞ वक्री" : "℞ Retro"}</span>
+                        <span className="badge badge-rose">{lang === "ne" ? "वक्री" : "Retrograde"}</span>
                       ) : (
                         <span className="badge badge-emerald">{lang === "ne" ? "मार्गी" : "Direct"}</span>
                       )}

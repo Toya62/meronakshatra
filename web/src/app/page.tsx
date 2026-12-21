@@ -165,8 +165,8 @@ export default function Home() {
     if (typeof window !== "undefined") {
       setPrintNotice(
         isNe
-          ? "प्रिन्ट डायलग खुल्दैछ। चिना PDF का रूपमा सुरक्षित गर्न ‘Save as PDF’ छान्नुहोस्। रोकिएमा यो साइटको पपअप र प्रिन्ट अनुमति दिनुहोस्।"
-          : "Opening the print dialog. Choose ‘Save as PDF’ to export the Cheena. If it is blocked, allow popups and printing for this site."
+          ? "प्रिन्ट डायलग खुल्दैछ। चिना PDF का रूपमा सुरक्षित गर्न 'Save as PDF' छान्नुहोस्। रोकिएमा यो साइटको पपअप र प्रिन्ट अनुमति दिनुहोस्।"
+          : "Opening the print dialog. Choose 'Save as PDF' to export the Cheena. If it is blocked, allow popups and printing for this site."
       );
       window.setTimeout(() => setPrintNotice(null), 8000);
       window.print();

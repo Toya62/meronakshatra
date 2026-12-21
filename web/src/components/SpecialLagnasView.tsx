@@ -195,7 +195,7 @@ export const SpecialLagnasView: React.FC<Props> = ({ birth }: Props) => {
         <div style={{ color: "var(--text-high)", lineHeight: 1.7, fontSize: "var(--type-small)", whiteSpace: "pre-wrap" }}>
           {lang === "ne"
             ? `विशेष लग्नहरूले जन्म कुण्डलीको पाठ थप सूक्ष्म बनाउँछन्: ${report.lagnas
-                .map((l) => `${t.specialLagnas.names[l.name] || l.name} — ${t.zodiac.signs[l.sign as keyof typeof t.zodiac.signs] || l.sign}, भाव ${num(l.house)}, स्वामी ${t.planets.names[l.lord as keyof typeof t.planets.names] || l.lord}`)
+                .map((l) => `${t.specialLagnas.names[l.name] || l.name}: ${t.zodiac.signs[l.sign as keyof typeof t.zodiac.signs] || l.sign}, भाव ${num(l.house)}, स्वामी ${t.planets.names[l.lord as keyof typeof t.planets.names] || l.lord}`)
                 .join("; ")}। आरूढ सार्वजनिक छवि, उपपद विवाह, इन्दु धन, भृगु बिन्दु कर्मघटना, घटी सत्ता, श्री भाग्य र कारकांश आत्माको दिशा हेर्न प्रयोग गरिन्छ। दशा र गोचरले यी बिन्दुका फल परिपक्व बनाउँछन्।`
             : `The special lagnas refine the natal reading: ${report.lagnas
                 .map((l) => `${l.name} in ${l.sign} (House ${l.house}, lord ${l.lord})`)

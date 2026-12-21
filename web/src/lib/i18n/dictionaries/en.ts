@@ -43,7 +43,7 @@ export const en: TranslationSchema = {
     houseMeanings: "House meanings",
     tapHint: "Tap any house or planet on the Lagna chart to see what it means, which houses it connects to, its lord and its aspects.",
     plainKey: "How to read this chart: Lagna, Dasha, Yoga, Dosha",
-    legend: "★ Own · ↑ Exalted · ↓ Debilitated · ℞ Retro",
+    legend: "R means retrograde. Dignity (own sign, exalted, debilitated) is named in the inspector.",
     drishtiTitle: "Graha Drishti",
     drishtiSubtitle: "Parashari house aspects: which houses each graha aspects.",
     aspectsHouses: "Aspects houses",
@@ -151,7 +151,7 @@ export const en: TranslationSchema = {
       Neptune: "Neptune",
       Pluto: "Pluto",
     },
-    glyphs: {
+    abbreviations: {
       Sun: "Su",
       Moon: "Mo",
       Mars: "Ma",
@@ -198,7 +198,7 @@ export const en: TranslationSchema = {
       trikona: "Trikona (Auspicious - 1, 5, 9)",
       upachaya: "Upachaya (Growth - 3, 6, 10, 11)",
       dusthana: "Dusthana (Challenges - 6, 8, 12)",
-      maraka: "Maraka (houses 2 and 7 — care and continuity)",
+      maraka: "Maraka (houses 2 and 7: care and continuity)",
     },
   },
   nakshatras: {

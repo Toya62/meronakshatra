@@ -127,7 +127,7 @@ def ad_to_bs(year: int, month: int, day: int) -> BikramSambatDate:
         # Fallback approximation: BS is ~56 years, 8 months, 17 days ahead of AD.
         # The approximation cannot know the BS month's length, so a day that
         # would have to be clamped (day 31) is refused instead of silently
-        # returning a wrong day — exact conversion is only supported for AD
+        # returning a wrong day: exact conversion is only supported for AD
         # dates whose BS year falls in 1975..2100.
         if day > 30:
             raise ValueError(
@@ -185,7 +185,7 @@ def bs_to_ad(year: int, month: int, day: int) -> GregorianDate:
     except Exception:
         # A failure inside the supported BS year range means the date
         # itself is invalid for that month (e.g. day 32 in a 31-day month)
-        # — refuse it, do not approximate it into a different date.
+        #: refuse it, do not approximate it into a different date.
         if 1975 <= year <= 2100:
             raise ValueError(
                 f"Invalid BS date {year}-{month:02d}-{day:02d} for that month"
@@ -193,7 +193,7 @@ def bs_to_ad(year: int, month: int, day: int) -> GregorianDate:
         # Fallback approximation: AD is ~56.7 years behind BS. The
         # approximation cannot know the AD month's length, so a day that
         # would have to be clamped is refused instead of silently returning
-        # a wrong date — exact conversion is only supported for BS years
+        # a wrong date: exact conversion is only supported for BS years
         # 1975..2100.
         if day > 28:
             raise ValueError(

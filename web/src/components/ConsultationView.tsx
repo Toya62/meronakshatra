@@ -744,19 +744,19 @@ export const ConsultationView: React.FC<Props> = ({
                   <strong style={{ color: "var(--text-low)", textTransform: "uppercase" }}>{isNe ? "भाव: " : "Houses: "}</strong>
                   {(predictions[selectedDomain].primary_houses || []).length > 0
                     ? predictions[selectedDomain].primary_houses.map((h) => `H${h}`).join(", ")
-                    : "—"}
+                    : "Not available"}
                 </span>
                 <span>
                   <strong style={{ color: "var(--text-low)", textTransform: "uppercase" }}>{isNe ? "भावेश: " : "Lords: "}</strong>
-                  {(predictions[selectedDomain].primary_lords || []).join(", ") || "—"}
+                  {(predictions[selectedDomain].primary_lords || []).join(", ") || "Not available"}
                 </span>
                 <span>
                   <strong style={{ color: "var(--text-low)", textTransform: "uppercase" }}>{isNe ? "कारक: " : "Karakas: "}</strong>
-                  {(predictions[selectedDomain].karakas || []).join(", ") || "—"}
+                  {(predictions[selectedDomain].karakas || []).join(", ") || "Not available"}
                 </span>
                 <span>
                   <strong style={{ color: "var(--text-low)", textTransform: "uppercase" }}>{isNe ? "अंक: " : "Score: "}</strong>
-                  {typeof predictions[selectedDomain].score === "number" ? predictions[selectedDomain].score : "—"}
+                  {typeof predictions[selectedDomain].score === "number" ? predictions[selectedDomain].score : "Not available"}
                 </span>
                 {(predictions[selectedDomain].active_yogas || []).length > 0 && (
                   <span>

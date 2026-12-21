@@ -43,7 +43,7 @@ export const ne: TranslationSchema = {
     houseMeanings: "भाव अर्थहरू",
     tapHint: "अर्थ, जोडिएका भावहरू, स्वामी र दृष्टि हेर्न लग्न कुण्डलीको कुनै पनि भाव वा ग्रहमा क्लिक गर्नुहोस्।",
     plainKey: "कुण्डली कसरी पढ्ने: लग्न, दशा, योग, दोष",
-    legend: "★ स्वराशि · ↑ उच्च · ↓ नीच · ℞ वक्री",
+    legend: "R भनेको वक्री हो। ग्रहको स्थिति (स्वराशि, उच्च, नीच) विवरणमा लेखिएको छ।",
     drishtiTitle: "ग्रह दृष्टि",
     drishtiSubtitle: "पाराशरी भाव दृष्टि: कुन ग्रहले कुन भाव हेर्छ।",
     aspectsHouses: "हेर्ने भाव: ",
@@ -151,7 +151,7 @@ export const ne: TranslationSchema = {
       Neptune: "वरुण (नेप्च्युन)",
       Pluto: "यम (प्लुटो)",
     },
-    glyphs: {
+    abbreviations: {
       Sun: "सू",
       Moon: "चं",
       Mars: "मं",

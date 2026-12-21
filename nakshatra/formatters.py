@@ -263,17 +263,17 @@ def format_markdown(chart: ChartData) -> str:
         md.append("")
         md.append(f"- **Vara (Day)**: {p.vara.name} (Lord: {p.vara.lord})")
         md.append(
-            f"- **Tithi**: {p.tithi.name} ({p.tithi.paksha}) — {p.tithi.percentage_left:.2f}% left (Lord: {p.tithi.lord})"
+            f"- **Tithi**: {p.tithi.name} ({p.tithi.paksha}): {p.tithi.percentage_left:.2f}% left (Lord: {p.tithi.lord})"
         )
         md.append(
-            f"- **Nakshatra**: {p.nakshatra.name} (Pada {p.nakshatra.pada}) — {p.nakshatra.percentage_left:.2f}% left (Lord: {p.nakshatra.lord})"
+            f"- **Nakshatra**: {p.nakshatra.name} (Pada {p.nakshatra.pada}): {p.nakshatra.percentage_left:.2f}% left (Lord: {p.nakshatra.lord})"
         )
         md.append(
-            f"- **Yoga**: {p.yoga.name} — {p.yoga.percentage_left:.2f}% left (Lord: {p.yoga.lord})"
+            f"- **Yoga**: {p.yoga.name}: {p.yoga.percentage_left:.2f}% left (Lord: {p.yoga.lord})"
         )
         bhadra = " [BHADRA/VISHTI]" if p.karana.is_vishti_bhadra else ""
         md.append(
-            f"- **Karana**: {p.karana.name}{bhadra} — {p.karana.percentage_left:.2f}% left (Lord: {p.karana.lord})"
+            f"- **Karana**: {p.karana.name}{bhadra}: {p.karana.percentage_left:.2f}% left (Lord: {p.karana.lord})"
         )
         if p.sunrise_time and p.sunset_time:
             md.append(f"- **Solar Markers**: Sunrise {p.sunrise_time} | Sunset {p.sunset_time}")

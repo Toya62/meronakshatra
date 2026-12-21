@@ -260,7 +260,7 @@ def _citation_label(index: int, result: SearchResult) -> str:
     return f"[{index}] {' '.join(parts)}"
 
 
-# Task 13 step 7 — prompt token budget. The budget counts the whole
+# Task 13 step 7: prompt token budget. The budget counts the whole
 # assembled prompt; when it is exceeded, the raw compact chart JSON is
 # shortened first (the formatted summary already carries the facts),
 # the summary is never cut, and references are never silently dropped.
@@ -285,7 +285,7 @@ def estimate_prompt_tokens(text: str) -> int:
     """Rough prompt-token estimate: ~4 characters per token.
 
     tiktoken is not installed, so this is the standard rough heuristic
-    for English text — a soft budget that prevents gross context
+    for English text: a soft budget that prevents gross context
     overflow, not an exact tokenizer count. (Devanagari text tokenizes
     denser than 4 chars/token, so the estimate is optimistic for
     Nepali prompts; the budget still bounds the worst case.)
@@ -465,14 +465,14 @@ def build_prompt(
         # remedies failures (bare `except: pass` in _attach_chart_derived_
         # context) while telling the model the chart is complete ground
         # truth. When any part failed, the missing part is recorded in
-        # birth_context["partial_context"] — surface it here so the model
+        # birth_context["partial_context"]: surface it here so the model
         # knows the context is partial and must not invent the missing data.
         partial = birth_context.get("partial_context")
         if isinstance(partial, list) and partial:
             missing = ", ".join(str(part) for part in partial)
             lines.append(
                 "PARTIAL CONTEXT WARNING: the birth chart context above is "
-                f"INCOMPLETE — the following could not be calculated: {missing}. "
+                f"INCOMPLETE: the following could not be calculated: {missing}. "
                 "Treat the chart as partial ground truth only. Do NOT invent, "
                 "guess, or fill in the missing parts from general knowledge; "
                 "answer only from what is actually provided, and say plainly "
@@ -539,7 +539,7 @@ def build_prompt(
         else:
             lines.append(
                 "NATAL IDENTITY CONSULTATION GUIDANCE:\n"
-                "Speak like a real, seasoned Jyotishi sitting across from the seeker — no greetings, "
+                "Speak like a real, seasoned Jyotishi sitting across from the seeker: no greetings, "
                 "no rigid template headers. Cite retrieved classical verses with [1], [2] markers only "
                 "for the reference numbers provided. "
                 "Weave their Lagna and Lagna lord (outer nature & Prakriti), Moon sign/Nakshatra/Pada "
@@ -611,7 +611,7 @@ def build_prompt(
         else:
             lines.append(
                 "HEALTH & WELLNESS CONSULTATION GUIDANCE:\n"
-                "Speak like a protective, grounded Medical Jyotishi — never use career wording, and cite "
+                "Speak like a protective, grounded Medical Jyotishi: never use career wording, and cite "
                 "retrieved classical verses with [1], [2] markers only for the reference numbers provided. "
                 "Ground vitality and Prakriti (Vata/Pitta/Kapha) in "
                 "1st/6th/8th/12th houses, active dashas, and transits with AD/BS wellness windows and a "
@@ -643,7 +643,7 @@ def build_prompt(
         else:
             lines.append(
                 "CONSULTATION STYLE GUIDANCE:\n"
-                "Answer directly like a seasoned Vedic astrologer in natural, flowing prose — no greetings, "
+                "Answer directly like a seasoned Vedic astrologer in natural, flowing prose: no greetings, "
                 "no rigid template boilerplate. Cite retrieved classical verses with [1], [2] markers only "
                 "for the reference numbers provided, and do not state uncited classical claims as fact. "
                 "Center your reading on the exact planetary placements, house lordships, active Mahadasha / "
@@ -1145,7 +1145,7 @@ class LLMSynthesizer(BaseSynthesizer):
             if yielded > 0:
                 yield (
                     "\n\n*[Notice: "
-                    f"{notice_prefix} stream interrupted ({e}) — "
+                    f"{notice_prefix} stream interrupted ({e}): "
                     "the answer above is incomplete. Please try again.]*"
                 )
                 return
@@ -1207,7 +1207,7 @@ class LLMSynthesizer(BaseSynthesizer):
                     return
             except Exception as e:
                 # Task 13 step 4: if this candidate already yielded tokens,
-                # do NOT try the next candidate — that would stream a second
+                # do NOT try the next candidate: that would stream a second
                 # complete answer after the partial one. Fail instead; the
                 # caller ends the stream with an interruption notice.
                 if had_content:
@@ -1268,7 +1268,7 @@ class LLMSynthesizer(BaseSynthesizer):
                 last_err = e
                 err_str = str(e)
                 # Task 13 step 4: if any tokens were already yielded, do NOT
-                # continue to the next model — that would append a second
+                # continue to the next model: that would append a second
                 # complete answer after the partial one. Fail instead; the
                 # caller ends the stream with an interruption notice.
                 if yielded_any:
@@ -1389,19 +1389,19 @@ class FallbackSynthesizer(BaseSynthesizer):
                 )
             else:
                 lines.append(
-                    f"\n### 1. Cosmic Blueprint & Ascendant Archetype\nAccording to classical Jyotish authority ({top_ref.chunk.work}), {first_sentence.strip()} [1]."
+                    f"\n### 1. Ascendant and Chart Overview\nAccording to classical Jyotish authority ({top_ref.chunk.work}), {first_sentence.strip()} [1]."
                 )
                 lines.append(
-                    "\n### 2. Emotional Landscape & Mind (Chandra & Nakshatra)\nNatal Moon and Nakshatra placements govern instinctive emotional perception, intuitive discernment, and inner resilience:"
+                    "\n### 2. Moon and Nakshatra\nYour natal Moon and Nakshatra show how you react, what steadies you, and where you need support:"
                 )
                 for index, result in enumerate(results[:3], start=1):
                     clean_t = result.chunk.text.replace("\n", " ").strip()
                     lines.append(f"- **{_citation_label(index, result)}**: {clean_t}")
                 lines.append(
-                    "\n### 3. Soul Purpose & Driving Vitality (Surya & Karakas)\nThe Sun and Atmakaraka anchor the highest aspirational calling and core lessons of this incarnation."
+                    "\n### 3. Sun and Atmakaraka\nThe Sun and Atmakaraka show where you seek recognition and which lessons repeat until you handle them directly."
                 )
                 lines.append(
-                    "\n### 4. Key Strengths, Yogas & Karmic Evolution\nActive planetary dignities and auspicious Yogas grant distinct natural superpowers to develop throughout life."
+                    "\n### 4. Strengths and Yogas\nPlanetary dignities and yogas in this chart point to strengths you can build on with steady effort."
                 )
         elif intent == ConsultationIntent.HEALTH_WELLNESS:
             if is_ne:

@@ -6,7 +6,7 @@ interface IconProps extends React.SVGProps<SVGSVGElement> {
   size?: number;
 }
 
-/** 1. Birth Chart (Kundali Mandala: Classical North Indian 1st Bhava Diamond) */
+/** Kundali: North Indian chart frame (square and inner diamond) */
 export const KundaliIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -19,15 +19,12 @@ export const KundaliIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
     strokeLinejoin="round"
     {...props}
   >
-    <rect x="2" y="2" width="20" height="20" rx="1.5" stroke="currentColor" />
-    <line x1="2" y1="2" x2="22" y2="22" />
-    <line x1="22" y1="2" x2="2" y2="22" />
-    <polygon points="12,2 22,12 12,22 2,12" stroke="currentColor" />
-    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+    <rect x="3" y="3" width="18" height="18" rx="1.5" stroke="currentColor" />
+    <polygon points="12,3 21,12 12,21 3,12" stroke="currentColor" strokeLinejoin="round" />
   </svg>
 );
 
-/** 2. Transits / Gochar (Planetary Orbit Trajectories & Shani Rings) */
+/** Gochar (transits): one orbit around a centre point */
 export const GocharIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -40,16 +37,13 @@ export const GocharIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
     strokeLinejoin="round"
     {...props}
   >
-    <circle cx="12" cy="12" r="2.5" fill="currentColor" />
-    <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-30 12 12)" stroke="currentColor" strokeDasharray="2 2" />
-    <ellipse cx="12" cy="12" rx="10" ry="6" transform="rotate(40 12 12)" stroke="currentColor" />
-    <circle cx="19" cy="8" r="2" fill="currentColor" />
-    <ellipse cx="19" cy="8" rx="3.5" ry="1.2" transform="rotate(-25 19 8)" stroke="currentColor" strokeWidth="1.4" />
-    <circle cx="5" cy="16" r="1.5" fill="currentColor" />
+    <circle cx="12" cy="12" r="3" stroke="currentColor" />
+    <ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-25 12 12)" stroke="currentColor" />
+    <circle cx="19.5" cy="7.5" r="1.6" fill="currentColor" />
   </svg>
 );
 
-/** 3. Vimshottari Dasha (Kalachakra 120-Year Wheel of Time & Gnomon Pointer) */
+/** Dasha: nested periods on a timeline (Mahadasha, Antardasha, Pratyantardasha) */
 export const DashaIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -62,19 +56,16 @@ export const DashaIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
     strokeLinejoin="round"
     {...props}
   >
-    <circle cx="12" cy="12" r="9.5" stroke="currentColor" />
-    <circle cx="12" cy="12" r="6.5" stroke="currentColor" strokeDasharray="1.5 2" />
-    <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-    <line x1="12" y1="2.5" x2="12" y2="5.5" />
-    <line x1="12" y1="18.5" x2="12" y2="21.5" />
-    <line x1="2.5" y1="12" x2="5.5" y2="12" />
-    <line x1="18.5" y1="12" x2="21.5" y2="12" />
-    <line x1="12" y1="12" x2="16.5" y2="7.5" strokeWidth="2.2" />
-    <circle cx="16.5" cy="7.5" r="1.5" fill="currentColor" />
+    <line x1="4" y1="6" x2="20" y2="6" />
+    <line x1="4" y1="12" x2="15" y2="12" />
+    <line x1="4" y1="18" x2="10" y2="18" />
+    <circle cx="4" cy="6" r="1.6" fill="currentColor" />
+    <circle cx="4" cy="12" r="1.6" fill="currentColor" />
+    <circle cx="4" cy="18" r="1.6" fill="currentColor" />
   </svg>
 );
 
-/** 4. Daily Panchanga (Solar-Lunar Tithi Union: Crescent Moon & Morning Sun) */
+/** Panchanga / Today: calendar page */
 export const PanchangaIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -87,18 +78,22 @@ export const PanchangaIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
     strokeLinejoin="round"
     {...props}
   >
-    <path d="M14.5 3A9 9 0 1 0 21 16.5 7.5 7.5 0 0 1 14.5 3z" stroke="currentColor" fill="none" />
-    <circle cx="9.5" cy="13.5" r="3" fill="currentColor" />
-    <line x1="9.5" y1="7.5" x2="9.5" y2="9" />
-    <line x1="9.5" y1="18" x2="9.5" y2="19.5" />
-    <line x1="3.5" y1="13.5" x2="5" y2="13.5" />
-    <line x1="14" y1="13.5" x2="15.5" y2="13.5" />
-    <line x1="5.2" y1="9.2" x2="6.3" y2="10.3" />
-    <line x1="12.7" y1="16.7" x2="13.8" y2="17.8" />
+    <rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" />
+    <line x1="3" y1="10" x2="21" y2="10" />
+    <line x1="8" y1="3" x2="8" y2="7" />
+    <line x1="16" y1="3" x2="16" y2="7" />
+    <circle cx="8" cy="14" r="1.2" fill="currentColor" />
+    <circle cx="12" cy="14" r="1.2" fill="currentColor" />
+    <circle cx="16" cy="14" r="1.2" fill="currentColor" />
+    <circle cx="8" cy="17.5" r="1.2" fill="currentColor" />
+    <circle cx="12" cy="17.5" r="1.2" fill="currentColor" />
   </svg>
 );
 
-/** 5. Kundali Matching (Interlocking Ashtakoota Harmony Mandalas & Auspicious Crest) */
+/** Today: same calendar mark as Panchanga */
+export const TodayIcon = PanchangaIcon;
+
+/** Milan: two Kundali charts side by side */
 export const MatchingIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -111,15 +106,13 @@ export const MatchingIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
     strokeLinejoin="round"
     {...props}
   >
-    <circle cx="8.5" cy="12.5" r="6" stroke="currentColor" />
-    <circle cx="15.5" cy="12.5" r="6" stroke="currentColor" />
-    <path d="M12 8 C13.3 9.8 13.3 15.2 12 17 C10.7 15.2 10.7 9.8 12 8 Z" fill="currentColor" opacity="0.3" />
-    <polygon points="12,10.5 13,12.5 12,14.5 11,12.5" fill="currentColor" />
-    <path d="M7 6L9 8L12 4.5L15 8L17 6" strokeWidth="1.6" />
+    <rect x="3" y="6" width="12" height="12" rx="1.5" stroke="currentColor" />
+    <rect x="9" y="6" width="12" height="12" rx="1.5" stroke="currentColor" />
+    <polygon points="9,6 15,12 9,18 3,12" stroke="currentColor" strokeLinejoin="round" />
   </svg>
 );
 
-/** 6. Muhurtha & Horas (24-Hora Astronomical Sun Timepiece & Planetary Rays) */
+/** Muhurtha & Horas */
 export const MuhurthaIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -140,11 +133,11 @@ export const MuhurthaIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
     <circle cx="12" cy="12" r="3" fill="currentColor" />
     <line x1="12" y1="6" x2="12" y2="18" strokeDasharray="1 3" />
     <line x1="6" y1="12" x2="18" y2="12" strokeDasharray="1 3" />
-    <line x1="12" y1="12" x2="15.5" y2="8.5" strokeWidth="2.2" />
+    <line x1="12" y1="12" x2="15.5" y2="8.5" strokeWidth="1.85" />
   </svg>
 );
 
-/** 7. Remedies & Upayas (Ashtadala Lotus & Navaratna Diamond Yantra Shield) */
+/** Remedies: one leaf inside a diamond frame */
 export const RemediesIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -157,16 +150,12 @@ export const RemediesIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
     strokeLinejoin="round"
     {...props}
   >
-    <path d="M12 3 C10 7 10 10 12 12 C14 10 14 7 12 3 Z" fill="currentColor" opacity="0.25" />
-    <path d="M12 21 C10 17 10 14 12 12 C14 14 14 17 12 21 Z" fill="currentColor" opacity="0.25" />
-    <path d="M3 12 C7 10 10 10 12 12 C10 14 7 14 3 12 Z" fill="currentColor" opacity="0.25" />
-    <path d="M21 12 C17 10 14 10 12 12 C14 14 17 14 21 12 Z" fill="currentColor" opacity="0.25" />
-    <polygon points="12,5.5 18.5,12 12,18.5 5.5,12" stroke="currentColor" />
-    <circle cx="12" cy="12" r="1.8" fill="currentColor" />
+    <polygon points="12,3 21,12 12,21 3,12" stroke="currentColor" strokeLinejoin="round" />
+    <path d="M12 8c-1.8 2-1.8 6 0 8 1.8-2 1.8-6 0-8z" stroke="currentColor" strokeLinejoin="round" />
   </svg>
 );
 
-/** 8. AI Consultation (Ajna Third-Eye Chakra & Sacred Celestial Oracle Star) */
+/** Consultation: message with text lines */
 export const ConsultationIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -179,13 +168,13 @@ export const ConsultationIcon: React.FC<IconProps> = ({ size = 22, ...props }) =
     strokeLinejoin="round"
     {...props}
   >
-    <path d="M2 12 C6 5.5 18 5.5 22 12 C18 18.5 6 18.5 2 12 Z" stroke="currentColor" />
-    <circle cx="12" cy="12" r="4.5" stroke="currentColor" strokeDasharray="2 1.5" />
-    <polygon points="12,8.5 13,11 15.5,12 13,13 12,15.5 11,13 8.5,12 11,11" fill="currentColor" />
+    <path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4V5a1 1 0 0 1 1-1z" stroke="currentColor" strokeLinejoin="round" />
+    <line x1="8" y1="9" x2="16" y2="9" />
+    <line x1="8" y1="13" x2="13" y2="13" />
   </svg>
 );
 
-/** 9. Varshaphal / Barsha Fal (Annual Solar Return: Sun with Orbit Ring) */
+/** Varshaphal / Barsha Fal */
 export const VarshaphalIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -203,7 +192,7 @@ export const VarshaphalIcon: React.FC<IconProps> = ({ size = 22, ...props }) => 
   </svg>
 );
 
-/** 10. Kalsarp Dosha (Rahu–Ketu Serpent Axis) */
+/** Kalsarp: Rahu to Ketu axis */
 export const KalsarpIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -216,13 +205,13 @@ export const KalsarpIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
     strokeLinejoin="round"
     {...props}
   >
-    <path d="M2 12 C6 7 18 7 22 12 C18 17 6 17 2 12 Z" stroke="currentColor" />
-    <path d="M12 2 v5 M12 19 v5 M4.93 4.93 l2.12 2.12 M16.95 16.95 l2.12 2.12" stroke="currentColor" />
-    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+    <path d="M5 19c7 0 7-14 14-14" stroke="currentColor" />
+    <circle cx="5" cy="19" r="1.8" fill="currentColor" />
+    <circle cx="19" cy="5" r="1.8" fill="currentColor" />
   </svg>
 );
 
-/** 11. Special Lagnas (Multiple Ascendant Points: Jewel Crown) */
+/** Special Lagnas */
 export const SpecialLagnasIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -242,7 +231,7 @@ export const SpecialLagnasIcon: React.FC<IconProps> = ({ size = 22, ...props }) 
   </svg>
 );
 
-/** 12. Chakra Systems (Navatara / Compound / Ghati: Concentric Wheels) */
+/** Chakra Systems */
 export const ChakraIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -262,7 +251,7 @@ export const ChakraIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   </svg>
 );
 
-/** 13. Rashi Fal / Moon-sign Horoscope (Chandra Lagna: Crescent Moon) */
+/** Rashi Fal: diamond frame with centre point */
 export const RashiFalIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -275,8 +264,8 @@ export const RashiFalIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
     strokeLinejoin="round"
     {...props}
   >
-    <path d="M12 2 C7 2 3 6 3 12 S7 22 12 22 C17 22 21 18 21 12 S17 2 12 2 Z" stroke="currentColor" />
-    <path d="M9 12 A3 3 0 0 1 15 12 A3 3 0 0 1 9 12 Z" fill="currentColor" />
-    <circle cx="12" cy="12" r="1" fill="currentColor" />
+    <polygon points="12,3 21,12 12,21 3,12" stroke="currentColor" strokeLinejoin="round" />
+    <circle cx="12" cy="12" r="2.4" stroke="currentColor" />
+    <circle cx="12" cy="12" r="0.9" fill="currentColor" />
   </svg>
 );

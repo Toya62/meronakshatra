@@ -42,7 +42,7 @@ VEDIC_PLANETS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn",
 # Classical transit results by house from Chandra Lagna (Moon as 1st).
 # Broad-brush classical results used when a house isn't explicitly favourable.
 CHANDRA_LAGNA_HOUSE_RESULTS: dict[int, str] = {
-    1: "Self, health, vitality and new beginnings — direct impact on body and mind.",
+    1: "Self, health, vitality and new beginnings: direct impact on body and mind.",
     2: "Wealth, family, speech and accumulated resources.",
     3: "Courage, siblings, short travel and initiative.",
     4: "Home, mother, comforts, vehicles and inner peace.",
@@ -57,11 +57,11 @@ CHANDRA_LAGNA_HOUSE_RESULTS: dict[int, str] = {
 }
 
 GOCHAR_VERDICT: dict[str, str] = {
-    "excellent": "Excellent — auspicious results and progress.",
-    "good": "Good — favourable support, steady gains.",
-    "mixed": "Mixed — both gains and effort required.",
-    "challenging": "Challenging — obstacles, delays or health care needed.",
-    "difficult": "Difficult — restraint advised; avoid major new starts.",
+    "excellent": "Excellent: auspicious results and progress.",
+    "good": "Good: favourable support, steady gains.",
+    "mixed": "Mixed: both gains and effort required.",
+    "challenging": "Challenging: obstacles, delays or health care needed.",
+    "difficult": "Difficult: restraint advised; avoid major new starts.",
 }
 
 _PERIOD_LABELS: dict[str, str] = {
@@ -123,7 +123,7 @@ def _classify_verdict(planet: str, house: int) -> tuple[bool, str, str]:
 
 
 # Overall-score weight per verdict class. A "mixed" transit is neutral by
-# definition ("both gains and effort required") — the old code scored it -1,
+# definition ("both gains and effort required"): the old code scored it -1,
 # the same as a dusthana transit, which dragged every ordinary day to the
 # -5 floor and made "Difficult" the modal verdict.
 _SCORE_WEIGHTS: dict[str, int] = {
@@ -216,7 +216,7 @@ def calculate_rashi_fal(
     graha_results: list[GrahaResult] = []
     score = 0
     # chart.planets holds Sun..Saturn only; Rahu/Ketu live on their own
-    # fields — the old lookup silently dropped them, so only 7 of the 9
+    # fields: the old lookup silently dropped them, so only 7 of the 9
     # grahas were ever scored or shown.
     transit_positions = list(transit_chart.planets)
     if transit_chart.rahu is not None:
@@ -282,24 +282,24 @@ def calculate_rashi_fal(
     )
     if favourable_names:
         parts.append(
-            f"Supportive transits: {', '.join(favourable_names)} in favourable houses — "
+            f"Supportive transits: {', '.join(favourable_names)} in favourable houses: "
             f"these areas flower this period."
         )
     if unfavourable_names:
         parts.append(
-            f"Watchful transits: {', '.join(unfavourable_names)} in testing houses — "
+            f"Watchful transits: {', '.join(unfavourable_names)} in testing houses: "
             f"exercise restraint in the matters they signify."
         )
     if double_transit_houses:
         houses_str = ", ".join(str(h) for h in double_transit_houses)
         label = "House" if len(double_transit_houses) == 1 else "Houses"
         parts.append(
-            f"Double Transit (Jupiter + Saturn) in {label} {houses_str} from Moon — "
+            f"Double Transit (Jupiter + Saturn) in {label} {houses_str} from Moon: "
             f"a major event trigger for the houses involved."
         )
     if sade_sati_active:
         parts.append(
-            f"Sade Sati active — {sade_sati_phase}. Pace yourself; this is a maturing, not a destroying, phase."
+            f"Sade Sati active: {sade_sati_phase}. Pace yourself; this is a maturing, not a destroying, phase."
         )
     master = " ".join(parts)
 

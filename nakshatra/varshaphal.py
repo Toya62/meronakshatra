@@ -7,9 +7,9 @@ and synthesizes the classical Tajika indicators:
 
 * Solar Return moment (transiting Sun returns to natal sidereal longitude)
 * Muntha (progressed annual Ascendant) + Muntha lord
-* Varsheshwara (Year Lord) — strongest among weekday lord, Muntha lord,
+* Varsheshwara (Year Lord): strongest among weekday lord, Muntha lord,
   Varshaphal Asc-lord and Varshaphal Sun-lord
-* Sahams (Arabic Parts / sensitive points) — Punya, Jara, Roga, Bandhana,
+* Sahams (Arabic Parts / sensitive points): Punya, Jara, Roga, Bandhana,
   Gati, Kshema, etc., each with a documented classical formula
 * Month-wise lords & themes for the 12 months of the Varshaphal year
 
@@ -572,11 +572,11 @@ def calculate_varshaphal(
         f"For the Varshaphal year {target_year} (age {completed_years}), the solar return "
         f"falls on {sr_local.strftime('%A, %B %d, %Y')} at birth place. The Muntha (annual "
         f"progressed Ascendant) lies in {muntha.sign} (House {muntha.house}) under its lord "
-        f"{muntha.lord}. The Varsheshwara — the planet governing this year — is "
+        f"{muntha.lord}. The Varsheshwara: the planet governing this year: is "
         f"{vsha_planet} ({varsheshwara.rationale}, dignity: {varsheshwara.dignity}, "
         f"House {varsheshwara.house}). "
-        f"Key sensitive points: Punya Saham in {sahams[0].sign if sahams else '—'} and "
-        f"Jara Saham in {sahams[1].sign if len(sahams) > 1 else '—'} mark the year's "
+        f"Key sensitive points: Punya Saham in {sahams[0].sign if sahams else 'not available'} and "
+        f"Jara Saham in {sahams[1].sign if len(sahams) > 1 else 'not available'} mark the year's "
         f"fortune and health watch-points respectively. Month-wise, each month is ruled "
         f"by its weekday lord beginning with {_WEEKDAY_LORDS[sr_local.weekday()]} "
         f"on the solar-return weekday."

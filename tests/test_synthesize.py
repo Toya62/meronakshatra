@@ -315,10 +315,10 @@ class TestFallbackSynthesizer:
     def test_formats_natal_identity_results(self):
         results = [_result(verse="1")]
         answer = FallbackSynthesizer().synthesize("tell me about myself", results)
-        assert "### 1. Cosmic Blueprint & Ascendant Archetype" in answer.answer
-        assert "### 2. Emotional Landscape & Mind (Chandra & Nakshatra)" in answer.answer
-        assert "### 3. Soul Purpose & Driving Vitality (Surya & Karakas)" in answer.answer
-        assert "### 4. Key Strengths, Yogas & Karmic Evolution" in answer.answer
+        assert "### 1. Ascendant and Chart Overview" in answer.answer
+        assert "### 2. Moon and Nakshatra" in answer.answer
+        assert "### 3. Sun and Atmakaraka" in answer.answer
+        assert "### 4. Strengths and Yogas" in answer.answer
 
     def test_formats_remedial_results(self):
         results = [_result(verse="1")]

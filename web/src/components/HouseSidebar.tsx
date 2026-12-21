@@ -196,7 +196,7 @@ export const HouseSidebar: React.FC<Props> = ({ chart, house, onClose, onSelectH
                         className={`badge ${dignity.isDebilitated ? "badge-amber" : "badge-emerald"}`}
                         style={{ fontSize: "10px" }}
                       >
-                        {dignity.symbol} {dignity.label}
+                        {dignity.label}
                       </span>
                     )}
                   </div>
@@ -466,7 +466,7 @@ export const PlanetSidebar: React.FC<PlanetSidebarProps> = ({ chart, planet, onC
           </span>
           {dignityLabel && (
             <span className="badge" style={{ fontSize: "var(--type-micro)" }}>
-              {dignity.symbol ? `${dignity.symbol} ` : ""}{dignityLabel}
+              {dignityLabel}
             </span>
           )}
           {p.retrograde && <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)" }}>{isNe ? "वक्री" : "Retrograde"}</span>}

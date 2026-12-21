@@ -5,13 +5,13 @@ Special Lagnas (Vishesha Lagna) Engine.
 Computes the classical special ascendants used in Jaimini and Tajika/Parashara
 practice that Nava Kundali and similar platforms expose:
 
-  * Arudha Lagna (AL)      — Pada of the 1st house (image/perception of self).
-  * Upapada Lagna (UL)     — Pada of the 12th house (marriage/companion).
-  * Indu Lagna             — Prosperity lagna from the tithi at birth.
-  * Bhrigu Lagna / Bindu   — Midpoint of Rahu and Moon longitudes (karmic trigger).
-  * Ghati Lagna            — Power/authority lagna from ghatis elapsed at sunrise.
-  * Sri Lagna              — Fortune/Dharma prominence from the 9th house axis.
-  * Karakamsha Lagna       — Navamsa (D9) sign of the Atmakaraka (soul planet).
+  * Arudha Lagna (AL)     : Pada of the 1st house (image/perception of self).
+  * Upapada Lagna (UL)    : Pada of the 12th house (marriage/companion).
+  * Indu Lagna            : Prosperity lagna from the tithi at birth.
+  * Bhrigu Lagna / Bindu  : Midpoint of Rahu and Moon longitudes (karmic trigger).
+  * Ghati Lagna           : Power/authority lagna from ghatis elapsed at sunrise.
+  * Sri Lagna             : Fortune/Dharma prominence from the 9th house axis.
+  * Karakamsha Lagna      : Navamsa (D9) sign of the Atmakaraka (soul planet).
 
 All longitudes are sidereal; house placement uses the chart's house system
 (Whole Sign default), consistent with the rest of the Nakshatra engine. Each
@@ -75,10 +75,10 @@ LAGNA_RATIONALE: dict[str, str] = {
     "Arudha Lagna": "Image, public perception, and how the world sees the native (pada of the 1st).",
     "Upapada Lagna": "Marriage, spouse, and lasting companionship (pada of the 12th/Vyaya).",
     "Indu Lagna": "Wealth, prosperity, and financial flowering (tithi-based lunar lagna).",
-    "Bhrigu Lagna": "Karmic trigger point — midpoint of Rahu and Moon; events cluster near transits to it.",
+    "Bhrigu Lagna": "Karmic trigger point: midpoint of Rahu and Moon; events cluster near transits to it.",
     "Ghati Lagna": "Authority, power, and worldly standing from ghatis elapsed at sunrise.",
     "Sri Lagna": "Fortune, dharma and auspicious blessings tied to the 9th/Bhagya axis.",
-    "Karakamsha Lagna": "Soul's desires and spiritual direction — Atmakaraka's navamsa (D9) sign.",
+    "Karakamsha Lagna": "Soul's desires and spiritual direction: Atmakaraka's navamsa (D9) sign.",
 }
 
 
@@ -119,7 +119,7 @@ def _arudha_house(bhava_house: int, lord_house: int) -> int:
     BPHS 29.4-5: count from the bhava to its lord, then the same count from the
     lord gives the provisional pada. If that pada falls in the bhava itself or
     in the 7th from the bhava (lord in the 4th or 10th), take the 10th from the
-    provisional pada instead — i.e. the 10th from the bhava in the first case
+    provisional pada instead: i.e. the 10th from the bhava in the first case
     and the 4th from the bhava in the second.
     """
     bhava = ((bhava_house - 1) % 12) + 1
@@ -302,8 +302,8 @@ def calculate_special_lagnas(chart: ChartData) -> SpecialLagnasReport:
     # Shared ghati count with the Ghatchakra: whole 24-min ghatis since the
     # TRUE local sunrise (not a fixed 06:00, and not the local time
     # mislabelled as UTC, as the old code did). The longitude follows the
-    # file's own Indu Lagna convention — the ascendant's longitude carried
-    # forward by (ghati_count - 1) signs — so the degree in sign is the
+    # file's own Indu Lagna convention: the ascendant's longitude carried
+    # forward by (ghati_count - 1) signs: so the degree in sign is the
     # birth Lagna's degree, not a hardcoded 0.00 placeholder.
     ghati_count, _weekday_idx = ghati_context(chart)
     ghati_lon = _lon(chart.ascendant.longitude + (ghati_count - 1) * 30.0)

@@ -1,5 +1,5 @@
 """
-Nakshatra — The Science of Light
+Nakshatra: The Science of Light
 FastAPI application exposing high-precision Swiss Ephemeris chart calculation,
 120-year Vimshottari Dashas, Shodashavarga (D1-D60), Ashtakavarga (337 SAV),
 Shadbala, Gochar transits, 30-day transit scanner, Classical Parashari Yogas,
@@ -553,7 +553,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="Nakshatra — The Science of Light",
+    title="Nakshatra: The Science of Light",
     description=(
         "JSON API for Vedic birth charts with Vimshottari Dashas, Vargas, "
         "Ashtakavarga, Shadbala, and Gochar Transits. Compliant with AGPL-3.0 and ephemeral GDPR zero-logging policy."
@@ -573,7 +573,7 @@ async def _validation_error_handler(request: Request, exc: RequestValidationErro
     """Map request validation errors to HTTP statuses.
 
     Task 13 step 8: an invalid ``language`` is a client error about a
-    rejected value, so it is a 400 (not FastAPI's default 422) — the
+    rejected value, so it is a 400 (not FastAPI's default 422): the
     value is refused instead of silently falling back to English. Every
     other validation error keeps the default 422 with FastAPI's detail
     shape, so existing behaviour (e.g. empty question -> 422) is unchanged.
@@ -666,7 +666,7 @@ def _attach_chart_derived_context(chart: ChartData, birth_context: dict) -> list
     Preserves the 30-day transit window already present in
     ``chart.model_dump()``: a fresh ``calculate_transits()`` report has no
     ``window`` key, so the fresh report is merged over the existing one
-    instead of overwriting it — otherwise the transit-window events the
+    instead of overwriting it: otherwise the transit-window events the
     prompt summary tries to read are silently dropped.
 
     Task 13 step 8: failures are no longer swallowed silently. Each part
@@ -1271,7 +1271,7 @@ async def varshaphal_endpoint(request: VarshaphalRequest) -> VarshaphalResponse:
 
     Casts the solar-return chart for ``target_year`` (Sun returns to its natal
     sidereal longitude) and synthesizes the Muntha, Varsheshwara (Year Lord),
-    Sahams (sensitive points), and month-wise lords — the core Tajika annual
+    Sahams (sensitive points), and month-wise lords: the core Tajika annual
     horoscopy used for yearly prediction.
     """
     try:
@@ -1429,7 +1429,7 @@ async def special_lagnas_endpoint(request: SpecialLagnasRequest) -> SpecialLagna
     Special (Vishesha) Lagnas.
 
     Computes Arudha, Upapada, Indu, Bhrigu, Ghati, Sri and Karakamsha lagnas
-    — classical Jaimini/Tajika ascendants used for perception, marriage,
+   : classical Jaimini/Tajika ascendants used for perception, marriage,
     prosperity, karmic triggers, authority, fortune and soul-direction.
     """
     try:
@@ -1456,7 +1456,7 @@ async def chakra_endpoint(request: ChakraRequest) -> ChakraResponse:
 
     Computes the Navatara Chakra (9 tara of each planet from the Janma
     nakshatra), Compound (Panchadha Maitri) relationships for every planet
-    pair, and the Ghatchakra wheel — classical support analyses used alongside
+    pair, and the Ghatchakra wheel: classical support analyses used alongside
     the birth chart.
     """
     try:
@@ -1703,13 +1703,13 @@ def _require_rag_access(x_api_key: str | None, x_admin_key: str | None) -> None:
     """Optional API-key gate for /rag/ask and /rag/ask/stream (Task 13 step 8).
 
     Same pattern as /rag/ingest: the gate only enforces when a key is
-    configured (``RAG_API_KEY``). When it is unset — the default today —
+    configured (``RAG_API_KEY``). When it is unset: the default today , 
     requests are allowed, because the web frontend (``ConsultationView``
     via ``web/src/lib/api.ts``) sends no key at all: only
     ``Content-Type: application/json``, ``birth`` (never ``birth_context``),
     ``index_dir: "index"`` and ``language``. Enforcing a key while the
     frontend sends none would 401 every consultation, so turning this on
-    requires shipping the frontend change first (send ``X-API-Key``) —
+    requires shipping the frontend change first (send ``X-API-Key``) , 
     see the step-8 report. When ``RAG_API_KEY`` is set, either
     ``X-API-Key`` or ``X-Admin-Key`` matching it is accepted.
     """

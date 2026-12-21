@@ -30,7 +30,7 @@ from nakshatra.ai.embeddings import (
 DEFAULT_RRF_K = 60
 IDF_FLOOR = 0.1
 
-# Task 13 step 7 — relevance floor. A retrieved chunk enters RRF fusion
+# Task 13 step 7: relevance floor. A retrieved chunk enters RRF fusion
 # only through a channel where it clears that channel's floor: BM25 score
 # >= DEFAULT_BM25_FLOOR, or dense cosine similarity >= DEFAULT_DENSE_FLOOR.
 # The BM25 number is calibrated on the step-1 eval set against the

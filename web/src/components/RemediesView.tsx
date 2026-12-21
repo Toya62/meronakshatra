@@ -541,7 +541,7 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
                 </div>
               </div>
 
-              {/* 4. Traditional cautions (Savdhanis) — neutral, non-alarming */}
+              {/* 4. Traditional cautions (Savdhanis): neutral, non-alarming */}
               <div
                 style={{
                   background: "var(--bg-subtle)",

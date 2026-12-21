@@ -342,7 +342,7 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                   <div style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
                       <strong style={{ color: "var(--gold-bright)" }}>
-                        {isNe ? "शनि" : "Saturn"} · {signLabel(saturnTx.sign)} {deg(saturnTx.degree_in_sign)}{saturnTx.retrograde ? " ℞" : ""}
+                        {isNe ? "शनि" : "Saturn"} · {signLabel(saturnTx.sign)} {deg(saturnTx.degree_in_sign)}{saturnTx.retrograde ? (isNe ? " (वक्री)" : " (retrograde)") : ""}
                       </strong>
                       <span className="timing-muted">{transitSummary(saturnTx)}</span>
                     </div>
@@ -357,7 +357,7 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                   <div style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
                       <strong style={{ color: "var(--gold-bright)" }}>
-                        {isNe ? "बृहस्पति" : "Jupiter"} · {signLabel(jupiterTx.sign)} {deg(jupiterTx.degree_in_sign)}{jupiterTx.retrograde ? " ℞" : ""}
+                        {isNe ? "बृहस्पति" : "Jupiter"} · {signLabel(jupiterTx.sign)} {deg(jupiterTx.degree_in_sign)}{jupiterTx.retrograde ? (isNe ? " (वक्री)" : " (retrograde)") : ""}
                       </strong>
                       <span className="timing-muted">{transitSummary(jupiterTx)}</span>
                     </div>
@@ -418,7 +418,7 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                         fontWeight="700"
                         fill="var(--gold-bright)"
                       >
-                        {inHouse.map((p) => `${PLANET_ABBR[p.name] || p.name}${p.retrograde ? "℞" : ""}`).join(" ")}
+                        {inHouse.map((p) => `${PLANET_ABBR[p.name] || p.name}${p.retrograde ? " R" : ""}`).join(" ")}
                       </text>
                       {[1, 4, 7, 10].includes(house) && (
                         <text x={cx} y={cy + 26} textAnchor="middle" fontSize="10" fill="var(--text-mid)">
@@ -430,7 +430,7 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                 })}
               </svg>
             </div>
-            <p className="timing-muted">{t.transits.doubleTransitRing}</p>
+            <p className="timing-muted">{t.transits.doubleTransitRing} {isNe ? "R भनेको वक्री हो।" : "R means retrograde."}</p>
           </div>
 
           {/* Planetary Transits Table */}

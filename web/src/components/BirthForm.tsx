@@ -621,7 +621,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
     });
     if (!raw || !isNe) return raw;
     if (raw.startsWith("BS/AD mapping")) {
-      return "यो मितिको वि.सं./ई.सं. रूपान्तरण उपलब्ध छैन — महिनाको दिन (२९–३२) वा वर्ष (वि.सं. १९७०–२१००) जाँच्नुहोस्।";
+      return "यो मितिको वि.सं./ई.सं. रूपान्तरण उपलब्ध छैन: महिनाको दिन (२९–३२) वा वर्ष (वि.सं. १९७०–२१००) जाँच्नुहोस्।";
     }
     if (raw.startsWith("Bikram Sambat table")) {
       return "वि.सं. तालिका १९७०–२१०० का लागि प्रमाणित छ; यस बाहेकका मिति अनुमानित हुन सक्छन्।";
@@ -630,10 +630,10 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
       return "३१–३२ गतेको सीमा मिति: केही वि.सं. महिनामा मात्र ३१ वा ३२ दिन हुन्छन्। ई.सं. रूपान्तरण मिलाएर जाँच्नुहोस्।";
     }
     if (raw.startsWith("Leap day")) {
-      return "फेब्रुअरी २९ (अधिक वर्ष) — वि.सं. मिति ध्यानपूर्वक जाँच्नुहोस्।";
+      return "फेब्रुअरी २९ (अधिक वर्ष): वि.सं. मिति ध्यानपूर्वक जाँच्नुहोस्।";
     }
     if (raw.includes("is not a leap year")) {
-      return `${num(year)} अधिक वर्ष होइन — फेब्रुअरी २९ मान्य छैन।`;
+      return `${num(year)} अधिक वर्ष होइन: फेब्रुअरी २९ मान्य छैन।`;
     }
     return raw;
   })();
@@ -959,7 +959,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
             >
               {L(
                 "12:00 noon is used as a neutral time. Your Moon sign, Nakshatra and Dasha stay reliable, but the Lagna and house positions may shift. Check them carefully.",
-                "दिउँसो १२:०० बजे तटस्थ समय प्रयोग गरिन्छ। चन्द्र राशि, नक्षत्र र दशा भरपर्दा रहन्छन्, तर लग्न र भाव सर्न सक्छन् — कृपया ध्यान दिएर जाँच्नुहोस्।"
+                "दिउँसो १२:०० बजे तटस्थ समय प्रयोग गरिन्छ। चन्द्र राशि, नक्षत्र र दशा भरपर्दा रहन्छन्, तर लग्न र भाव सर्न सक्छन्: कृपया ध्यान दिएर जाँच्नुहोस्।"
               )}
             </p>
           )}

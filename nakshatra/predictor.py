@@ -5,7 +5,7 @@ Deterministic multi-step classical Vedic predictive evaluation across core life 
 - Relationships & Marriage (7th Bhava, Kalatra, D9 Navamsha)
 - Wealth & Prosperity (2nd & 11th Bhavas, Dhana, SAV balance)
 - Spiritual Dharma & Moksha (9th & 12th Bhavas, Ketu, D9/D20)
-- Vitality & Health (1st, 6th & 8th Bhavas, Lagnesha, Ayur) — traditional vitality reading, not medical advice
+- Vitality & Health (1st, 6th & 8th Bhavas, Lagnesha, Ayur): traditional vitality reading, not medical advice
 - Education & Learning (4th, 5th & 9th Bhavas, Mercury, Jupiter, D24)
 - Children & Progeny (5th & 9th Bhavas, Jupiter, D7 Saptamsha)
 - Foreign Travel & Settlement (9th & 12th Bhavas, Rahu, Saturn)
@@ -425,7 +425,7 @@ def evaluate_career(chart: ChartData, transits: TransitReport | None = None) -> 
         if 10 in t_report.double_transit_houses:
             score += 3
             transit_parts.append(
-                "★ DOUBLE TRANSIT ACTIVATION: Both Jupiter and Saturn aspect/transit the 10th Bhava, signaling a major career inflection or milestone!"
+                "Double Transit: Both Jupiter and Saturn aspect/transit the 10th Bhava, indicating an important career period."
             )
         if 11 in t_report.double_transit_houses:
             score += 1
@@ -542,7 +542,7 @@ def evaluate_relationship(
                 "Venus is debilitated in Virgo, advising against over-critical tendencies in romance."
             )
 
-    # Kuja Dosha (Manglik check from Lagna) — uses the single shared
+    # Kuja Dosha (Manglik check from Lagna): uses the single shared
     # MANGLIK_HOUSES set from nakshatra.compatibility, so the relationship
     # predictor, the compatibility engine and the remedies scan agree.
     p_mars = get_planet_by_name(chart, "Mars")
@@ -613,7 +613,7 @@ def evaluate_relationship(
         if 7 in t_report.double_transit_houses:
             score += 3
             transit_parts.append(
-                "★ DOUBLE TRANSIT ACTIVATION: 7th Bhava is jointly energized by Jupiter & Saturn, facilitating union or major partnership clarity!"
+                "Double Transit: 7th Bhava is jointly influenced by Jupiter and Saturn, supporting partnership decisions."
             )
         # Check transit Jupiter in 7th from Moon or Lagna
         for tp in t_report.planets:
@@ -703,7 +703,7 @@ def evaluate_wealth(chart: ChartData, transits: TransitReport | None = None) -> 
         if p_lord2.house == 11 or p_lord11.house == 2 or (p_lord2.house == p_lord11.house):
             score += 3
             promise_parts.append(
-                "★ Classical Dhana Yoga: 2nd and 11th lords form auspicious connection, creating continuous wealth generation."
+                "Classical Dhana Yoga: 2nd and 11th lords form auspicious connection, supporting steady income."
             )
 
     # SAV Bindus: 11th vs 12th house (Inflow vs Outflow rule)
@@ -749,7 +749,7 @@ def evaluate_wealth(chart: ChartData, transits: TransitReport | None = None) -> 
         if 2 in t_report.double_transit_houses or 11 in t_report.double_transit_houses:
             score += 3
             transit_parts.append(
-                "★ DOUBLE TRANSIT ACTIVATION: Jupiter & Saturn jointly aspect wealth bhavas (House 2/11), triggering strategic financial fruition!"
+                "Double Transit: Jupiter & Saturn jointly aspect wealth bhavas (House 2/11), supporting financial gains."
             )
 
     tier = _score_to_tier(score)
@@ -806,7 +806,7 @@ def evaluate_spiritual_dharma(
         if dignity9 in ("exalted", "own_sign"):
             score += 3
             promise_parts.append(
-                f"9th lord (Dharmesh) {lord9_name} is dignified in {p_lord9.sign}, bestowing spiritual lineage and divine grace."
+                f"9th lord (Dharmesh) {lord9_name} is dignified in {p_lord9.sign}, bestowing spiritual lineage and guidance from teachers and elders."
             )
         else:
             score += 1

@@ -3,7 +3,7 @@
 import React from "react";
 
 export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
-  variant?: "light" | "dark" | "cosmic";
+  variant?: "light" | "dark" | "accent";
   size?: "sm" | "md" | "lg";
 }
 
@@ -24,7 +24,7 @@ const VARIANT_STYLES: Record<NonNullable<InputProps["variant"]>, React.CSSProper
     border: "1px solid var(--border-subtle)",
     color: "var(--text-high)",
   },
-  cosmic: {
+  accent: {
     background: "rgba(11, 29, 44, 0.72)",
     border: "1px solid rgba(201, 162, 74, 0.35)",
     color: "#F8FAFC",

@@ -24,7 +24,7 @@ export function formatNumber(input: number | string, lang: Language): string {
 }
 
 /**
- * Formats celestial degrees (e.g. 24.385°) with precision and language formatting.
+ * Formats ecliptic longitude degrees (e.g. 24.385°) with precision and language formatting.
  */
 export function formatDegree(deg: number, lang: Language, decimals: number = 2): string {
   const fixed = deg.toFixed(decimals);

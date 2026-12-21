@@ -690,7 +690,7 @@ def _scan_transit_window_impl(
                 elif name == "Sun" and sign_to == "Aries":
                     desc += " [Exaltation / Uccha - peak vitality & executive power]"
                 elif name == "Jupiter" and sign_to == "Cancer":
-                    desc += " [Exaltation / Uccha - peak wisdom & divine grace]"
+                    desc += " [Exaltation / Uccha - peak wisdom & guidance from teachers and elders]"
                 elif name == "Jupiter" and sign_to == "Capricorn":
                     desc += " [Debilitation / Neecha - ethics & financial caution]"
 

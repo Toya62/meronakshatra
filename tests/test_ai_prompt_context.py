@@ -191,7 +191,7 @@ class TestStep3PromptData:
             "verdict": "Good compatibility",
         }
         prompt = build_prompt("When will I get married?", [_result()], birth_context=ctx)
-        assert "Ashtakoota: 24.0/36 (66.7%) — Good compatibility" in prompt
+        assert "Ashtakoota: 24.0/36 (66.7%): Good compatibility" in prompt
         assert "no partner chart provided" not in prompt
 
     def test_muhurtha_failure_is_reported_not_invented(self, chart_dict, monkeypatch):
@@ -247,7 +247,7 @@ class TestStep3PromptData:
         assert "Current Choghadiya: Kaal (Saturn, 11:57:01 - 13:16:36)" in prompt
         assert "Rahu Kalam [AVOID]: 15:55:46 - 17:15:21" in prompt
         assert "Abhijit Muhurtha: 11:35:48 - 12:18:15 [ACTIVE NOW]" in prompt
-        assert "Muhurtha Score: 30/100 — Ashubha (Inauspicious / Afflicted)" in prompt
+        assert "Muhurtha Score: 30/100: Ashubha (Inauspicious / Afflicted)" in prompt
 
     def test_non_manglik_chart_reports_non_manglik(self):
         # 2001-03-10 08:00 Kathmandu: Pisces lagna, Mars in Scorpio (9th

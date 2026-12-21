@@ -12,7 +12,7 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  /* Typography — Next.js Self-Hosted Fonts with zero layout shift */
+  /* Typography: Next.js Self-Hosted Fonts with zero layout shift */
   --font-serif:   var(--font-cinzel), 'Cinzel', Georgia, serif;
   --font-sans:    var(--font-ibm-plex-sans), var(--font-devanagari), 'Noto Sans Devanagari', 'Mukta', system-ui, -apple-system, sans-serif;
   --font-mono:    var(--font-mono-jb), 'JetBrains Mono', monospace;
@@ -41,7 +41,7 @@ html[lang="ne"] {
   --type-small:   1.0rem;   /* 16.0px - secondary notes, card descriptions */
   --type-micro:   0.92rem;  /* 14.7px - timestamps, metadata, pill tags */
 
-  /* Surfaces — Warm Obsidian (no slate/indigo) */
+  /* Surfaces: Warm Obsidian (no slate/indigo) */
   --bg-void:       #11100f;
   --bg-base:       #11100f;
   --bg-card:       #181715;
@@ -51,14 +51,14 @@ html[lang="ne"] {
   --bg-subtle:     rgba(255, 255, 255, 0.03);
   --bg-elevated:   #22201d;
 
-  /* Accent — Saffron-Amber (dark mode, >9:1 contrast with #090807) */
+  /* Accent: Saffron-Amber (dark mode, >9:1 contrast with #090807) */
   --accent:        #e5a93c;
   --accent-hover:  #f5bf56;
   --accent-fg:     #090807;
   --accent-dim:    rgba(229, 169, 60, 0.14);
   --accent-border: rgba(229, 169, 60, 0.34);
 
-  /* Gold — refined burnished sacred brass (chart ornament & secondary accents) */
+  /* Gold: refined burnished sacred brass (chart ornament & secondary accents) */
   --gold-primary: #c5a059;
   --gold-vivid:  #d8b26e;
   --gold-bright: #f0d59e;
@@ -67,7 +67,7 @@ html[lang="ne"] {
   --gold-border: rgba(197, 160, 89, 0.24);
   --gold-glow:   none;
 
-  /* Cyan & Sapphire — celestial coordinates & secondary accents */
+  /* Cyan and sapphire: chart coordinates & secondary accents */
   --cyan-vivid:  #38bdf8;
   --cyan-dim:    rgba(56, 189, 248, 0.10);
   --cyan-border: rgba(56, 189, 248, 0.24);
@@ -80,7 +80,7 @@ html[lang="ne"] {
   --amber:       #f59e0b;
   --amber-dim:   rgba(245, 158, 11, 0.12);
 
-  /* Text — tuned for optical contrast without harsh white glare */
+  /* Text: tuned for optical contrast without harsh white glare */
   --text-high:   #f8fafc;
   --text-mid:    #cbd5e1;
   --text-low:    #94a3b8;
@@ -91,17 +91,17 @@ html[lang="ne"] {
   --text-muted:  var(--text-mid);
   --text-dim:    var(--text-low);
 
-  /* Borders — layered specular and subtle boundary lines */
+  /* Borders: layered specular and subtle boundary lines */
   --border-subtle:  rgba(148, 163, 184, 0.12);
   --border-card:    rgba(148, 163, 184, 0.16);
   --border-card-hover: rgba(197, 160, 89, 0.35);
   --border-focus:   rgba(197, 160, 89, 0.65);
 
-  /* Elevation Shadows — sharp, architectural, zero colored glows */
+  /* Elevation Shadows: sharp, architectural, zero colored glows */
   --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.24);
   --card-shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.55);
 
-  /* Body background — clean subtle technical grid, zero cyber-radial halos */
+  /* Body background: clean subtle technical grid, zero cyber-radial halos */
   --body-bg-gradient:
     linear-gradient(to right, rgba(148, 163, 184, 0.03) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
@@ -164,7 +164,7 @@ html[lang="ne"] {
   --graha-font-retro: 9px;
   --graha-font-degree: 10px;
 
-  /* Graha Palette Tokens — Dark Mode */
+  /* Graha Palette Tokens: Dark Mode */
   --graha-asc: #fde047;
   --graha-sun: #f59e0b;
   --graha-moon: #e2e8f0;
@@ -179,7 +179,7 @@ html[lang="ne"] {
 
 /* ─── Light Mode Theme Tokens (Warm Cream & Saffron-Orange) ───────────────── */
 [data-theme="light"] {
-  /* Surfaces — Warm Cream & White */
+  /* Surfaces: Warm Cream & White */
   --bg-void:       #fdf8f2;
   --bg-base:       #fdf8f2;
   --bg-card:       #ffffff;
@@ -189,14 +189,14 @@ html[lang="ne"] {
   --bg-subtle:     rgba(194, 65, 12, 0.035);
   --bg-elevated:   #ffffff;
 
-  /* Accent — Saffron-Orange (WCAG AA 5.18:1 with white text) */
+  /* Accent: Saffron-Orange (WCAG AA 5.18:1 with white text) */
   --accent:        #c2410c;
   --accent-hover:  #9a3412;
   --accent-fg:     #ffffff;
   --accent-dim:    rgba(194, 65, 12, 0.08);
   --accent-border: rgba(194, 65, 12, 0.28);
 
-  /* Gold — reserved for chart ornament & classical brass accents */
+  /* Gold: reserved for chart ornament & classical brass accents */
   --gold-primary: #8c6b32;
   --gold-vivid:   #8c6b32;
   --gold-bright:  #6e5222;
@@ -219,7 +219,7 @@ html[lang="ne"] {
   --amber:       #b45309;
   --amber-dim:   rgba(180, 83, 9, 0.14);
 
-  /* Text — near-black & muted warm grey (WCAG AA/AAA) */
+  /* Text: near-black & muted warm grey (WCAG AA/AAA) */
   --text-high:   #1c1917;  /* near-black */
   --text-mid:    #57534e;  /* muted warm grey (7.3:1 contrast) */
   --text-low:    #6b6560;  /* secondary label (5.4:1 contrast) */
@@ -230,13 +230,13 @@ html[lang="ne"] {
   --text-muted:  var(--text-mid);
   --text-dim:    var(--text-low);
 
-  /* Borders — hairline peach */
+  /* Borders: hairline peach */
   --border-subtle:     rgba(194, 120, 70, 0.16);
   --border-card:       #eedcc8;
   --border-card-hover: rgba(194, 65, 12, 0.36);
   --border-focus:      rgba(194, 65, 12, 0.65);
 
-  /* Elevation Shadows — soft warm shadow */
+  /* Elevation Shadows: soft warm shadow */
   --card-shadow: 0 2px 12px -2px rgba(120, 72, 36, 0.07), 0 1px 3px 0 rgba(120, 72, 36, 0.04);
   --card-shadow-hover: 0 8px 24px -4px rgba(120, 72, 36, 0.12), 0 2px 6px rgba(194, 65, 12, 0.08);
 
@@ -257,7 +257,7 @@ html[lang="ne"] {
   --chart-pill-border: rgba(180, 115, 20, 0.35);
   --chart-drop-shadow: drop-shadow(0 12px 32px rgba(120, 95, 65, 0.15));
 
-  /* Graha Palette Tokens — Light Mode Calibrated */
+  /* Graha Palette Tokens: Light Mode Calibrated */
   --graha-asc: #92400e;
   --graha-sun: #b45309;
   --graha-moon: #1e293b;
@@ -341,7 +341,7 @@ html.theme-transitioning *::after {
   .app-footer { grid-column: 1 / -1; }
 }
 
-/* Desktop — sticky sidebar docked below header */
+/* Desktop: sticky sidebar docked below header */
 @media (min-width: 769px) {
   .app-sidebar {
     position: sticky;
@@ -353,7 +353,7 @@ html.theme-transitioning *::after {
   }
 }
 
-/* Mobile — sidebar becomes a drawer */
+/* Mobile: sidebar becomes a drawer */
 @media (max-width: 768px) {
   .app-shell {
     grid-template-columns: minmax(0, 1fr) !important;
@@ -833,7 +833,7 @@ input::placeholder, textarea::placeholder {
   color: var(--text-low);
 }
 
-/* Accessible focus — uses focus-visible so mouse users don't see the ring */
+/* Accessible focus: uses focus-visible so mouse users don't see the ring */
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
@@ -1377,9 +1377,6 @@ button[aria-label*="OpenUI"] {
   transition: all 300ms ease-out;
 }
 
-.transition-cosmic {
-  transition: all 500ms cubic-bezier(0.16, 1, 0.3, 1);
-}
 
 .skeleton-shimmer {
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(201, 162, 74, 0.12) 50%, rgba(255, 255, 255, 0.04) 75%);
@@ -1676,16 +1673,24 @@ table th {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 3px;
+    min-height: 54px;
     background: transparent;
     border: none;
+    border-radius: 12px;
     color: var(--text-low);
     font-family: var(--font-sans);
     font-size: 12px;
     font-weight: 500;
-    padding: 4px 2px;
+    line-height: 1.2;
+    padding: 6px 2px;
     cursor: pointer;
-    transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms ease;
+    transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms ease, background 150ms ease;
+  }
+
+  .mobile-bottom-nav-btn:focus-visible {
+    outline: 2px solid var(--gold-bright);
+    outline-offset: -2px;
   }
 
   .mobile-bottom-nav-btn:active {
@@ -1694,6 +1699,7 @@ table th {
 
   .mobile-bottom-nav-btn.active {
     color: var(--gold-bright);
+    background: var(--gold-dim);
     font-weight: 600;
   }
 }

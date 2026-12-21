@@ -83,11 +83,11 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
             <span style={{ color: "var(--text-high)" }}>
               {confidence === "unknown"
                 ? (isNe
-                    ? "जन्म समय अज्ञात छ — १२:०० बजे प्रयोग गरिएको छ। लग्न र भाव सर्न सक्छन्; चन्द्र राशि, नक्षत्र र दशा भरपर्दा छन्।"
-                    : "Birth time is unknown — 12:00 noon was used. Lagna and house cusps may shift; Moon (Chandra Lagna), Nakshatra and Dasha stay reliable.")
+                    ? "जन्म समय अज्ञात छ: १२:०० बजे प्रयोग गरिएको छ। लग्न र भाव सर्न सक्छन्; चन्द्र राशि, नक्षत्र र दशा भरपर्दा छन्।"
+                    : "Birth time is unknown: 12:00 noon was used. Lagna and house cusps may shift; Moon (Chandra Lagna), Nakshatra and Dasha stay reliable.")
                 : (isNe
-                    ? "अनुमानित जन्म समय — लग्न, नक्षत्र पाद र नवांश सीमा जाँच गर्नुहोस्।"
-                    : "Approximate birth time — verify Lagna, Nakshatra pada, and Navamsha placements.")}
+                    ? "अनुमानित जन्म समय: लग्न, नक्षत्र पाद र नवांश सीमा जाँच गर्नुहोस्।"
+                    : "Approximate birth time: verify Lagna, Nakshatra pada, and Navamsha placements.")}
             </span>
           </div>
           <button type="button" onClick={onEditBirth} className="native-btn">
@@ -195,8 +195,8 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
           }}
         >
           {isNe
-            ? "जन्म समय अज्ञात भएकाले १२:०० बजे प्रयोग गरिएको छ। लग्न र भाव सर्न सक्छन् — तलको तुलना हेर्नुहोस्।"
-            : "Birth time is unknown, so 12:00 noon was used. The Lagna and houses may shift — compare the two signs below."}
+            ? "जन्म समय अज्ञात भएकाले १२:०० बजे प्रयोग गरिएको छ। लग्न र भाव सर्न सक्छन्: तलको तुलना हेर्नुहोस्।"
+            : "Birth time is unknown, so 12:00 noon was used. The Lagna and houses may shift: compare the two signs below."}
         </p>
       )}
 

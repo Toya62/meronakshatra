@@ -1,3 +1,5 @@
+export type BirthTimeConfidence = "exact" | "approximate" | "unknown";
+
 export interface BirthDataInput {
   year: number;
   month: number;
@@ -13,6 +15,7 @@ export interface BirthDataInput {
   house_system?: string;
   /** False when the user does not know the birth time (12:00 is used as a neutral placeholder). */
   birth_time_known?: boolean;
+  birth_time_confidence?: BirthTimeConfidence;
 }
 
 export function getBirthKey(b?: BirthDataInput | null): string {

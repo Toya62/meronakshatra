@@ -6,6 +6,7 @@ import { BirthDataInput, ChartData } from "@/lib/types";
 import {
   SIGN_PROFILES,
   detectLagnaBoundary,
+  detectCuspBoundaries,
   shiftBirthMinutes,
 } from "@/lib/lagnaBoundary";
 import { useLanguage } from "@/context/LanguageContext";
@@ -33,58 +34,101 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
     chartData.ascendant.sign,
     chartData.ascendant.degree_in_sign,
   );
-  if (!info && !timeUnknown) return null;
+  const cuspAlerts = detectCuspBoundaries(chartData, 0.5);
+  const confidence = timeUnknown ? "unknown" : (birthData.birth_time_confidence ?? "exact");
+  const showConfidenceBanner = confidence !== "exact";
 
-  // Unknown birth time with no near-boundary Ascendant: a calm, single-line warning.
-  if (!info) {
-    return (
-      <div
-        className="card"
-        role="status"
-        style={{
-          padding: "var(--space-3) var(--space-4)",
-          borderColor: "var(--border-subtle)",
-          borderLeft: "3px solid var(--gold-primary)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: "var(--space-2)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "var(--type-small)" }}>
-          <Info size={15} color="var(--gold-vivid)" aria-hidden="true" />
-          <span style={{ color: "var(--text-high)" }}>
-            {isNe
-              ? "जन्म समय अज्ञात छ — १२:०० बजे प्रयोग गरिएको छ। लग्न र भाव सर्न सक्छन्; राशि, नक्षत्र र दशा भरपर्दा छन्।"
-              : "Birth time is unknown — 12:00 noon was used. The Lagna and house positions may shift; Rashi, Nakshatra and Dasha stay reliable."}
-          </span>
-        </div>
-        <button type="button" onClick={onEditBirth} className="native-btn">
-          {isNe ? "जन्म समय मिलाउनुहोस्" : "Adjust Birth Time"}
-        </button>
-      </div>
-    );
-  }
+  if (!info && cuspAlerts.length === 0 && !showConfidenceBanner) return null;
 
-  const curProfile = SIGN_PROFILES[info.currentSign];
-  const adjProfile = SIGN_PROFILES[info.adjacentSign];
-  const shiftLabel = info.shiftMinutes > 0 ? `+${info.shiftMinutes} min` : `${info.shiftMinutes} min`;
+  const curProfile = info ? SIGN_PROFILES[info.currentSign] : null;
+  const adjProfile = info ? SIGN_PROFILES[info.adjacentSign] : null;
+  const shiftLabel = info ? (info.shiftMinutes > 0 ? `+${info.shiftMinutes} min` : `${info.shiftMinutes} min`) : "";
 
   return (
-    <div
-      className="card"
-      role="region"
-      aria-label={isNe ? "लग्न सीमा चेतावनी" : "Lagna boundary warning"}
-      style={{
-        padding: "var(--space-3) var(--space-4)",
-        borderColor: "var(--gold-border)",
-        borderLeft: "3px solid var(--gold-primary)",
-        display: "flex",
-        flexDirection: "column",
-        gap: "var(--space-3)",
-      }}
-    >
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+      {showConfidenceBanner && (
+        <div
+          className="card"
+          role="status"
+          aria-label={isNe ? "जन्म समय शुद्धता सूचना" : "Birth time confidence notice"}
+          style={{
+            padding: "var(--space-2-5) var(--space-4)",
+            borderColor: confidence === "unknown" ? "rgba(217, 119, 6, 0.45)" : "var(--border-subtle)",
+            borderLeft: `3px solid ${confidence === "unknown" ? "#d97706" : "var(--gold-primary)"}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "var(--space-2)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "var(--type-small)" }}>
+            <span className={`badge ${confidence === "unknown" ? "badge-amber" : "badge-gold"}`}>
+              {confidence === "unknown"
+                ? (isNe ? "समय अज्ञात" : "Time Unknown")
+                : (isNe ? "अनुमानित समय" : "Approximate Time")}
+            </span>
+            <span style={{ color: "var(--text-high)" }}>
+              {confidence === "unknown"
+                ? (isNe
+                    ? "जन्म समय अज्ञात छ — १२:०० बजे प्रयोग गरिएको छ। लग्न र भाव सर्न सक्छन्; चन्द्र राशि, नक्षत्र र दशा भरपर्दा छन्।"
+                    : "Birth time is unknown — 12:00 noon was used. Lagna and house cusps may shift; Moon (Chandra Lagna), Nakshatra and Dasha stay reliable.")
+                : (isNe
+                    ? "अनुमानित जन्म समय — लग्न, नक्षत्र पाद र नवांश सीमा जाँच गर्नुहोस्।"
+                    : "Approximate birth time — verify Lagna, Nakshatra pada, and Navamsha placements.")}
+            </span>
+          </div>
+          <button type="button" onClick={onEditBirth} className="native-btn">
+            {isNe ? "जन्म समय मिलाउनुहोस्" : "Adjust Birth Time"}
+          </button>
+        </div>
+      )}
+
+      {cuspAlerts.length > 0 && (
+        <div
+          className="card"
+          role="status"
+          aria-label="Cusp boundary warning"
+          style={{
+            padding: "var(--space-2-5) var(--space-4)",
+            borderColor: "rgba(217, 119, 6, 0.4)",
+            borderLeft: "3px solid #d97706",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "var(--space-2)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "var(--type-small)", flexWrap: "wrap" }}>
+            <span className="badge badge-amber">Near boundary (&lt; 0.5°)</span>
+            <span style={{ color: "var(--text-high)" }}>
+              A 2-minute birth-time shift changes placement:{" "}
+              {cuspAlerts.map((a, idx) => (
+                <React.Fragment key={`${a.body}-${a.boundaryType}`}>
+                  {idx > 0 ? ", " : ""}
+                  <strong>{a.body}</strong> ({a.boundaryType} · <span className="tabular-nums">{a.distanceDeg}°</span>)
+                </React.Fragment>
+              ))}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {info && (
+        <div
+          className="card"
+          role="region"
+          aria-label={isNe ? "लग्न सीमा चेतावनी" : "Lagna boundary warning"}
+          style={{
+            padding: "var(--space-3) var(--space-4)",
+            borderColor: "var(--gold-border)",
+            borderLeft: "3px solid var(--gold-primary)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "var(--space-3)",
+          }}
+        >
       <div
         style={{
           display: "flex",
@@ -209,6 +253,8 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
               {isNe ? "जन्म समय आफैँ मिलाउनुहोस्" : "Adjust Birth Time Manually"}
             </button>
           </div>
+        </div>
+      )}
         </div>
       )}
     </div>

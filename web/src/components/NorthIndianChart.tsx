@@ -406,6 +406,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
           return (
             <polygon
               key={`bg-${ch.house}`}
+              className="chamber-polygon"
               points={ch.polygon}
               fill={chamberFill}
               stroke={

@@ -228,7 +228,6 @@ export const LandingHome: React.FC<Props> = ({
           <BirthForm
             initialData={birthData}
             onSubmit={onSubmitBirth}
-            onLoadSample={onLoadSample}
             loading={loadingChart}
           />
         </div>
@@ -239,7 +238,27 @@ export const LandingHome: React.FC<Props> = ({
         <div className="landing-chart-panel">
           <div className="landing-panel-head">
             <div>
-              <p className="editorial-kicker">{isNe ? "नमूना D1 कुण्डली" : "Sample D1 chart"}</p>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                <p className="editorial-kicker" style={{ margin: 0 }}>{isNe ? "नमूना D1 कुण्डली" : "Sample D1 chart"}</p>
+                <button
+                  type="button"
+                  onClick={onLoadSample}
+                  disabled={loadingChart}
+                  className="btn-ghost"
+                  style={{
+                    fontSize: "var(--type-micro)",
+                    padding: "2px 8px",
+                    color: "var(--gold-vivid)",
+                    fontWeight: 600,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
+                  }}
+                >
+                  <span>{isNe ? "नमूना कुण्डली खोल्नुहोस्" : "Sample Kundli"}</span>
+                  <ArrowRight size={12} aria-hidden="true" />
+                </button>
+              </div>
               <h2 className="landing-panel-title">
                 {isNe ? "एक वास्तविक लग्न कुण्डली" : "A working Lagna chart"}
               </h2>

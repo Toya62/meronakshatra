@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Printer } from "lucide-react";
+import { BookOpen, Clock, Printer, RotateCcw } from "lucide-react";
 import { BirthDataInput, ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
+import { useChart } from "@/context/ChartContext";
+import { shiftBirthMinutes } from "@/lib/lagnaBoundary";
 import { WorkspaceTabs, WorkspaceTabItem } from "@/components/WorkspaceTabs";
 import { KundaliView } from "@/components/KundaliView";
 import { PlanetsTable } from "@/components/PlanetsTable";
@@ -16,7 +18,7 @@ import { ShadbalaView } from "@/components/ShadbalaView";
 import { KpView } from "@/components/KpView";
 import { BhavaChalitView } from "@/components/BhavaChalitView";
 import { HouseSidebar, PlanetSidebar } from "@/components/HouseSidebar";
-import { houseLabels } from "@/lib/houseLabels";
+import { HouseMatrix } from "@/components/HouseMatrix";
 import { KEY_TERMS, SIGN_LORDS, ZODIAC_ORDER } from "@/lib/beginnerGuide";
 
 interface Props {
@@ -52,7 +54,56 @@ export const KundaliWorkspace: React.FC<Props> = ({
   onPrintCheena,
 }) => {
   const { t, lang, num } = useLanguage();
+  const { calculateChart } = useChart();
   const isNe = lang === "ne";
+
+  // Rectification scrubber & placement delta tracking
+  const [rectifyBase, setRectifyBase] = useState<BirthDataInput | null>(null);
+  const [rectifyOffset, setRectifyOffset] = useState<number>(0);
+  const prevChartRef = useRef<ChartData | null>(null);
+  const [placementDeltas, setPlacementDeltas] = useState<Array<{ body: string; from: string; to: string }>>([]);
+
+  useEffect(() => {
+    if (!chartData) {
+      prevChartRef.current = null;
+      setPlacementDeltas([]);
+      return;
+    }
+    const prev = prevChartRef.current;
+    if (prev && prev !== chartData) {
+      const deltas: Array<{ body: string; from: string; to: string }> = [];
+      if (prev.ascendant.sign !== chartData.ascendant.sign) {
+        deltas.push({ body: "Lagna", from: prev.ascendant.sign, to: chartData.ascendant.sign });
+      }
+      const prevMap = new Map(
+        [...prev.planets, prev.rahu, prev.ketu].filter(Boolean).map((p) => [p.name, p.sign]),
+      );
+      for (const p of [...chartData.planets, chartData.rahu, chartData.ketu].filter(Boolean)) {
+        const oldSign = prevMap.get(p.name);
+        if (oldSign && oldSign !== p.sign) {
+          deltas.push({ body: p.name, from: oldSign, to: p.sign });
+        }
+      }
+      setPlacementDeltas(deltas);
+    }
+    prevChartRef.current = chartData;
+  }, [chartData]);
+
+  const handleRectify = (deltaMin: number) => {
+    const base = rectifyBase ?? birthData;
+    if (!rectifyBase) setRectifyBase(birthData);
+    const nextOffset = rectifyOffset + deltaMin;
+    setRectifyOffset(nextOffset);
+    calculateChart(shiftBirthMinutes(base, nextOffset));
+  };
+
+  const handleRectifyReset = () => {
+    if (!rectifyBase) return;
+    const orig = rectifyBase;
+    setRectifyBase(null);
+    setRectifyOffset(0);
+    calculateChart(orig);
+  };
 
   const [beginnerLabels, setBeginnerLabels] = useState<boolean>(() => {
     try {
@@ -253,6 +304,64 @@ export const KundaliWorkspace: React.FC<Props> = ({
             </button>
           </div>
 
+          {/* Time-Travel / Rectification Scrubber & Placement Delta Pills */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: "var(--space-2)",
+              padding: "var(--space-2) var(--space-3)",
+              background: "var(--bg-subtle)",
+              border: "1px solid var(--border-subtle)",
+              borderRadius: "var(--radius-sm)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+              <span style={{ fontSize: "var(--type-micro)", fontWeight: 600, color: "var(--text-mid)", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                <Clock size={12} aria-hidden="true" />
+                {isNe ? "समय सुधार:" : "Rectify time:"}
+              </span>
+              {([-15, -5, -1, 1, 5, 15] as const).map((delta) => (
+                <button
+                  key={delta}
+                  type="button"
+                  disabled={loadingChart}
+                  onClick={() => handleRectify(delta)}
+                  className="chip tabular-nums"
+                  style={{ fontSize: "11px", padding: "2px 7px", height: "auto" }}
+                >
+                  {delta > 0 ? `+${delta}m` : `${delta}m`}
+                </button>
+              ))}
+              {rectifyOffset !== 0 && (
+                <button
+                  type="button"
+                  disabled={loadingChart}
+                  onClick={handleRectifyReset}
+                  className="native-btn native-btn-accent tabular-nums"
+                  style={{ fontSize: "11px", padding: "2px 8px", height: "auto" }}
+                >
+                  <RotateCcw size={11} aria-hidden="true" />
+                  <span>
+                    {rectifyOffset > 0 ? `+${rectifyOffset}m` : `${rectifyOffset}m`} · {isNe ? "रिसेट" : "Reset"}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {placementDeltas.length > 0 && (
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }} aria-live="polite">
+                {placementDeltas.map((d) => (
+                  <span key={d.body} className="badge badge-amber" style={{ fontSize: "11px" }}>
+                    {d.body}: {d.from} → {d.to}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className={`kundali-chart-layout${inspectorOpen ? " has-inspector" : ""}`}>
             <div className="dual-chart-grid">
               <section className="card chart-panel-card" aria-label={leftTitle}>
@@ -326,20 +435,12 @@ export const KundaliWorkspace: React.FC<Props> = ({
 
           {beginnerLabels && (
             <section className="card kundali-house-key" aria-label={t.kundali.houseMeanings}>
-              <div className="kundali-house-key-head">
-                <span className="kundali-house-key-title">{t.kundali.houseMeanings}</span>
-                <span className="kundali-house-key-note">
-                  {isNe ? "भाव संख्या र मुख्य क्षेत्र" : "House number and its main domain"}
-                </span>
-              </div>
-              <div className="hero-house-labels">
-                {houseLabels(isNe).map((label, i) => (
-                  <span key={label} className="hero-house-label">
-                    <b>H{i + 1}</b>
-                    <span>{label}</span>
-                  </span>
-                ))}
-              </div>
+              <HouseMatrix
+                chart={chartData}
+                selectedHouse={leftIsD1 ? selectedHouse : null}
+                onSelectHouse={leftIsD1 ? handleSelectHouse : undefined}
+                aspectTargets={leftIsD1 ? aspectTargets : []}
+              />
             </section>
           )}
 
@@ -366,7 +467,11 @@ export const KundaliWorkspace: React.FC<Props> = ({
                 {aspectGroups.map((group) => (
                   <div key={group.label} className="drishti-card">
                     <div className="drishti-card-head">
-                      <span className="drishti-planet">{group.label}</span>
+                      <span className="drishti-planet">
+                        {isNe
+                          ? t.planets.names[group.label as keyof typeof t.planets.names] || group.label
+                          : group.label}
+                      </span>
                       <span className="drishti-house">
                         {t.kundali.houseTag.replace("{house}", num(group.sourceHouse))}
                       </span>

@@ -6,6 +6,7 @@ import { BirthDataInput, ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { formatDateByLang, formatNumber } from "@/lib/i18n/formatters";
+import { formatProvenanceStamp } from "@/lib/birthValidation";
 import {
   SavedChartItem,
   deleteUserChart,
@@ -173,6 +174,27 @@ export const ActiveNativeBar: React.FC<Props> = ({
               {currentAd ? ` / ${planetLabel(currentAd)}` : ""}
             </span>
           </>
+        )}
+
+        <span className="native-sep" aria-hidden="true">·</span>
+        <span
+          style={{
+            fontSize: "var(--type-micro)",
+            color: "var(--text-low)",
+            fontFamily: "var(--font-mono)",
+          }}
+          title="Calculation provenance"
+        >
+          {formatProvenanceStamp(birthData.ayanamsa, birthData.house_system)}
+        </span>
+
+        {birthData.birth_time_confidence && birthData.birth_time_confidence !== "exact" && (
+          <span
+            className={`badge ${birthData.birth_time_confidence === "unknown" ? "badge-amber" : "badge-gold"}`}
+            style={{ fontSize: "11px" }}
+          >
+            {birthData.birth_time_confidence === "unknown" ? "Time Unknown" : "Approx. Time"}
+          </span>
         )}
       </div>
 

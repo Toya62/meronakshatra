@@ -2306,6 +2306,10 @@ body {
   animation: aspectLineDraw var(--motion-story) var(--motion-ease) both;
 }
 
+.chamber-polygon {
+  transition: fill 180ms ease-out, fill-opacity 180ms ease-out, stroke 180ms ease-out;
+}
+
 @keyframes sidebarIn {
   from { opacity: 0; transform: translateX(16px); }
   to { opacity: 1; transform: translateX(0); }
@@ -2335,6 +2339,7 @@ body {
 /* Reduced motion: still equivalents, no information lost. */
 @media (prefers-reduced-motion: reduce) {
   .aspect-line,
+  .chamber-polygon,
   .house-sidebar-in,
   .token-settle,
   .fade-up-soft,
@@ -2342,6 +2347,7 @@ body {
   .skeleton,
   .skeleton-shimmer {
     animation: none;
+    transition: none;
   }
   .aspect-line {
     opacity: 0.85;

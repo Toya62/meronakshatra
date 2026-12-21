@@ -1,4 +1,4 @@
-import type { BirthDataInput } from "./types.ts";
+import type { BirthDataInput, ChartData } from "./types.ts";
 
 export const ZODIAC_ORDER = [
   "Aries",
@@ -94,4 +94,81 @@ export function shiftBirthMinutes(
     hour: dt.getUTCHours(),
     minute: dt.getUTCMinutes(),
   };
+}
+
+export type BoundaryKind = "Sign" | "Nakshatra" | "Navamsha";
+
+export interface CuspBoundaryAlert {
+  body: string;
+  boundaryType: BoundaryKind;
+  distanceDeg: number;
+  degreeInSign: number;
+  sign: string;
+}
+
+function distanceToGrid(longitude: number, stepDeg: number): number {
+  const norm = ((longitude % 360) + 360) % 360;
+  const rem = norm % stepDeg;
+  return Math.min(rem, stepDeg - rem);
+}
+
+export function detectCuspBoundaries(
+  chartData: Partial<Pick<ChartData, "ascendant" | "planets" | "rahu" | "ketu">> | null | undefined,
+  thresholdDeg: number = 0.5,
+): CuspBoundaryAlert[] {
+  if (!chartData) return [];
+
+  const bodies: Array<{ body: string; longitude: number; degreeInSign: number; sign: string }> = [];
+  if (chartData.ascendant) {
+    bodies.push({
+      body: "Lagna",
+      longitude: chartData.ascendant.longitude,
+      degreeInSign: chartData.ascendant.degree_in_sign,
+      sign: chartData.ascendant.sign,
+    });
+  }
+  for (const p of chartData.planets || []) {
+    bodies.push({
+      body: p.name,
+      longitude: p.longitude,
+      degreeInSign: p.degree_in_sign,
+      sign: p.sign,
+    });
+  }
+  for (const node of [chartData.rahu, chartData.ketu]) {
+    if (node) {
+      bodies.push({
+        body: node.name,
+        longitude: node.longitude,
+        degreeInSign: node.degree_in_sign,
+        sign: node.sign,
+      });
+    }
+  }
+
+  const alerts: CuspBoundaryAlert[] = [];
+  const grids: Array<{ kind: BoundaryKind; step: number }> = [
+    { kind: "Sign", step: 30 },
+    { kind: "Nakshatra", step: 40 / 3 },
+    { kind: "Navamsha", step: 10 / 3 },
+  ];
+
+  for (const b of bodies) {
+    if (!Number.isFinite(b.longitude)) continue;
+    for (const g of grids) {
+      const dist = distanceToGrid(b.longitude, g.step);
+      if (dist < thresholdDeg) {
+        alerts.push({
+          body: b.body,
+          boundaryType: g.kind,
+          distanceDeg: Number(dist.toFixed(2)),
+          degreeInSign: b.degreeInSign,
+          sign: b.sign,
+        });
+        break;
+      }
+    }
+  }
+
+  return alerts;
 }

@@ -52,6 +52,13 @@ export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           localStorage.setItem("nakshatra_birth_data", JSON.stringify(data));
           localStorage.setItem("nakshatra_chart_data", JSON.stringify(chart));
           localStorage.setItem(CHART_CACHE_VERSION_KEY, String(CHART_CACHE_VERSION));
+          const rawRecent = localStorage.getItem("nakshatra_recent_charts");
+          const prevRecent: BirthDataInput[] = rawRecent ? JSON.parse(rawRecent) : [];
+          const nextRecent = [
+            data,
+            ...prevRecent.filter((item) => getBirthKey(item) !== newKey),
+          ].slice(0, 5);
+          localStorage.setItem("nakshatra_recent_charts", JSON.stringify(nextRecent));
         } catch {}
         return chart;
       } catch (e: unknown) {

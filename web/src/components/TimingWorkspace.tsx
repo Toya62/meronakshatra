@@ -7,6 +7,8 @@ import { useLanguage } from "@/context/LanguageContext";
 import { WorkspaceTabs, WorkspaceTabItem } from "@/components/WorkspaceTabs";
 import { DashaView } from "@/components/DashaView";
 import { TransitsView } from "@/components/TransitsView";
+import { formatSadeSatiPhase } from "@/lib/i18n/formatters";
+import { canonicalPlanetName } from "@/lib/dashaTree";
 
 interface Props {
   subTab: string;
@@ -28,7 +30,6 @@ export const TimingWorkspace: React.FC<Props> = ({
   const [report, setReport] = useState<TransitReport | null>(null);
   const [scan, setScan] = useState<SadeSatiScanReport | null>(null);
   const [dashaSystem, setDashaSystem] = useState<"vimshottari" | "yogini" | "tribhagi">("vimshottari");
-  const [tribhagiVariant, setTribhagiVariant] = useState<"balanced" | "unbalanced">("balanced");
   const [transitDate, setTransitDate] = useState(() => new Date().toISOString().split("T")[0]);
 
   useEffect(() => {
@@ -61,8 +62,10 @@ export const TimingWorkspace: React.FC<Props> = ({
 
   const activeSub = tabs.some((tab) => tab.id === subTab) ? subTab : "dasha";
   const dashas = chartData?.dashas;
-  const planetName = (lord: string): string =>
-    isNe ? t.planets.names[lord as keyof typeof t.planets.names] || lord : lord;
+  const planetName = (lord: string): string => {
+    const key = canonicalPlanetName(lord);
+    return isNe ? t.planets.names[key as keyof typeof t.planets.names] || key : key;
+  };
 
   const saturn = report?.planets.find((p) => p.name === "Saturn");
   const jupiter = report?.planets.find((p) => p.name === "Jupiter");
@@ -73,7 +76,7 @@ export const TimingWorkspace: React.FC<Props> = ({
     nextChanges.push({
       label: isNe
         ? `${planetName(dashas.current_pd.lord)} प्रत्यन्तर सकिन्छ`
-        : `${dashas.current_pd.lord} Pratyantardasha ends`,
+        : `${planetName(dashas.current_pd.lord)} Pratyantardasha ends`,
       date: dashas.current_pd.end.slice(0, 10),
     });
   }
@@ -81,21 +84,27 @@ export const TimingWorkspace: React.FC<Props> = ({
     nextChanges.push({
       label: isNe
         ? `${planetName(dashas.current_ad.lord)} अन्तर सकिन्छ`
-        : `${dashas.current_ad.lord} Antardasha ends`,
+        : `${planetName(dashas.current_ad.lord)} Antardasha ends`,
       date: dashas.current_ad.end.slice(0, 10),
     });
   }
+  const sadePhaseLabels = {
+    rising: t.transits.phaseRising,
+    peak: t.transits.phasePeak,
+    setting: t.transits.phaseSetting,
+  };
   const nextSadeSati = scan?.sade_sati_periods.find((p) => p.end >= today);
   if (nextSadeSati) {
     const running = nextSadeSati.start <= today;
+    const phase = formatSadeSatiPhase(nextSadeSati.phase, sadePhaseLabels);
     nextChanges.push({
       label: running
         ? isNe
-          ? `साढेसाती ${nextSadeSati.phase} सकिन्छ`
-          : `Sade Sati ${nextSadeSati.phase} ends`
+          ? `साढेसाती (${phase}) सकिन्छ`
+          : `Sade Sati ${phase} ends`
         : isNe
-          ? `साढेसाती ${nextSadeSati.phase} सुरु हुन्छ`
-          : `Sade Sati ${nextSadeSati.phase} starts`,
+          ? `साढेसाती (${phase}) सुरु हुन्छ`
+          : `Sade Sati ${phase} starts`,
       date: running ? nextSadeSati.end : nextSadeSati.start,
     });
   }
@@ -124,7 +133,7 @@ export const TimingWorkspace: React.FC<Props> = ({
     stripItems.push({
       label: isNe ? "साढेसाती" : "Sade Sati",
       value: report.sade_sati.is_active
-        ? report.sade_sati.phase
+        ? formatSadeSatiPhase(report.sade_sati.phase, sadePhaseLabels)
         : isNe
           ? "चलिरहेको छैन"
           : "Not running",
@@ -190,8 +199,6 @@ export const TimingWorkspace: React.FC<Props> = ({
           onNavigateToChart={onNavigateToKundali}
           system={dashaSystem}
           onSystemChange={setDashaSystem}
-          tribhagiVariant={tribhagiVariant}
-          onTribhagiVariantChange={setTribhagiVariant}
         />
       </div>
 

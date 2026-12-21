@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from fastapi.testclient import TestClient
 
@@ -88,3 +89,44 @@ def test_extended_dashas_endpoint():
     assert "tribhagi_balanced" in data
     assert "tribhagi_unbalanced" in data
     assert len(data["yogini"]["mahadashas"]) >= 8
+
+
+def test_extended_dashas_current_period_uses_birth_timezone(monkeypatch):
+    """The current-period pointer must compare birth-local wall time with the
+    birth place's local now, not with UTC now (which is 5h45m behind Nepal)."""
+    import nakshatra.api as api_module
+
+    client = TestClient(app)
+    payload = {
+        "year": 1995,
+        "month": 5,
+        "day": 15,
+        "hour": 10,
+        "minute": 30,
+        "second": 0,
+        "latitude": 27.7172,
+        "longitude": 85.3240,
+        "timezone": "Asia/Kathmandu",
+    }
+    base = client.post("/dashas/extended", json=payload).json()["data"]
+    ad2 = base["yogini"]["mahadashas"][0]["subs"][1]
+    # One minute after the second Yogini Antardasha starts locally. UTC now
+    # is still 5h44m earlier, i.e. inside the first Antardasha.
+    local_now = datetime.strptime(ad2["start"], "%Y-%m-%d %H:%M:%S") + timedelta(minutes=1)
+    local_now = local_now.replace(tzinfo=ZoneInfo("Asia/Kathmandu"))
+
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return local_now.astimezone(tz) if tz else local_now.replace(tzinfo=None)
+
+    monkeypatch.setattr(api_module, "datetime", FrozenDatetime)
+    resp = client.post("/dashas/extended", json=payload)
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["yogini"]["current_ad"]["start"] == ad2["start"]
+    assert data["yogini"]["current_ad"]["lord"] == ad2["lord"]
+    fixed_local = local_now.replace(tzinfo=None).strftime("%Y-%m-%d %H:%M:%S")
+    for key in ("yogini", "tribhagi_balanced"):
+        cur = data[key]["current_ad"]
+        assert cur["start"] <= fixed_local < cur["end"]

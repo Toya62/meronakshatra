@@ -1396,15 +1396,20 @@ async def extended_dashas_endpoint(request: ChartRequest) -> dict[str, Any]:
             request.minute,
             request.second,
         )
+        # Current-period pointers compare birth-local wall-clock strings, so
+        # the reference "now" must also be the birth place's local time.
+        reference_now = datetime.now(ZoneInfo(request.timezone))
         return {
             "success": True,
             "data": {
-                "yogini": calculate_yogini_dasha(moon.longitude, birth_local),
+                "yogini": calculate_yogini_dasha(
+                    moon.longitude, birth_local, reference_dt=reference_now
+                ),
                 "tribhagi_balanced": calculate_tribhagi_dasha(
-                    moon.longitude, birth_local, mode="balanced"
+                    moon.longitude, birth_local, mode="balanced", reference_dt=reference_now
                 ),
                 "tribhagi_unbalanced": calculate_tribhagi_dasha(
-                    moon.longitude, birth_local, mode="unbalanced"
+                    moon.longitude, birth_local, mode="unbalanced", reference_dt=reference_now
                 ),
             },
             "meta": {

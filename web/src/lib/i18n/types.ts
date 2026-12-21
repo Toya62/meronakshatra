@@ -268,9 +268,8 @@ export interface TranslationSchema {
     tribhagiLabel: string;
     yoginiTitle: string;
     tribhagiTitle: string;
-    balanced: string;
-    unbalanced: string;
-    variant: string;
+    startingYogini: string;
+    cycleYears: string;
     sookshmaNote: string;
     ageYears: string;
     expandPeriod: string;

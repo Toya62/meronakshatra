@@ -14,6 +14,7 @@ import { Clock, ChevronDown, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { en } from "@/lib/i18n/dictionaries/en";
 import {
+  buildSookshmaPeriods,
   buildVimshottariRows,
   canonicalPlanetName,
   currentDashaPath,
@@ -28,8 +29,6 @@ interface Props {
   onNavigateToChart?: () => void;
   system?: SystemId;
   onSystemChange?: (system: SystemId) => void;
-  tribhagiVariant?: "balanced" | "unbalanced";
-  onTribhagiVariantChange?: (variant: "balanced" | "unbalanced") => void;
   isLoading?: boolean;
 }
 
@@ -97,7 +96,7 @@ function LifeTimelineStrip({
               type="button"
               onClick={() => onSelect(row.key)}
               aria-current={row.isCurrent ? "step" : undefined}
-              aria-label={`${shortTitle} ${labels.level}, ${row.start.slice(0, 10)} to ${row.end.slice(0, 10)}${row.isCurrent ? `, ${labels.today}` : ""}`}
+              aria-label={`${shortTitle} ${labels.level}, ${row.start.slice(0, 10)} – ${row.end.slice(0, 10)}${row.isCurrent ? `, ${labels.today}` : ""}`}
               className={`life-timeline-card transition-smooth${row.isCurrent ? " is-current" : ""}`}
             >
               <span className="life-timeline-card-top">
@@ -121,7 +120,7 @@ function LifeTimelineStrip({
   );
 }
 
-export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, system: controlledSystem, onSystemChange, tribhagiVariant: controlledVariant, onTribhagiVariantChange, isLoading }) => {
+export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, system: controlledSystem, onSystemChange, isLoading }) => {
   const { t, lang, num } = useLanguage();
   const isNe = lang === "ne";
   const nakLabel = (name: string) => {
@@ -132,26 +131,23 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
   const [internalSystem, setInternalSystem] = useState<SystemId>("vimshottari");
   const system = controlledSystem ?? internalSystem;
   const setSystem = (next: SystemId) => { setInternalSystem(next); onSystemChange?.(next); };
-  const [expandedKey, setExpandedKey] = useState<string | null>(null);
-  // Antardashas and Pratyantardashas open independently: opening one never
-  // collapses another, so the reader can compare periods side by side.
+  // Every level opens independently: opening one row never collapses
+  // another, so the reader can compare periods side by side.
+  const [expandedMds, setExpandedMds] = useState<Set<string>>(() => new Set());
   const [expandedSubs, setExpandedSubs] = useState<Set<string>>(() => new Set());
   const [expandedPds, setExpandedPds] = useState<Set<string>>(() => new Set());
-  const [internalVariant, setInternalVariant] = useState<"balanced" | "unbalanced">("balanced");
-  const tribhagiVariant = controlledVariant ?? internalVariant;
-  const setTribhagiVariant = (next: "balanced" | "unbalanced") => { setInternalVariant(next); onTribhagiVariantChange?.(next); };
   const [extendedData, setExtendedData] = useState<ExtendedDashasReport | null>(null);
   const [extLoading, setExtLoading] = useState(false);
   const [extError, setExtError] = useState<string | null>(null);
   const [extRetryTick, setExtRetryTick] = useState(0);
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
+  // Both legacy Tribhagi modes compute the same classical 40-year cycle, so
+  // the view uses one Tribhagi dataset.
   const extSystemForKeys: ExtendedDashaSystem | null = extendedData
     ? system === "yogini"
       ? extendedData.yogini
-      : tribhagiVariant === "balanced"
-        ? extendedData.tribhagi_balanced
-        : extendedData.tribhagi_unbalanced
+      : extendedData.tribhagi_balanced
     : null;
 
   // Open the running period's path (Mahadasha -> Antardasha -> Pratyantardasha)
@@ -161,7 +157,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
       return currentDashaPath(dashas);
     }
     if (!extSystemForKeys) return null;
-    const ext = extSystemForKeys as ExtendedDashaSystem & { current_pd?: ExtendedDashaPeriod | null };
+    const ext = extSystemForKeys;
     const mdIdx = ext.mahadashas.findIndex(
       (md) => ext.current_md && md.lord === ext.current_md.lord && md.start === ext.current_md.start
     );
@@ -182,9 +178,9 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
   }, [dashas, system, extSystemForKeys]);
 
   useEffect(() => {
-    if (!currentTreeKeys) return;
-    setExpandedKey(currentTreeKeys.mdKey);
-    const { adKey, pdKey } = currentTreeKeys;
+    if (!currentTreeKeys?.mdKey) return;
+    const { mdKey, adKey, pdKey } = currentTreeKeys;
+    setExpandedMds((prev) => new Set(prev).add(mdKey));
     if (adKey) setExpandedSubs((prev) => new Set(prev).add(adKey));
     if (pdKey) setExpandedPds((prev) => new Set(prev).add(pdKey));
   }, [currentTreeKeys]);
@@ -265,7 +261,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
   }
 
   const extSystem = extSystemForKeys;
-  const extCurrentPd = (extSystem as (ExtendedDashaSystem & { current_pd?: ExtendedDashaPeriod | null }) | null)?.current_pd ?? null;
+  const extCurrentPd = extSystem?.current_pd ?? null;
 
   const vimRows: DashaTreeRow[] = buildVimshottariRows(dashas, (lord, level) =>
     level === 0
@@ -297,14 +293,32 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
             end: ad.end,
             isCurrent:
               extSystem?.current_ad?.lord === ad.lord && extSystem?.current_ad?.start === ad.start,
-            subs: ad.subs?.map((pd, pdIdx) => ({
-              key: `${adKey}-pd-${pdIdx}`,
-              title: pd.yogini ? `${pd.yogini} (${planetName(pd.lord)})` : planetName(pd.lord),
-              start: pd.start,
-              end: pd.end,
-              isCurrent:
-                extCurrentPd?.lord === pd.lord && extCurrentPd?.start === pd.start,
-            })),
+            subs: ad.subs?.map((pd, pdIdx) => {
+              const pdKey = `${adKey}-pd-${pdIdx}`;
+              const sds = pd.subs?.length
+                ? pd.subs
+                : buildSookshmaPeriods(
+                    pd,
+                    system === "yogini" ? "yogini" : "vimshottari",
+                  );
+              return {
+                key: pdKey,
+                title: pd.yogini ? `${pd.yogini} (${planetName(pd.lord)})` : planetName(pd.lord),
+                start: pd.start,
+                end: pd.end,
+                isCurrent:
+                  extCurrentPd?.lord === pd.lord && extCurrentPd?.start === pd.start,
+                subs: sds.map((sd, sdIdx) => ({
+                  key: `${pdKey}-sd-${sdIdx}`,
+                  title: sd.yogini
+                    ? `${sd.yogini} (${planetName(sd.lord)})`
+                    : planetName(sd.lord),
+                  start: sd.start,
+                  end: sd.end,
+                  isCurrent: false,
+                })),
+              };
+            }),
           };
         }),
       };
@@ -314,7 +328,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
   const rows = system === "vimshottari" ? vimRows : extRows;
 
   const jumpToRow = (key: string) => {
-    setExpandedKey(key);
+    setExpandedMds((prev) => new Set(prev).add(key));
     rowRefs.current.get(key)?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
@@ -418,21 +432,6 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
             </button>
           ))}
         </div>
-        {system === "tribhagi" && (
-          <div className="segmented" role="group" aria-label={t.dasha.variant}>
-            {(["balanced", "unbalanced"] as const).map((variant) => (
-              <button
-                key={variant}
-                type="button"
-                onClick={() => setTribhagiVariant(variant)}
-                className={`chip${tribhagiVariant === variant ? " active" : ""}`}
-                aria-pressed={tribhagiVariant === variant}
-              >
-                {variant === "balanced" ? t.dasha.balanced : t.dasha.unbalanced}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       {system !== "vimshottari" && extLoading && (
@@ -463,6 +462,18 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
                   </span>
                   <span className="badge">
                     {t.dasha.balance}: {planetName(dashas.balance_lord)} ({num(dashas.balance_years.toFixed(2))} {t.dasha.years})
+                  </span>
+                </div>
+              )}
+              {system !== "vimshottari" && extSystem && (
+                <div className="timing-badge-row">
+                  {system === "yogini" && extSystem.starting_yogini && (
+                    <span className="badge badge-gold">
+                      {t.dasha.startingYogini}: {extSystem.starting_yogini}
+                    </span>
+                  )}
+                  <span className="badge">
+                    {t.dasha.cycleYears.replace("{years}", num(extSystem.total_cycle_years))}
                   </span>
                 </div>
               )}
@@ -537,7 +548,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
             ) : (
             <div className="dasha-tree">
               {rows.map((row) => {
-                const isExpanded = expandedKey === row.key;
+                const isExpanded = expandedMds.has(row.key);
                 const age = ageAt(row.start);
                 const rowName = `${row.title} ${levelLabels[0]}`;
                 return (
@@ -552,7 +563,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
                     <button
                       type="button"
                       className="dasha-row-button"
-                      onClick={() => setExpandedKey(isExpanded ? null : row.key)}
+                      onClick={() => toggleExpanded(setExpandedMds, row.key)}
                       aria-expanded={isExpanded}
                       aria-current={row.isCurrent ? "true" : undefined}
                       aria-label={(isExpanded ? t.dasha.collapsePeriod : t.dasha.expandPeriod).replace("{name}", rowName)}

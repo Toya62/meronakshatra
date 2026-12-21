@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/Skeleton";
 import { Compass, ShieldCheck, CheckCircle2, Calendar } from "lucide-react";
 import { houseLabels } from "@/lib/houseLabels";
 import { useLanguage } from "@/context/LanguageContext";
+import { formatSadeSatiPhase } from "@/lib/i18n/formatters";
 
 interface Props {
   birth: BirthDataInput;
@@ -133,6 +134,11 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
     1: t.transits.phasePeakDesc,
     2: t.transits.phaseSettingDesc,
   };
+  const sadePhaseLabels = {
+    rising: t.transits.phaseRising,
+    peak: t.transits.phasePeak,
+    setting: t.transits.phaseSetting,
+  };
   const saturnTx = report?.planets.find((p) => p.name === "Saturn");
   const jupiterTx = report?.planets.find((p) => p.name === "Jupiter");
   const signLabel = (s: string) =>
@@ -234,7 +240,9 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
               </div>
 
               <h3 className="current-period-lord">
-                {report.sade_sati.is_active ? report.sade_sati.phase : t.transits.noCycle}
+                {report.sade_sati.is_active
+                  ? formatSadeSatiPhase(report.sade_sati.phase, sadePhaseLabels)
+                  : t.transits.noCycle}
               </h3>
               <p className="timing-body-text">
                 {lang === "ne" ? (
@@ -591,7 +599,7 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                         className={`event-row${isCurrent ? " is-current" : ""}`}
                       >
                         <span className="event-row-main">
-                          {p.phase} · {lang === "ne" ? (t.zodiac.signs[p.saturn_sign as keyof typeof t.zodiac.signs] || p.saturn_sign) : p.saturn_sign}
+                          {formatSadeSatiPhase(p.phase, sadePhaseLabels)} · {lang === "ne" ? (t.zodiac.signs[p.saturn_sign as keyof typeof t.zodiac.signs] || p.saturn_sign) : p.saturn_sign}
                           {isCurrent && <span className="badge badge-gold">{t.transits.now}</span>}
                         </span>
                         <span className="timing-date">

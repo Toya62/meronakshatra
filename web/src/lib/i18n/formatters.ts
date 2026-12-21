@@ -50,3 +50,25 @@ export function formatNakshatra(name: string, names: readonly string[], lang: La
   const idx = en.nakshatras.names.indexOf(name);
   return (idx >= 0 ? names[idx] : undefined) || name;
 }
+
+export interface SadeSatiPhaseLabels {
+  rising: string;
+  peak: string;
+  setting: string;
+}
+
+/**
+ * The backend returns Sade Sati phases as "Rising", "Peak", "Setting" or as
+ * longer strings such as "Rising (12th from Moon)" and "Peak / Janma Shani
+ * (1st from Moon)". The UI shows the short phase name in the active language.
+ */
+export function formatSadeSatiPhase(
+  phase: string | null | undefined,
+  labels: SadeSatiPhaseLabels,
+): string {
+  const key = (phase ?? "").trim().toLowerCase();
+  if (key.startsWith("rising")) return labels.rising;
+  if (key.startsWith("peak")) return labels.peak;
+  if (key.startsWith("setting")) return labels.setting;
+  return phase ?? "";
+}

@@ -7,6 +7,7 @@ import {
   type RawChartData,
 } from "./chartData.ts";
 import {
+  buildSookshmaPeriods,
   buildVimshottariRows,
   currentDashaPath,
   firstPratyantardashaKey,
@@ -174,6 +175,70 @@ test("stale cached chart without PD children is rejected and refreshed", () => {
       assert.ok((ad.subs?.length ?? 0) > 0, `${md.title} / ${ad.title} has no PD children`);
     }
   }
+});
+
+test("every Pratyantardasha expands to Sookshma even when the payload omits them", () => {
+  const raw = freshRawChart() as unknown as {
+    dashas: { mahadashas: { subs?: { subs?: { subs?: unknown[] }[] }[] }[] };
+  };
+  // The backend sends Sookshma children only under the running PD; drop the
+  // single PD's children so every PD looks like the non-running ones.
+  for (const md of raw.dashas.mahadashas) {
+    for (const ad of md.subs ?? []) {
+      for (const pd of ad.subs ?? []) delete pd.subs;
+    }
+  }
+  const dashas = normalizeChartData(raw as unknown as RawChartData).dashas as VimshottariData;
+  const rows = buildVimshottariRows(dashas, (lord) => lord);
+  let checked = 0;
+  for (const md of rows) {
+    for (const ad of md.subs ?? []) {
+      for (const pd of ad.subs ?? []) {
+        checked += 1;
+        assert.equal(pd.subs?.length, 9, `${ad.title} / ${pd.title} cannot expand to Sookshma`);
+        const sds = pd.subs!;
+        assert.equal(sds[0].title, pd.title);
+        assert.equal(sds[0].start.slice(0, 10), pd.start.slice(0, 10));
+        assert.equal(sds[sds.length - 1].end.slice(0, 10), pd.end.slice(0, 10));
+        for (let i = 1; i < sds.length; i += 1) {
+          assert.equal(sds[i].start, sds[i - 1].end);
+        }
+      }
+    }
+  }
+  assert.ok(checked > 0);
+});
+
+test("buildSookshmaPeriods follows the Vimshottari and Yogini cycles", () => {
+  const pd = { lord: "Rahu", start: "2026-12-01 06:30:00", end: "2027-01-24 12:00:00" };
+  const sds = buildSookshmaPeriods(pd, "vimshottari");
+  assert.equal(sds.length, 9);
+  assert.equal(sds[0].lord, "Rahu");
+  assert.equal(sds[1].lord, "Jupiter");
+  assert.equal(sds[0].start, pd.start);
+  assert.equal(sds[sds.length - 1].end, pd.end);
+  const toMs = (s: string) => Date.parse(`${s.replace(" ", "T")}Z`);
+  const total = toMs(pd.end) - toMs(pd.start);
+  const first = toMs(sds[0].end) - toMs(sds[0].start);
+  assert.ok(Math.abs(first / total - 18 / 120) < 1e-6);
+
+  // The engine's node names still map to Rahu / Ketu.
+  const fromNode = buildSookshmaPeriods({ ...pd, lord: "North Node" });
+  assert.equal(fromNode[0].lord, "Rahu");
+
+  const yg = buildSookshmaPeriods(
+    { lord: "Moon", start: "2026-01-01 00:00:00", end: "2026-01-11 00:00:00" },
+    "yogini",
+  );
+  assert.equal(yg.length, 8);
+  assert.equal(yg[0].yogini, "Mangala");
+  assert.equal(yg[1].lord, "Sun");
+  assert.equal(yg[0].start, "2026-01-01 00:00:00");
+  assert.equal(yg[yg.length - 1].end, "2026-01-11 00:00:00");
+  const yTotal = 10 * 86400000;
+  const yFirst = toMs(yg[0].end) - toMs(yg[0].start);
+  assert.ok(Math.abs(yFirst / yTotal - 1 / 36) < 1e-6);
+  assert.deepEqual(buildSookshmaPeriods({ ...pd, lord: "Unknown" }), []);
 });
 
 test("currentDashaPath returns null keys when the running AD is missing", () => {

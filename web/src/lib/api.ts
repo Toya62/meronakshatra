@@ -1,4 +1,4 @@
-import { extractErrorDetail, fetchJsonWithTimeout, formatFetchError } from "./api/client";
+import { ensureOk, extractErrorDetail, fetchJsonWithTimeout, formatFetchError } from "./api/client";
 import {
   BirthDataInput,
   BikramSambatDate,
@@ -624,10 +624,7 @@ export async function fetchMuhurtha(input: BirthDataInput): Promise<MuhurthaRepo
       ayanamsa: input.ayanamsa || "jhora_lahiri",
     }),
   });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Failed to calculate Muhurtha: ${res.status} ${errText}`);
-  }
+  await ensureOk(res, "Muhurtha");
   const json = await res.json();
   return json.data;
 }
@@ -635,9 +632,7 @@ export async function fetchMuhurtha(input: BirthDataInput): Promise<MuhurthaRepo
 export async function searchPlaces(query: string, limit: number = 8): Promise<PlaceResult[]> {
   const baseUrl = getApiBaseUrl();
   const res = await fetch(`${baseUrl}/geocode/search?q=${encodeURIComponent(query)}&limit=${limit}`);
-  if (!res.ok) {
-    throw new Error(`Place search failed (${res.status})`);
-  }
+  await ensureOk(res, "Place search");
   return res.json();
 }
 
@@ -810,9 +805,7 @@ export async function fetchKalsarp(
       house_system: input.house_system || "WholeSign",
     }),
   });
-  if (!res.ok) {
-    throw new Error(`Failed to calculate Kalsarp: ${res.statusText}`);
-  }
+  await ensureOk(res, "Kalsarp");
   const json = await res.json();
   return json.data;
 }
@@ -867,9 +860,7 @@ export async function fetchChakra(
       house_system: input.house_system || "WholeSign",
     }),
   });
-  if (!res.ok) {
-    throw new Error(`Failed to calculate chakra: ${res.statusText}`);
-  }
+  await ensureOk(res, "Chakra");
   const json = await res.json();
   return json.data;
 }
@@ -898,9 +889,7 @@ export async function fetchRashiFal(
       house_system: input.house_system || "WholeSign",
     }),
   });
-  if (!res.ok) {
-    throw new Error(`Failed to calculate Rashi Fal: ${res.statusText}`);
-  }
+  await ensureOk(res, "Rashi Fal");
   const json = await res.json();
   return json.data;
 }
@@ -922,6 +911,7 @@ export interface ExtendedDashaSystem {
   starting_yogini?: string;
   current_md?: ExtendedDashaPeriod | null;
   current_ad?: ExtendedDashaPeriod | null;
+  current_pd?: ExtendedDashaPeriod | null;
   mahadashas: ExtendedDashaPeriod[];
 }
 
@@ -953,9 +943,7 @@ export async function fetchExtendedDashas(
       house_system: input.house_system || "WholeSign",
     }),
   });
-  if (!res.ok) {
-    throw new Error(`Failed to fetch extended dashas: ${res.statusText}`);
-  }
+  await ensureOk(res, "Extended dashas");
   const json = await res.json();
   return json.data;
 }
@@ -1038,9 +1026,7 @@ export async function fetchSapanaFal(
   if (query.trim()) params.set("q", query.trim());
   if (category && category !== "all") params.set("category", category);
   const res = await fetch(`${baseUrl}/sapana-fal?${params.toString()}`);
-  if (!res.ok) {
-    throw new Error(`Failed to fetch Sapana Fal: ${res.statusText}`);
-  }
+  await ensureOk(res, "Sapana Fal");
   const json = await res.json();
   return json.data || [];
 }
@@ -1193,10 +1179,7 @@ export async function fetchRemedyPlan(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ birth: birthBody(birth), session_id: sessionId }),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || "Failed to build remedy plan");
-  }
+  await ensureOk(res, "Remedy plan");
   const json = await res.json();
   return json.data;
 }
@@ -1264,10 +1247,7 @@ export async function fetchMuhurthaFinder(
       birth: birthBody(birth),
     }),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || "Failed to find Muhurtha windows");
-  }
+  await ensureOk(res, "Muhurtha finder");
   const json = await res.json();
   return json.data;
 }
@@ -1301,10 +1281,7 @@ export async function fetchCompatibilityExplain(
       groom_name: groomName,
     }),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || "Failed to explain compatibility");
-  }
+  await ensureOk(res, "Compatibility explanation");
   const json = await res.json();
   return json.data;
 }

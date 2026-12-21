@@ -3,6 +3,35 @@ import { getTenantHeaders } from "../tenant.ts";
 const AUTH_TOKEN_KEY = "nakshatra_auth_token";
 export const DEFAULT_TIMEOUT_MS = 20_000;
 
+function uiLanguage(): "en" | "ne" {
+  if (typeof document !== "undefined" && document.documentElement.lang === "ne") return "ne";
+  return "en";
+}
+
+/**
+ * Localize known API errors that the backend returns in English (for example
+ * the rate-limit 429 detail) so the Nepali UI never shows mixed language.
+ */
+export function localizeApiError(message: string): string {
+  if (uiLanguage() !== "ne") return message;
+  const lower = message.toLowerCase();
+  if (lower.includes("too many requests") || lower.includes("rate limit") || lower.includes("too many attempts")) {
+    return "धेरै अनुरोध भयो। कृपया केही बेर पछि फेरि प्रयास गर्नुहोस्।";
+  }
+  return message;
+}
+
+/** Throw the backend error detail (localized when known) for a non-OK response. */
+export async function ensureOk(res: Response, label: string): Promise<void> {
+  if (res.ok) return;
+  const body = await res.json().catch(() => ({}));
+  const fallback =
+    res.status === 429
+      ? "Too many requests. Please slow down."
+      : `${label} failed (${res.status})`;
+  throw new Error(localizeApiError(extractErrorDetail(body, fallback)));
+}
+
 /**
  * Turn any backend error payload into a plain, readable string.
  * FastAPI validation errors return `detail` as a list of objects, which would
@@ -12,7 +41,7 @@ export function extractErrorDetail(body: unknown, fallback: string): string {
   const detail = (body as { detail?: unknown; message?: unknown; error?: unknown } | null)?.detail
     ?? (body as { message?: unknown } | null)?.message
     ?? (body as { error?: unknown } | null)?.error;
-  if (typeof detail === "string" && detail.trim()) return detail;
+  if (typeof detail === "string" && detail.trim()) return localizeApiError(detail.trim());
   if (Array.isArray(detail)) {
     const parts = detail
       .map((item) => {
@@ -24,22 +53,24 @@ export function extractErrorDetail(body: unknown, fallback: string): string {
         return msg || "";
       })
       .filter(Boolean);
-    if (parts.length > 0) return parts.join("; ");
+    if (parts.length > 0) return localizeApiError(parts.join("; "));
   }
   if (detail && typeof detail === "object") {
     const rec = detail as { msg?: unknown; message?: unknown };
-    if (typeof rec.msg === "string") return rec.msg;
-    if (typeof rec.message === "string") return rec.message;
+    if (typeof rec.msg === "string") return localizeApiError(rec.msg);
+    if (typeof rec.message === "string") return localizeApiError(rec.message);
   }
-  return fallback;
+  return localizeApiError(fallback);
 }
 
 export function formatFetchError(err: unknown, label: string): string {
   if (err instanceof Error) {
     if (err.name === "TimeoutError" || /timed out/i.test(err.message)) {
-      return `${label} request timed out. Please try again.`;
+      return uiLanguage() === "ne"
+        ? "अनुरोधको समय सकियो। फेरि प्रयास गर्नुहोस्।"
+        : `${label} request timed out. Please try again.`;
     }
-    return err.message || `Failed to load ${label}`;
+    return localizeApiError(err.message || `Failed to load ${label}`);
   }
   return `Failed to load ${label}`;
 }

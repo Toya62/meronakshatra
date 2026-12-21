@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { toDevanagariDigits, formatNumber, formatDegree, formatDateByLang, formatNakshatra } from "./formatters.ts";
+import { toDevanagariDigits, formatNumber, formatDegree, formatDateByLang, formatNakshatra, formatSadeSatiPhase } from "./formatters.ts";
 import { ne } from "./dictionaries/ne.ts";
 
 test("converts arabic digits to devanagari", () => {
@@ -34,4 +34,13 @@ test("localizes backend nakshatra names with the active language list", () => {
   assert.notStrictEqual(formatNakshatra("Swati", ne.nakshatras.names, "ne"), "Swati");
   assert.strictEqual(formatNakshatra("Swati", ne.nakshatras.names, "en"), "Swati");
   assert.strictEqual(formatNakshatra("Unknown", ne.nakshatras.names, "ne"), "Unknown");
+});
+
+test("localizes Sade Sati phase names", () => {
+  const labels = { rising: ne.transits.phaseRising, peak: ne.transits.phasePeak, setting: ne.transits.phaseSetting };
+  assert.strictEqual(formatSadeSatiPhase("Rising", labels), ne.transits.phaseRising);
+  assert.strictEqual(formatSadeSatiPhase("Peak / Janma Shani (1st from Moon)", labels), ne.transits.phasePeak);
+  assert.strictEqual(formatSadeSatiPhase("Setting (2nd from Moon)", labels), ne.transits.phaseSetting);
+  assert.strictEqual(formatSadeSatiPhase("Unknown", labels), "Unknown");
+  assert.strictEqual(formatSadeSatiPhase(null, labels), "");
 });

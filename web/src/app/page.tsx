@@ -16,7 +16,7 @@ import { CheenaPrintView } from "@/components/CheenaPrintView";
 import { BottomNav } from "@/components/BottomNav";
 import { BirthDataInput } from "@/lib/types";
 import { SAMPLE_BIRTH_DATA } from "@/lib/sampleBirth";
-import { checkApiHealth, acknowledgeAlerts, fetchProactiveAlertsFull, ProactiveAlert } from "@/lib/api";
+import { checkApiHealth } from "@/lib/api";
 import { useChart } from "@/context/ChartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { BookOpen } from "lucide-react";
@@ -55,33 +55,6 @@ export default function Home() {
     calculateChart,
   } = useChart();
   const [printNotice, setPrintNotice] = useState<string | null>(null);
-  const [alerts, setAlerts] = useState<ProactiveAlert[]>([]);
-  const [alertsDismissed, setAlertsDismissed] = useState(false);
-  const [alertSnapshot, setAlertSnapshot] = useState<Record<string, unknown> | null>(null);
-  const [alertChartHash, setAlertChartHash] = useState("default");
-
-  useEffect(() => {
-    if (!chartData) return;
-    let cancelled = false;
-    let sid: string | undefined;
-    try {
-      sid = localStorage.getItem("nakshatra_session_id") || undefined;
-    } catch {}
-    fetchProactiveAlertsFull(birthData, sid)
-      .then((data) => {
-        if (!cancelled) {
-          setAlerts(data.alerts);
-          setAlertSnapshot(data.snapshot);
-          setAlertChartHash(data.chart_hash);
-          setAlertsDismissed(false);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [birthData, chartData]);
-
   useEffect(() => {
     checkApiHealth().then(({ status }) => {
       setApiStatus(status === "connected" ? "connected" : "offline");
@@ -160,6 +133,17 @@ export default function Home() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const footerAyanamsa = (birthData.ayanamsa || "jhora_lahiri")
+    .replace("jhora_", "JHora ")
+    .replace(/_/g, " ");
+  const rawHouseSystem = birthData.house_system || "WholeSign";
+  const footerHouseSystem =
+    rawHouseSystem === "WholeSign" || rawHouseSystem === "Whole Sign"
+      ? isNe ? "पूर्ण राशि" : "Whole Sign"
+      : rawHouseSystem === "Equal" || rawHouseSystem === "Equal House"
+        ? isNe ? "समान भाव" : "Equal House"
+        : rawHouseSystem;
 
   const handlePrintCheena = () => {
     if (typeof window !== "undefined") {
@@ -479,9 +463,9 @@ export default function Home() {
       >
         <div>Nakshatra · Swiss Ephemeris (pyswisseph) · BPHS Classical RAG</div>
         <div style={{ display: "flex", gap: "var(--space-4)", alignItems: "center" }}>
-          <span>Ayanamsa: {(birthData.ayanamsa ?? "").replace("jhora_", "JHora ").replace(/_/g, " ")}</span>
+          <span>{isNe ? "अयनांश" : "Ayanamsa"}: {footerAyanamsa}</span>
           <span>·</span>
-          <span>{birthData.house_system}</span>
+          <span>{footerHouseSystem}</span>
           <button
             onClick={() => setLegalModalOpen(true)}
             style={{
@@ -493,7 +477,7 @@ export default function Home() {
               textDecoration: "underline",
             }}
           >
-            Licensing &amp; Legal
+            {isNe ? "इजाजतपत्र र कानुनी" : "Licensing & Legal"}
           </button>
         </div>
       </footer>

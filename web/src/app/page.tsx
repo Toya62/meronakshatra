@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
-import { Sidebar } from "@/components/Sidebar";
 import { ActiveNativeBar } from "@/components/ActiveNativeBar";
 import { LagnaBoundaryBanner } from "@/components/LagnaBoundaryBanner";
 import { BirthForm } from "@/components/BirthForm";
@@ -44,8 +43,6 @@ export default function Home() {
   const [apiStatus, setApiStatus] = useState<"connected" | "offline" | "checking">("checking");
   const [selectedVarga, setSelectedVarga] = useState("D1");
   const [legalModalOpen, setLegalModalOpen] = useState(false);
-  const [sidebarSlim, setSidebarSlim] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showBirthEditor, setShowBirthEditor] = useState(false);
 
   const {
@@ -120,16 +117,6 @@ export default function Home() {
     } catch {}
   };
 
-  const handleToggleSlim = () => {
-    setSidebarSlim((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("nakshatra_sidebar_slim", String(next));
-      } catch {}
-      return next;
-    });
-  };
-
   const handleCalculateChart = async (data: BirthDataInput) => {
     const chart = await calculateChart(data);
     if (chart) {
@@ -164,9 +151,6 @@ export default function Home() {
     window.addEventListener("hashchange", onHashChange);
 
     try {
-      const savedSlim = localStorage.getItem("nakshatra_sidebar_slim");
-      if (savedSlim !== null) setSidebarSlim(savedSlim === "true");
-
       const savedVarga = localStorage.getItem("nakshatra_selected_varga");
       if (savedVarga && VARGAS.includes(savedVarga)) setSelectedVarga(savedVarga);
     } catch {}
@@ -188,14 +172,9 @@ export default function Home() {
   };
 
   return (
-    <div
-      className={`app-shell${sidebarSlim ? " sidebar-slim" : ""}`}
-      style={{ position: "relative" }}
-    >
+    <div className="app-shell">
       <Navbar
         apiStatus={apiStatus}
-        mobileMenuOpen={mobileMenuOpen}
-        onToggleMobile={() => setMobileMenuOpen((v) => !v)}
         activeWorkspace={route.workspace}
         onWorkspaceChange={handleWorkspaceChange}
         onGoHome={() => {
@@ -204,19 +183,7 @@ export default function Home() {
         }}
       />
 
-      <main
-        className="app-main fade-up"
-        style={{
-          padding: "var(--space-6)",
-          maxWidth: "1440px",
-          width: "100%",
-          margin: "0 auto",
-          display: "flex",
-          flexDirection: "column",
-          gap: "var(--space-6)",
-        }}
-        key={route.workspace}
-      >
+      <main className="app-main fade-up" key={route.workspace}>
         {chartData && (
           <ActiveNativeBar
             birthData={birthData}

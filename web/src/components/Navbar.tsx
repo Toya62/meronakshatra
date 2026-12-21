@@ -14,10 +14,6 @@ export type { TabId } from "@/components/Sidebar";
 
 interface Props {
   apiStatus: "connected" | "offline" | "checking";
-  mobileMenuOpen: boolean;
-  onToggleMobile: () => void;
-  onToggleSlim?: () => void;
-  sidebarSlim?: boolean;
   activeWorkspace?: WorkspaceId;
   onWorkspaceChange?: (workspace: WorkspaceId) => void;
   onGoHome?: () => void;
@@ -29,17 +25,15 @@ const TOP_NAV_ITEMS: Array<{
   labelNe: string;
   icon: React.FC<{ size?: number }>;
 }> = [
+  { id: "today", labelEn: "Today", labelNe: "पात्रो", icon: Calendar },
   { id: "kundali", labelEn: "Kundali", labelNe: "कुण्डली", icon: LayoutGrid },
-  { id: "timing", labelEn: "Dasha & Gochar", labelNe: "दशा र गोचर", icon: Compass },
+  { id: "timing", labelEn: "Timing", labelNe: "दशा", icon: Compass },
   { id: "milan", labelEn: "Match", labelNe: "मिलान", icon: Heart },
   { id: "consult", labelEn: "Consult", labelNe: "परामर्श", icon: Eye },
-  { id: "today", labelEn: "Patro", labelNe: "पात्रो", icon: Calendar },
 ];
 
 export const Navbar: React.FC<Props> = ({
   apiStatus,
-  mobileMenuOpen,
-  onToggleMobile,
   activeWorkspace,
   onWorkspaceChange,
   onGoHome,
@@ -48,98 +42,39 @@ export const Navbar: React.FC<Props> = ({
   const isNe = lang === "ne";
   const { user, tenant, openAuthModal, openPricingModal, logout } = useAuth();
 
-  // Header deepens once the page scrolls under it.
+  // Header drops its bottom rule once the page scrolls under it.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
+    const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   return (
-    <header
-      className="app-header"
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "0 var(--space-6)",
-        background: scrolled
-          ? "color-mix(in srgb, var(--bg-base) 96%, transparent)"
-          : "color-mix(in srgb, var(--bg-base) 82%, transparent)",
-        backdropFilter: "blur(14px)",
-        WebkitBackdropFilter: "blur(14px)",
-        borderBottom: scrolled
-          ? "1px solid var(--gold-border)"
-          : "1px solid transparent",
-        boxShadow: scrolled ? "0 8px 24px rgba(0, 0, 0, 0.22)" : "none",
-        transition: "background var(--motion-micro) ease, border-color var(--motion-micro) ease, box-shadow var(--motion-micro) ease",
-        position: "sticky",
-        top: 0,
-        zIndex: 100,
-        gap: "var(--space-3)",
-      }}
-    >
-      {/* Left: Brand & Logo */}
+    <header className={`app-header${scrolled ? " is-scrolled" : ""}`}>
+      {/* Brand */}
       <button
         type="button"
         onClick={() => (onGoHome ? onGoHome() : onWorkspaceChange?.("kundali"))}
-        aria-label="Go to home page"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "var(--space-3)",
-          background: "transparent",
-          border: "none",
-          padding: 0,
-          cursor: "pointer",
-          textAlign: "left",
-        }}
+        aria-label={isNe ? "गृहपृष्ठमा जानुहोस्" : "Go to home page"}
+        className="brand-lockup"
       >
-        {/* Sacred Vedic Vector Emblem */}
-        <NakshatraLogo size={38} />
-
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <h1
-              className="serif-display gold-gradient-text"
-              style={{ fontSize: "1.32rem", fontWeight: 700, lineHeight: 1, letterSpacing: "0.11em" }}
-            >
-              {tenant.tenant_id !== "default" ? tenant.display_name.toUpperCase() : "NAKSHATRA"}
-            </h1>
-            {tenant.tenant_id !== "default" && (
-              <span className="badge badge-gold" style={{ fontSize: "10px", padding: "2px 6px" }}>
-                {tenant.tenant_id}
-              </span>
-            )}
-          </div>
-          <p
-            className="navbar-tagline"
-            style={{
-              fontSize: "12px",
-              fontWeight: 600,
-              color: "var(--text-low)",
-              letterSpacing: "0.1em",
-              marginTop: "3px",
-              textTransform: "uppercase",
-            }}
-          >
-            {t.common.tagline}
-          </p>
-        </div>
+        <NakshatraLogo size={34} />
+        <span className="brand-lockup-copy">
+          <span className="brand-wordmark">
+            {tenant.tenant_id !== "default" ? tenant.display_name.toUpperCase() : "NAKSHATRA"}
+          </span>
+          <span className="navbar-tagline">{t.common.tagline}</span>
+        </span>
+        {tenant.tenant_id !== "default" && (
+          <span className="badge badge-gold tenant-badge">{tenant.tenant_id}</span>
+        )}
       </button>
 
-      {/* Center: Top Workspace Navigation */}
+      {/* Workspace navigation */}
       {onWorkspaceChange && (
-        <nav
-          aria-label="Primary workspaces"
-          className="navbar-primary-nav"
-          style={{
-            alignItems: "center",
-            gap: "2px",
-          }}
-        >
+        <nav aria-label={isNe ? "मुख्य कार्यक्षेत्रहरू" : "Primary workspaces"} className="navbar-primary-nav">
           {TOP_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeWorkspace === item.id;
@@ -149,126 +84,70 @@ export const Navbar: React.FC<Props> = ({
                 type="button"
                 onClick={() => onWorkspaceChange(item.id)}
                 aria-current={active ? "page" : undefined}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  padding: "7px 14px",
-                  borderRadius: "var(--radius-pill)",
-                  border: "none",
-                  cursor: "pointer",
-                  fontSize: "var(--type-small)",
-                  fontWeight: active ? 600 : 500,
-                  background: active ? "rgba(216, 178, 110, 0.14)" : "transparent",
-                  color: active ? "var(--gold-vivid)" : "var(--text-mid)",
-                  transition: "background 0.16s ease, color 0.16s ease",
-                  whiteSpace: "nowrap",
-                }}
+                className={`navbar-nav-item${active ? " active" : ""}`}
               >
-                <Icon size={14} />
+                <Icon size={14} aria-hidden="true" />
                 <span>{isNe ? item.labelNe : item.labelEn}</span>
               </button>
             );
           })}
-          <button
-            type="button"
-            onClick={openPricingModal}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: "7px 14px",
-              borderRadius: "var(--radius-pill)",
-              border: "none",
-              cursor: "pointer",
-              fontSize: "var(--type-small)",
-              fontWeight: 500,
-              background: "transparent",
-              color: "var(--text-mid)",
-              transition: "background 0.16s ease, color 0.16s ease",
-              whiteSpace: "nowrap",
-            }}
-          >
-            <Crown size={14} aria-hidden="true" />
-            <span>{isNe ? "योजना" : "Pricing"}</span>
-          </button>
         </nav>
       )}
 
-      {/* Right: Language Switch + Theme + Auth + Go Pro */}
-      <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+      {/* Utility controls */}
+      <div className="header-actions">
         <LanguageToggle />
         <ThemeToggle />
-        <div style={{ width: "1px", height: "18px", background: "var(--gold-border)", margin: "0 2px" }} aria-hidden="true" />
+        <span className="header-divider" aria-hidden="true" />
         {user ? (
           <>
             <button
               type="button"
               onClick={openPricingModal}
-              className="native-btn"
+              className="native-btn header-btn"
               title="Subscription plan"
-              style={{
-                gap: "5px",
-                borderColor: user.tier === "pro" ? "var(--gold-border)" : undefined,
-                color: user.tier === "pro" ? "var(--gold-vivid)" : undefined,
-              }}
             >
-              <Crown size={13} color={user.tier === "pro" ? "var(--gold-vivid)" : "currentColor"} aria-hidden="true" />
+              <Crown size={13} aria-hidden="true" />
               <span>{user.tier === "pro" ? (isNe ? "प्रो" : "Pro") : (isNe ? "प्रो लिनुहोस्" : "Go Pro")}</span>
             </button>
-            <span
-              className="native-btn"
-              style={{ cursor: "default", maxWidth: "140px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-              title={user.email}
-            >
+            <span className="native-btn header-btn header-user" title={user.email}>
               <User size={13} aria-hidden="true" />
               <span>{user.name || user.email.split("@")[0]}</span>
             </span>
             <button
               type="button"
               onClick={logout}
-              className="native-btn"
+              className="native-btn header-icon-btn"
               aria-label="Sign out"
               title="Sign out"
             >
-              <LogOut size={13} aria-hidden="true" />
+              <LogOut size={14} aria-hidden="true" />
             </button>
           </>
         ) : (
           <>
-            <button
-              type="button"
-              onClick={openAuthModal}
-              className="native-btn"
-            >
+            <button type="button" onClick={openAuthModal} className="native-btn header-btn">
               <LogIn size={13} aria-hidden="true" />
-              <span>{isNe ? "साइन इन" : "Sign In"}</span>
+              <span>{isNe ? "साइन इन" : "Sign in"}</span>
             </button>
             <button
               type="button"
               onClick={openPricingModal}
-              className="btn-primary"
-              style={{
-                padding: "5px 12px",
-                fontSize: "var(--type-micro)",
-                fontWeight: 700,
-                borderRadius: "999px",
-                letterSpacing: "0.04em",
-              }}
+              className="btn-primary header-pro-btn"
             >
-              {isNe ? "प्रो" : "GO PRO"}
+              {isNe ? "प्रो" : "Go Pro"}
             </button>
           </>
         )}
         {apiStatus === "offline" && (
-          <div
-            className="badge badge-rose"
-            style={{ gap: "5px", fontSize: "var(--type-micro)" }}
-            title="Backend API offline"
+          <span
+            className="api-status-dot"
+            title={t.common.offline}
+            aria-label={t.common.offline}
+            role="img"
           >
-            <Activity size={11} aria-hidden="true" />
-            <span className="badge-status-text">{t.common.offline}</span>
-          </div>
+            <Activity size={12} aria-hidden="true" />
+          </span>
         )}
       </div>
     </header>

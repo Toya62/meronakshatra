@@ -320,7 +320,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
           aspectRatio: "1 / 1",
           height: "auto",
           filter: "var(--chart-drop-shadow)",
-          borderRadius: "var(--radius-lg)",
+          borderRadius: "var(--radius-sm)",
           background: "var(--chart-bg)",
           border: "1px solid var(--chart-border)",
           userSelect: "none",
@@ -330,22 +330,22 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
         <defs>
           {/* Kendra Auspicious Radial Warmth */}
           <radialGradient id="kendraGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(223, 177, 91, 0.15)" />
-            <stop offset="70%" stopColor="rgba(223, 177, 91, 0.04)" />
+            <stop offset="0%" stopColor="var(--chart-kendra, rgba(223, 177, 91, 0.15))" />
+            <stop offset="70%" stopColor="transparent" />
             <stop offset="100%" stopColor="transparent" />
           </radialGradient>
 
           {/* Trikona Grace Indigo/Cyan Tint */}
           <radialGradient id="trikonaGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(56, 189, 248, 0.12)" />
-            <stop offset="70%" stopColor="rgba(56, 189, 248, 0.03)" />
+            <stop offset="0%" stopColor="var(--chart-trikona, rgba(56, 189, 248, 0.12))" />
+            <stop offset="70%" stopColor="transparent" />
             <stop offset="100%" stopColor="transparent" />
           </radialGradient>
 
           {/* Hover highlight illumination */}
           <radialGradient id="hoverGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(252, 237, 190, 0.22)" />
-            <stop offset="100%" stopColor="rgba(223, 177, 91, 0.08)" />
+            <stop offset="0%" stopColor="var(--chart-hover, rgba(252, 237, 190, 0.22))" />
+            <stop offset="100%" stopColor="transparent" />
           </radialGradient>
 
           {/* Aspect line arrowhead */}
@@ -368,8 +368,8 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
         </defs>
 
         {/* Double Engraved Frame */}
-        <rect x="1" y="1" width={w - 2} height={h - 2} rx="16" fill="none" stroke="var(--gold-border)" strokeWidth="2.5" />
-        <rect x="7" y="7" width={w - 14} height={h - 14} rx="12" fill="none" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="6 3" />
+        <rect x="1" y="1" width={w - 2} height={h - 2} rx="6" fill="none" stroke="var(--gold-border)" strokeWidth="1.5" />
+        <rect x="7" y="7" width={w - 14} height={h - 14} rx="4" fill="none" stroke="var(--border-subtle)" strokeWidth="1" strokeDasharray="5 4" />
 
         {/* 4 Corner Rosette Accents */}
         {[[10, 10], [w - 10, 10], [10, h - 10], [w - 10, h - 10]].map(([rx, ry], idx) => (
@@ -386,8 +386,8 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
           const isAspectTarget = aspectTargets.includes(ch.house);
           const isRulerHouse = rulerHouse === ch.house && !isSelected;
           let chamberFill = "transparent";
-          if (isSelected) chamberFill = "rgba(216, 178, 110, 0.28)";
-          else if (isAspectTarget) chamberFill = "rgba(56, 189, 248, 0.16)";
+          if (isSelected) chamberFill = "var(--chart-selected-fill, rgba(216, 178, 110, 0.28))";
+          else if (isAspectTarget) chamberFill = "var(--chart-aspect-fill, rgba(56, 189, 248, 0.16))";
           else if (isHovered) chamberFill = "url(#hoverGlow)";
           else if (ch.type === "kendra-trikona" || ch.type === "kendra") chamberFill = "url(#kendraGlow)";
           else if (ch.type === "trikona") chamberFill = "url(#trikonaGlow)";

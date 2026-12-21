@@ -8,8 +8,5 @@ interface EyebrowProps {
 }
 
 export const Eyebrow: React.FC<EyebrowProps> = ({ children, className = "" }) => (
-  <span className={`eyebrow ${className}`.trim()}>
-    <span className="eyebrow-diamond" aria-hidden="true">◆</span>
-    <span>{children}</span>
-  </span>
+  <span className={`eyebrow ${className}`.trim()}>{children}</span>
 );

@@ -472,16 +472,23 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
     });
   };
 
-  return (
-    <form onSubmit={handleSubmit} className="card" style={{ padding: "var(--space-6)", position: "relative" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-4)", flexWrap: "wrap", gap: "var(--space-3)" }}>
-        <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, display: "flex", alignItems: "center", gap: "var(--space-2)", color: "var(--text-high)" }}>
-          <Compass size={16} color="var(--gold-vivid)" aria-hidden="true" />
-          {t.birthForm.title}
-        </h3>
+  const ayanamsaLabel =
+    ({
+      jhora_lahiri: "JHora Lahiri",
+      lahiri: "True Lahiri",
+      raman: "B.V. Raman",
+      krishnamurti: "KP",
+      tropical: "Sayana",
+    } as Record<string, string>)[ayanamsa] || ayanamsa;
 
-        {/* Preset quick buttons & Randomizer */}
-        <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}>
+  return (
+    <form onSubmit={handleSubmit} className="card birth-form-card">
+      <div className="birth-form-head">
+        <h3>{t.birthForm.title}</h3>
+      </div>
+
+      {/* Preset quick buttons & Randomizer */}
+      <div className="birth-form-presets" role="group" aria-label={lang === "ne" ? "द्रुत प्रिसेट" : "Quick presets"}>
           <button
             type="button"
             onClick={() => {
@@ -534,7 +541,6 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               {p.name.split(",")[0]}
             </button>
           ))}
-        </div>
       </div>
 
       {formError && (
@@ -553,7 +559,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "var(--space-4)" }}>
+      <div className="birth-form-grid">
         {/* Date */}
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "var(--space-1)" }}>
@@ -570,7 +576,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                   window.dispatchEvent(new CustomEvent("calendarSystemChanged", { detail: "gregorian" }));
                 }}
                 className={`chip${calendarSystem === "gregorian" ? " active" : ""}`}
-                style={{ fontSize: "11px", padding: "1px 6px", height: "auto", lineHeight: "16px" }}
+                style={{ fontSize: "12px", padding: "2px 8px", height: "auto", lineHeight: "18px" }}
               >
                 AD
               </button>
@@ -582,7 +588,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                   window.dispatchEvent(new CustomEvent("calendarSystemChanged", { detail: "bikram" }));
                 }}
                 className={`chip${calendarSystem === "bikram" ? " active" : ""}`}
-                style={{ fontSize: "11px", padding: "1px 6px", height: "auto", lineHeight: "16px" }}
+                style={{ fontSize: "12px", padding: "2px 8px", height: "auto", lineHeight: "18px" }}
               >
                 BS (वि.सं.)
               </button>
@@ -722,7 +728,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
         </div>
 
         {/* Place Search Autocomplete */}
-        <div ref={dropdownRef} style={{ position: "relative" }}>
+        <div ref={dropdownRef} className="birth-field-place">
           <label style={{ fontSize: "var(--type-label)", color: "var(--text-mid)", display: "flex", alignItems: "center", gap: "var(--space-1)", marginBottom: "var(--space-1)" }}>
             <MapPin size={13} aria-hidden="true" /> {t.birthForm.place}
           </label>
@@ -943,14 +949,23 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
         </div>
       )}
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "var(--space-4)", paddingTop: "var(--space-4)", borderTop: "1px solid var(--border-subtle)", flexWrap: "wrap", gap: "var(--space-3)" }}>
-        <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexWrap: "wrap" }}>
-          <Settings size={15} color="var(--text-mid)" aria-hidden="true" />
-          <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", width: "100%", maxWidth: "100%", minWidth: 0 }}>
+      <div className="birth-form-actions">
+        <details className="birth-advanced">
+          <summary>
+            <span className="birth-advanced-label">
+              <Settings size={14} aria-hidden="true" />
+              {lang === "ne" ? "गणना सेटिङ" : "Calculation settings"}
+            </span>
+            <span className="birth-advanced-current">
+              {ayanamsaLabel} · {houseSystem}
+            </span>
+          </summary>
+          <div className="birth-advanced-body">
+            <label htmlFor="birth-ayanamsa">Ayanamsa</label>
             <select
+              id="birth-ayanamsa"
               value={ayanamsa}
               onChange={(e) => setAyanamsa(e.target.value)}
-              style={{ width: "auto", maxWidth: "100%", minWidth: 0, flex: "1 1 180px" }}
               aria-label="Ayanamsa calculation system"
             >
               <option value="jhora_lahiri">JHora Lahiri (Calibrated)</option>
@@ -959,10 +974,11 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               <option value="krishnamurti">KP (Krishnamurti)</option>
               <option value="tropical">Sayana (Tropical)</option>
             </select>
+            <label htmlFor="birth-house-system">House system</label>
             <select
+              id="birth-house-system"
               value={houseSystem}
               onChange={(e) => setHouseSystem(e.target.value)}
-              style={{ width: "auto", maxWidth: "100%", minWidth: 0, flex: "1 1 180px" }}
               aria-label="House division system"
             >
               <option value="WholeSign">Whole Sign (Vedic Default)</option>
@@ -970,9 +986,9 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               <option value="Equal">Equal House</option>
             </select>
           </div>
-        </div>
+        </details>
 
-        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--space-2)", marginLeft: "auto" }}>
+        <div className="birth-form-buttons">
           {onLoadSample && (
             <button
               type="button"
@@ -980,16 +996,11 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               onClick={onLoadSample}
               className="btn-secondary"
             >
-              {lang === "ne" ? "नमूना कुण्डली लोड गर्नुहोस्" : "Load Sample Chart"}
+              {lang === "ne" ? "नमूना कुण्डली" : "Load sample"}
             </button>
           )}
           {onCancel && (
-            <button
-              type="button"
-              onClick={onCancel}
-              className="btn-ghost"
-              style={{ padding: "8px 14px" }}
-            >
+            <button type="button" onClick={onCancel} className="btn-ghost">
               {lang === "ne" ? "रद्द गर्नुहोस्" : "Cancel"}
             </button>
           )}

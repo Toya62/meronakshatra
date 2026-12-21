@@ -1704,23 +1704,26 @@ table th {
 }
 
 @media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  body::before,
+  body::after {
+    display: none !important;
+  }
+
   .app-header,
   .app-sidebar,
   .sidebar-backdrop,
-  .today-bento-grid {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 20px;
-  align-items: start;
-}
-
-@media (max-width: 1024px) {
-  .today-bento-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.mobile-bottom-nav,
+  .mobile-bottom-nav,
+  .app-footer,
   .no-print {
     display: none !important;
   }
@@ -1730,19 +1733,63 @@ table th {
     background: #ffffff !important;
   }
 
+  /* Only <main> prints; dialogs and navigation are siblings of <main>. */
+  .app-shell > *:not(main) {
+    display: none !important;
+  }
+
   .app-main {
     margin: 0 !important;
     padding: 0 !important;
     max-width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
   }
 
-  body {
-    background: #ffffff !important;
-    color: #111827 !important;
+  /* Inside <main>, only the Cheena print sheet is visible. */
+  .app-main > *:not(.cheena-print-only) {
+    display: none !important;
   }
 
   .cheena-print-only {
     display: block !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    color-adjust: exact;
+    /* Force the light chart palette even when the app is in dark theme. */
+    --chart-bg: #ffffff;
+    --chart-border: #d6c7a1;
+    --chart-grid-stroke: #b8a16d;
+    --chart-badge-text: #3b2a0c;
+    --chart-drop-shadow: none;
+    --chart-kendra: rgba(223, 177, 91, 0.12);
+    --chart-trikona: rgba(56, 189, 248, 0.1);
+    --chart-hover: rgba(252, 237, 190, 0.22);
+    --chart-selected-fill: rgba(216, 178, 110, 0.28);
+    --chart-aspect-fill: rgba(56, 189, 248, 0.16);
+    --bg-subtle: #f8f7f4;
+    --bg-void: #ffffff;
+    --bg-card: #ffffff;
+    --border-card: #d1d5db;
+    --gold-vivid: #a16207;
+    --gold-bright: #854d0e;
+    --gold-border: #c9a24a;
+    --gold-dim: rgba(202, 138, 4, 0.14);
+    --cyan-vivid: #0369a1;
+    --text-high: #111827;
+    --text-mid: #374151;
+    --text-low: #4b5563;
+    --border-subtle: #d1d5db;
+    --graha-asc: #a16207;
+    --graha-sun: #b45309;
+    --graha-moon: #334155;
+    --graha-mars: #b91c1c;
+    --graha-mercury: #047857;
+    --graha-jupiter: #a16207;
+    --graha-venus: #be185d;
+    --graha-saturn: #1d4ed8;
+    --graha-rahu: #7e22ce;
+    --graha-ketu: #475569;
   }
 }
 

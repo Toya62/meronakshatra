@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { VimshottariData, BirthDataInput, ChartData, DashaPeriod } from "@/lib/types";
+import { VimshottariData, BirthDataInput, ChartData } from "@/lib/types";
 import {
   ExtendedDashasReport,
   ExtendedDashaPeriod,
@@ -12,6 +12,14 @@ import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { EmptyState } from "@/components/EmptyState";
 import { Clock, ChevronDown, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { en } from "@/lib/i18n/dictionaries/en";
+import {
+  buildVimshottariRows,
+  canonicalPlanetName,
+  currentDashaPath,
+  toggleExpandedKey,
+  type DashaTreeRow,
+} from "@/lib/dashaTree";
 
 interface Props {
   dashas?: VimshottariData;
@@ -26,22 +34,6 @@ interface Props {
 }
 
 type SystemId = "vimshottari" | "yogini" | "tribhagi";
-
-interface RowPeriod {
-  key: string;
-  title: string;
-  start: string;
-  end: string;
-  durationYears?: number;
-  subs?: {
-    title: string;
-    start: string;
-    end: string;
-    isCurrent: boolean;
-    subs?: { title: string; start: string; end: string; isCurrent: boolean; subs?: { title: string; start: string; end: string; isCurrent: boolean }[] }[];
-  }[];
-  isCurrent: boolean;
-}
 
 const DAY_MS = 86400000;
 
@@ -132,6 +124,11 @@ function LifeTimelineStrip({
 export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, system: controlledSystem, onSystemChange, tribhagiVariant: controlledVariant, onTribhagiVariantChange, isLoading }) => {
   const { t, lang, num } = useLanguage();
   const isNe = lang === "ne";
+  const nakLabel = (name: string) => {
+    if (!isNe) return name;
+    const idx = en.nakshatras.names.indexOf(name);
+    return (idx >= 0 ? t.nakshatras.names[idx] : undefined) || name;
+  };
   const [internalSystem, setInternalSystem] = useState<SystemId>("vimshottari");
   const system = controlledSystem ?? internalSystem;
   const setSystem = (next: SystemId) => { setInternalSystem(next); onSystemChange?.(next); };
@@ -161,24 +158,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
   // as soon as a chart or system loads, so the current period is never hidden.
   const currentTreeKeys = useMemo(() => {
     if (system === "vimshottari") {
-      if (!dashas) return null;
-      const mdIdx = dashas.mahadashas.findIndex(
-        (md) => dashas.current_md && md.lord === dashas.current_md.lord && md.start === dashas.current_md.start
-      );
-      if (mdIdx < 0) return null;
-      const md = dashas.mahadashas[mdIdx];
-      const mdKey = `vim-${md.lord}-${md.start}-${mdIdx}`;
-      const adIdx = (md.subs ?? []).findIndex(
-        (ad) => dashas.current_ad && ad.lord === dashas.current_ad.lord && ad.start === dashas.current_ad.start
-      );
-      if (adIdx < 0) return { mdKey, adKey: null, pdKey: null };
-      const ad = md.subs![adIdx];
-      const adKey = `${mdKey}-ad-${adIdx}`;
-      const pdIdx = (ad.subs ?? []).findIndex(
-        (pd) => dashas.current_pd && pd.lord === dashas.current_pd.lord && pd.start === dashas.current_pd.start
-      );
-      const pdKey = pdIdx >= 0 ? `${adKey}-pd-${pdIdx}` : null;
-      return { mdKey, adKey, pdKey };
+      return currentDashaPath(dashas);
     }
     if (!extSystemForKeys) return null;
     const ext = extSystemForKeys as ExtendedDashaSystem & { current_pd?: ExtendedDashaPeriod | null };
@@ -213,12 +193,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
     setter: React.Dispatch<React.SetStateAction<Set<string>>>,
     key: string
   ) => {
-    setter((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+    setter((prev) => toggleExpandedKey(prev, key));
   };
 
   useEffect(() => {
@@ -246,8 +221,10 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
     setExtError(null);
   }, [birth]);
 
-  const planetName = (lord: string): string =>
-    isNe ? t.planets.names[lord as keyof typeof t.planets.names] || lord : lord;
+  const planetName = (lord: string): string => {
+    const key = canonicalPlanetName(lord);
+    return isNe ? t.planets.names[key as keyof typeof t.planets.names] || key : key;
+  };
 
   const birthTime = useMemo(() => {
     if (!birth) return null;
@@ -290,62 +267,46 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
   const extSystem = extSystemForKeys;
   const extCurrentPd = (extSystem as (ExtendedDashaSystem & { current_pd?: ExtendedDashaPeriod | null }) | null)?.current_pd ?? null;
 
-  const vimRows: RowPeriod[] = dashas.mahadashas.map((md: DashaPeriod, idx: number) => {
-    const isCurrent = dashas.current_md?.lord === md.lord && dashas.current_md?.start === md.start;
-    return {
-      key: `vim-${md.lord}-${md.start}-${idx}`,
-      title: isNe ? `${planetName(md.lord)} महादशा` : `${md.lord} Mahadasha`,
-      start: md.start,
-      end: md.end,
-      durationYears: md.duration_years,
-      isCurrent,
-      subs: md.subs?.map((ad) => ({
-        title: planetName(ad.lord),
-        start: ad.start,
-        end: ad.end,
-        isCurrent: dashas.current_ad?.lord === ad.lord && dashas.current_ad?.start === ad.start,
-        subs: ad.subs?.map((pd) => ({
-          title: planetName(pd.lord),
-          start: pd.start,
-          end: pd.end,
-          isCurrent: dashas.current_pd?.lord === pd.lord && dashas.current_pd?.start === pd.start,
-          subs: pd.subs?.map((sd) => ({
-            title: planetName(sd.lord),
-            start: sd.start,
-            end: sd.end,
-            isCurrent: dashas.current_sd?.lord === sd.lord && dashas.current_sd?.start === sd.start,
-          })),
-        })),
-      })),
-    };
-  });
+  const vimRows: DashaTreeRow[] = buildVimshottariRows(dashas, (lord, level) =>
+    level === 0
+      ? isNe
+        ? `${planetName(lord)} महादशा`
+        : `${planetName(lord)} Mahadasha`
+      : planetName(lord)
+  );
 
-  const extRows: RowPeriod[] = (extSystem?.mahadashas ?? []).map(
+  const extRows: DashaTreeRow[] = (extSystem?.mahadashas ?? []).map(
     (md: ExtendedDashaPeriod, idx: number) => {
       const isCurrent =
         extSystem?.current_md?.lord === md.lord && extSystem?.current_md?.start === md.start;
       const title = md.yogini ? `${md.yogini} (${planetName(md.lord)})` : planetName(md.lord);
+      const mdKey = `ext-${idx}-${md.start}`;
       return {
-        key: `ext-${idx}-${md.start}`,
+        key: mdKey,
         title,
         start: md.start,
         end: md.end,
         durationYears: md.duration_years,
         isCurrent,
-        subs: md.subs?.map((ad) => ({
-          title: ad.yogini ? `${ad.yogini} (${planetName(ad.lord)})` : planetName(ad.lord),
-          start: ad.start,
-          end: ad.end,
-          isCurrent:
-            extSystem?.current_ad?.lord === ad.lord && extSystem?.current_ad?.start === ad.start,
-          subs: ad.subs?.map((pd) => ({
-            title: pd.yogini ? `${pd.yogini} (${planetName(pd.lord)})` : planetName(pd.lord),
-            start: pd.start,
-            end: pd.end,
+        subs: md.subs?.map((ad, adIdx) => {
+          const adKey = `${mdKey}-ad-${adIdx}`;
+          return {
+            key: adKey,
+            title: ad.yogini ? `${ad.yogini} (${planetName(ad.lord)})` : planetName(ad.lord),
+            start: ad.start,
+            end: ad.end,
             isCurrent:
-              extCurrentPd?.lord === pd.lord && extCurrentPd?.start === pd.start,
-          })),
-        })),
+              extSystem?.current_ad?.lord === ad.lord && extSystem?.current_ad?.start === ad.start,
+            subs: ad.subs?.map((pd, pdIdx) => ({
+              key: `${adKey}-pd-${pdIdx}`,
+              title: pd.yogini ? `${pd.yogini} (${planetName(pd.lord)})` : planetName(pd.lord),
+              start: pd.start,
+              end: pd.end,
+              isCurrent:
+                extCurrentPd?.lord === pd.lord && extCurrentPd?.start === pd.start,
+            })),
+          };
+        }),
       };
     }
   );
@@ -498,7 +459,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
               {system === "vimshottari" && (
                 <div className="timing-badge-row">
                   <span className="badge badge-gold">
-                    {t.dasha.birthNakshatra}: {dashas.birth_nakshatra} ({planetName(dashas.birth_nakshatra_lord)})
+                    {t.dasha.birthNakshatra}: {nakLabel(dashas.birth_nakshatra)} ({planetName(dashas.birth_nakshatra_lord)})
                   </span>
                   <span className="badge">
                     {t.dasha.balance}: {planetName(dashas.balance_lord)} ({num(dashas.balance_years.toFixed(2))} {t.dasha.years})
@@ -610,8 +571,8 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
 
                     {isExpanded && (row.subs?.length ?? 0) > 0 && (
                       <div className="dasha-tree-children">
-                        {row.subs!.map((sub, subIdx) => {
-                          const subKey = `${row.key}-ad-${subIdx}`;
+                        {row.subs!.map((sub) => {
+                          const subKey = sub.key;
                           const subOpen = expandedSubs.has(subKey);
                           const hasPds = (sub.subs?.length ?? 0) > 0;
                           const subName = `${sub.title} ${levelLabels[1]}`;
@@ -653,8 +614,8 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
 
                               {subOpen && hasPds && (
                                 <div className="dasha-tree-children level-2">
-                                  {sub.subs!.map((pd, pdIdx) => {
-                                    const pdKey = `${subKey}-pd-${pdIdx}`;
+                                  {sub.subs!.map((pd) => {
+                                    const pdKey = pd.key;
                                     const pdOpen = expandedPds.has(pdKey);
                                     const hasSds = (pd.subs?.length ?? 0) > 0;
                                     const pdName = `${pd.title} ${levelLabels[2]}`;

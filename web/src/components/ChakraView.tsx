@@ -101,10 +101,12 @@ export const ChakraView: React.FC<Props> = ({ birth }: Props) => {
         <div className="card" style={{ padding: "var(--space-8)", textAlign: "center" }}>
           <Clock size={32} color="var(--gold-vivid)" className="spin" style={{ margin: "0 auto var(--space-3)" }} />
           <h3 style={{ fontSize: "var(--type-heading)", color: "var(--gold-vivid)", marginBottom: "var(--space-1)" }}>
-            Building Chakras...
+            {lang === "ne" ? "चक्रहरू बनाइँदैछ..." : "Building Chakras..."}
           </h3>
           <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
-            Deriving tara, planetary relationships and the ghati wheel.
+            {lang === "ne"
+              ? "तारा, ग्रहीय सम्बन्ध र घटी चक्र निकालिँदैछ।"
+              : "Deriving tara, planetary relationships and the ghati wheel."}
           </p>
         </div>
       </div>
@@ -180,7 +182,13 @@ export const ChakraView: React.FC<Props> = ({ birth }: Props) => {
             </thead>
             <tbody>
               {report.navatara.map((n: NavataraEntry, idx: number) => {
-                const s = TARA_STYLE[n.nature];
+                const s = TARA_STYLE[n.nature] ?? TARA_STYLE.neutral;
+                const natureLabel =
+                  n.nature === "good"
+                    ? t.chakras.taraNature.good
+                    : n.nature === "bad"
+                      ? t.chakras.taraNature.bad
+                      : n.nature;
                 return (
                   <tr key={idx} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
                     <td style={{ padding: "var(--space-1) var(--space-2)", color: "var(--text-high)", fontWeight: 600 }}>
@@ -190,7 +198,7 @@ export const ChakraView: React.FC<Props> = ({ birth }: Props) => {
                     <td style={{ padding: "var(--space-1) var(--space-2)", color: "var(--text-mid)", fontFamily: "var(--font-mono)" }}>{num(n.count_from_janma)}</td>
                     <td style={{ padding: "var(--space-1) var(--space-2)", fontWeight: 600, color: s.color }}>{n.tara}</td>
                     <td style={{ padding: "var(--space-1) var(--space-2)" }}>
-                      <span style={{ fontSize: "var(--type-label)", fontWeight: 600, padding: "1px 6px", borderRadius: "var(--radius-sm)", background: s.bg, color: s.color, border: `1px solid ${s.color}` }}>{n.nature}</span>
+                      <span style={{ fontSize: "var(--type-label)", fontWeight: 600, padding: "1px 6px", borderRadius: "var(--radius-sm)", background: s.bg, color: s.color, border: `1px solid ${s.color}` }}>{natureLabel}</span>
                     </td>
                   </tr>
                 );
@@ -222,7 +230,7 @@ export const ChakraView: React.FC<Props> = ({ birth }: Props) => {
             </thead>
             <tbody>
               {report.compound_relationships.map((c: CompoundPair, idx: number) => {
-                const s = COMPOUND_STYLE[c.compound];
+                const s = COMPOUND_STYLE[c.compound] ?? COMPOUND_STYLE.neutral;
                 return (
                   <tr key={idx} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
                     <td style={{ padding: "var(--space-1) var(--space-2)", color: "var(--text-high)", fontWeight: 600 }}>

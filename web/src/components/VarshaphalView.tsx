@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { ErrorRetryState } from "@/ui/ErrorRetryState";
-import { Sun, Award, ShieldAlert, Layers, Clock } from "lucide-react";
+import { Sun, Award, Layers, Clock } from "lucide-react";
 import {
   BirthDataInput,
   SahamInfo,
@@ -33,6 +33,20 @@ export const VarshaphalView: React.FC<Props> = ({ birth }: Props) => {
   const [error, setError] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
   const [targetYear, setTargetYear] = useState(CURRENT_YEAR);
+  const [yearDraft, setYearDraft] = useState(String(CURRENT_YEAR));
+  const minYear = birth?.year ?? 1900;
+
+  // Commit the year only on Cast/Enter so typing a 4-digit year never fires a
+  // request per keystroke or unmounts the input while the user is typing.
+  const applyYear = () => {
+    const parsed = Number.parseInt(yearDraft, 10);
+    if (!Number.isFinite(parsed) || parsed < minYear || parsed > 3000) {
+      setYearDraft(String(targetYear));
+      return;
+    }
+    setYearDraft(String(parsed));
+    if (parsed !== targetYear) setTargetYear(parsed);
+  };
 
   useEffect(() => {
     if (!birth) {
@@ -97,10 +111,12 @@ export const VarshaphalView: React.FC<Props> = ({ birth }: Props) => {
         <div className="card" style={{ padding: "var(--space-8)", textAlign: "center" }}>
           <Clock size={32} color="var(--gold-vivid)" className="spin" style={{ margin: "0 auto var(--space-3)" }} />
           <h3 style={{ fontSize: "var(--type-heading)", color: "var(--gold-vivid)", marginBottom: "var(--space-1)" }}>
-            Casting Solar Return Chart...
+            {lang === "ne" ? "सौर्य प्रवेश कुण्डली बनाइँदैछ..." : "Casting Solar Return Chart..."}
           </h3>
           <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
-            Locating the exact moment the transiting Sun returns to its natal longitude.
+            {lang === "ne"
+              ? "गोचरीय सूर्य जन्मकालीन रेखांशमा फर्कने ठ्याक्कै क्षण खोजिँदैछ।"
+              : "Locating the exact moment the transiting Sun returns to its natal longitude."}
           </p>
         </div>
       </div>
@@ -139,18 +155,36 @@ export const VarshaphalView: React.FC<Props> = ({ birth }: Props) => {
               {t.varshaphal.solarReturn} (local): {report.solar_return_local} • UTC: {report.solar_return_utc}
             </div>
           </div>
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "flex-start" }}>
+          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "flex-end" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
-              <label style={{ fontSize: "var(--type-label)", color: "var(--text-low)", textTransform: "uppercase" }}>{t.varshaphal.targetYear}</label>
+              <label htmlFor="varshaphal-target-year" style={{ fontSize: "var(--type-label)", color: "var(--text-low)", textTransform: "uppercase" }}>{t.varshaphal.targetYear}</label>
               <input
+                id="varshaphal-target-year"
                 type="number"
-                min="1"
+                inputMode="numeric"
+                aria-label={t.varshaphal.targetYear}
+                min={birth.year}
                 max="3000"
-                value={targetYear}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTargetYear(parseInt(e.target.value, 10) || CURRENT_YEAR)}
+                value={yearDraft}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setYearDraft(e.target.value)}
+                onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    applyYear();
+                  }
+                }}
                 style={{ width: "90px", padding: "6px 10px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)", background: "var(--bg-input)", color: "var(--text-high)", fontSize: "var(--type-small)" }}
               />
             </div>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={applyYear}
+              disabled={yearDraft.trim() === String(targetYear)}
+              style={{ padding: "6px 12px", fontSize: "var(--type-small)" }}
+            >
+              {t.varshaphal.castYear}
+            </button>
           </div>
         </div>
         <div style={{ marginTop: "var(--space-4)", padding: "var(--space-3) var(--space-4)", background: "var(--gold-dim)", border: "1px solid var(--gold-border)", borderRadius: "var(--radius-md)", display: "flex", alignItems: "center", gap: "var(--space-3)", flexWrap: "wrap" }}>

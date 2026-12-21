@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { ErrorRetryState } from "@/ui/ErrorRetryState";
-import { Sun, ShieldAlert, Clock, Award, Activity } from "lucide-react";
+import { Sun, Clock, Award, Activity } from "lucide-react";
 import { BirthDataInput, SpecialLagna, SpecialLagnasInput, SpecialLagnasReport } from "@/lib/types";
 import { fetchSpecialLagnas } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
@@ -82,10 +82,12 @@ export const SpecialLagnasView: React.FC<Props> = ({ birth }: Props) => {
         <div className="card" style={{ padding: "var(--space-8)", textAlign: "center" }}>
           <Clock size={32} color="var(--gold-vivid)" className="spin" style={{ margin: "0 auto var(--space-3)" }} />
           <h3 style={{ fontSize: "var(--type-heading)", color: "var(--gold-vivid)", marginBottom: "var(--space-1)" }}>
-            Computing Special Lagnas...
+            {lang === "ne" ? "विशेष लग्नहरू गणना हुँदैछ..." : "Computing Special Lagnas..."}
           </h3>
           <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
-            Deriving each vishesha lagna from its classical pada/midpoint rule.
+            {lang === "ne"
+              ? "शास्त्रीय पद र मध्यबिन्दु नियमबाट प्रत्येक विशेष लग्न निकालिँदैछ।"
+              : "Deriving each vishesha lagna from its classical pada/midpoint rule."}
           </p>
         </div>
       </div>
@@ -191,10 +193,13 @@ export const SpecialLagnasView: React.FC<Props> = ({ birth }: Props) => {
           <h4 style={{ fontSize: "var(--type-body)", fontWeight: 700, color: "var(--gold-vivid)", textTransform: "uppercase", margin: 0 }}>{t.specialLagnas.mastersReading}</h4>
         </div>
         <div style={{ color: "var(--text-high)", lineHeight: 1.7, fontSize: "var(--type-small)", whiteSpace: "pre-wrap" }}>
-          The special lagnas refine the natal reading: {report.lagnas.map((l) => `${l.name} in ${l.sign} (House ${l.house}, lord ${l.lord})`).join("; ")}. Use Arudha for
-          public image, Upapada for marriage timing, Indu for wealth flowering, Bhrigu Bindu for karmic event
-          triggers, Ghati for authority, Sri for dharma/fortune, and Karakamsha for the soul's direction.
-          Transits and dasha operating on these points mature their promise.
+          {lang === "ne"
+            ? `विशेष लग्नहरूले जन्म कुण्डलीको पाठ थप सूक्ष्म बनाउँछन्: ${report.lagnas
+                .map((l) => `${t.specialLagnas.names[l.name] || l.name} — ${t.zodiac.signs[l.sign as keyof typeof t.zodiac.signs] || l.sign}, भाव ${num(l.house)}, स्वामी ${t.planets.names[l.lord as keyof typeof t.planets.names] || l.lord}`)
+                .join("; ")}। आरूढ सार्वजनिक छवि, उपपद विवाह, इन्दु धन, भृगु बिन्दु कर्मघटना, घटी सत्ता, श्री भाग्य र कारकांश आत्माको दिशा हेर्न प्रयोग गरिन्छ। दशा र गोचरले यी बिन्दुका फल परिपक्व बनाउँछन्।`
+            : `The special lagnas refine the natal reading: ${report.lagnas
+                .map((l) => `${l.name} in ${l.sign} (House ${l.house}, lord ${l.lord})`)
+                .join("; ")}. Use Arudha for public image, Upapada for marriage timing, Indu for wealth flowering, Bhrigu Bindu for karmic event triggers, Ghati for authority, Sri for dharma/fortune, and Karakamsha for the soul's direction. Transits and dasha operating on these points mature their promise.`}
         </div>
       </div>
     </div>

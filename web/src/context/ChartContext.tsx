@@ -3,7 +3,12 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { BirthDataInput, ChartData, getBirthKey } from "@/lib/types";
 import { fetchChart } from "@/lib/api";
-import { normalizeChartData } from "@/lib/chartData";
+import {
+  CHART_CACHE_VERSION,
+  CHART_CACHE_VERSION_KEY,
+  isCachedChartFresh,
+  normalizeChartData,
+} from "@/lib/chartData";
 import { getRandomBirthData, NEUTRAL_SSR_BIRTH_DATA, isPersonalDob } from "@/lib/randomBirth";
 
 interface ChartContextValue {
@@ -46,6 +51,7 @@ export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         try {
           localStorage.setItem("nakshatra_birth_data", JSON.stringify(data));
           localStorage.setItem("nakshatra_chart_data", JSON.stringify(chart));
+          localStorage.setItem(CHART_CACHE_VERSION_KEY, String(CHART_CACHE_VERSION));
           const rawRecent = localStorage.getItem("nakshatra_recent_charts");
           const prevRecent: BirthDataInput[] = rawRecent ? JSON.parse(rawRecent) : [];
           const nextRecent = [
@@ -89,9 +95,16 @@ export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const savedChart = localStorage.getItem("nakshatra_chart_data");
       if (savedChart && hasValidSavedBirth) {
         const parsedChart = JSON.parse(savedChart);
-        if (parsedChart && parsedChart.planets) {
-          setChartData(normalizeChartData(parsedChart));
+        const cachedVersion = localStorage.getItem(CHART_CACHE_VERSION_KEY);
+        const normalized = parsedChart && parsedChart.planets ? normalizeChartData(parsedChart) : null;
+        if (normalized && isCachedChartFresh(normalized, cachedVersion)) {
+          setChartData(normalized);
           hasCachedChart = true;
+        } else {
+          // Stale cache (older payload or a dasha tree without antardasha
+          // sub-periods): drop it and cast a fresh chart below.
+          localStorage.removeItem("nakshatra_chart_data");
+          localStorage.removeItem(CHART_CACHE_VERSION_KEY);
         }
       }
     } catch {}
@@ -107,6 +120,7 @@ export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           try {
             localStorage.setItem("nakshatra_birth_data", JSON.stringify(activeBirth));
             localStorage.setItem("nakshatra_chart_data", JSON.stringify(chart));
+            localStorage.setItem(CHART_CACHE_VERSION_KEY, String(CHART_CACHE_VERSION));
           } catch {}
         })
         .catch((e: unknown) => {

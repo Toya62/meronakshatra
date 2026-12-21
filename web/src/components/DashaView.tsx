@@ -136,8 +136,10 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
   const system = controlledSystem ?? internalSystem;
   const setSystem = (next: SystemId) => { setInternalSystem(next); onSystemChange?.(next); };
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
-  const [expandedSub, setExpandedSub] = useState<string | null>(null);
-  const [expandedPd, setExpandedPd] = useState<string | null>(null);
+  // Antardashas and Pratyantardashas open independently: opening one never
+  // collapses another, so the reader can compare periods side by side.
+  const [expandedSubs, setExpandedSubs] = useState<Set<string>>(() => new Set());
+  const [expandedPds, setExpandedPds] = useState<Set<string>>(() => new Set());
   const [internalVariant, setInternalVariant] = useState<"balanced" | "unbalanced">("balanced");
   const tribhagiVariant = controlledVariant ?? internalVariant;
   const setTribhagiVariant = (next: "balanced" | "unbalanced") => { setInternalVariant(next); onTribhagiVariantChange?.(next); };
@@ -202,9 +204,22 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
   useEffect(() => {
     if (!currentTreeKeys) return;
     setExpandedKey(currentTreeKeys.mdKey);
-    setExpandedSub(currentTreeKeys.adKey);
-    setExpandedPd(currentTreeKeys.pdKey);
+    const { adKey, pdKey } = currentTreeKeys;
+    if (adKey) setExpandedSubs((prev) => new Set(prev).add(adKey));
+    if (pdKey) setExpandedPds((prev) => new Set(prev).add(pdKey));
   }, [currentTreeKeys]);
+
+  const toggleExpanded = (
+    setter: React.Dispatch<React.SetStateAction<Set<string>>>,
+    key: string
+  ) => {
+    setter((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!birth || system === "vimshottari" || extendedData) return;
@@ -550,6 +565,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
 
           <div className="card timing-card">
             <h4 className="timing-section-title">{t.dasha.timelineTree}</h4>
+            <p className="timing-muted dasha-tree-hint">{t.dasha.treeHint}</p>
             {currentPath && (
               <p className="dasha-current-path">
                 <strong>{t.dasha.currentPath}:</strong> {currentPath}
@@ -592,57 +608,95 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
                       </span>
                     </button>
 
-                    {isExpanded && row.subs && (
+                    {isExpanded && (row.subs?.length ?? 0) > 0 && (
                       <div className="dasha-tree-children">
-                        {row.subs.map((sub, subIdx) => {
+                        {row.subs!.map((sub, subIdx) => {
                           const subKey = `${row.key}-ad-${subIdx}`;
-                          const subOpen = expandedSub === subKey;
+                          const subOpen = expandedSubs.has(subKey);
+                          const hasPds = (sub.subs?.length ?? 0) > 0;
                           const subName = `${sub.title} ${levelLabels[1]}`;
+                          const subMain = (
+                            <span className="dasha-row-main">
+                              {hasPds ? (
+                                subOpen ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />
+                              ) : (
+                                <span className="dasha-chevron-spacer" aria-hidden="true" />
+                              )}
+                              <span className="dasha-row-title">{sub.title}</span>
+                              <span className="dasha-level">{levelLabels[1]}</span>
+                              {sub.isCurrent && <span className="badge badge-gold dasha-now-badge">{t.dasha.now}</span>}
+                            </span>
+                          );
+                          const subDate = (
+                            <span className="timing-date">{num(sub.start.slice(0, 10))} → {num(sub.end.slice(0, 10))}</span>
+                          );
                           return (
-                            <div key={subKey} className={`period-row${sub.isCurrent ? " is-current" : ""}`}>
-                              <button
-                                type="button"
-                                className="dasha-row-button compact"
-                                onClick={() => sub.subs && setExpandedSub(subOpen ? null : subKey)}
-                                aria-expanded={sub.subs ? subOpen : undefined}
-                                aria-current={sub.isCurrent ? "true" : undefined}
-                                aria-label={sub.subs ? (subOpen ? t.dasha.collapsePeriod : t.dasha.expandPeriod).replace("{name}", subName) : subName}
-                              >
-                                <span className="dasha-row-main">
-                                  {sub.subs && (subOpen ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />)}
-                                  <span className="dasha-row-title">{sub.title}</span>
-                                  <span className="dasha-level">{levelLabels[1]}</span>
-                                </span>
-                                <span className="timing-date">{num(sub.start.slice(0, 10))} → {num(sub.end.slice(0, 10))}</span>
-                              </button>
+                            <div key={subKey} className={`period-row${sub.isCurrent ? " is-current" : ""}${subOpen ? " is-open" : ""}`}>
+                              {hasPds ? (
+                                <button
+                                  type="button"
+                                  className="dasha-row-button compact"
+                                  onClick={() => toggleExpanded(setExpandedSubs, subKey)}
+                                  aria-expanded={subOpen}
+                                  aria-current={sub.isCurrent ? "true" : undefined}
+                                  aria-label={(subOpen ? t.dasha.collapsePeriod : t.dasha.expandPeriod).replace("{name}", subName)}
+                                >
+                                  {subMain}
+                                  {subDate}
+                                </button>
+                              ) : (
+                                <div className="dasha-row-button compact dasha-row-static">
+                                  {subMain}
+                                  {subDate}
+                                </div>
+                              )}
 
-                              {subOpen && sub.subs && (
+                              {subOpen && hasPds && (
                                 <div className="dasha-tree-children level-2">
-                                  {sub.subs.map((pd, pdIdx) => {
+                                  {sub.subs!.map((pd, pdIdx) => {
                                     const pdKey = `${subKey}-pd-${pdIdx}`;
-                                    const pdOpen = expandedPd === pdKey;
+                                    const pdOpen = expandedPds.has(pdKey);
+                                    const hasSds = (pd.subs?.length ?? 0) > 0;
                                     const pdName = `${pd.title} ${levelLabels[2]}`;
+                                    const pdMain = (
+                                      <span className="dasha-row-main">
+                                        {hasSds ? (
+                                          pdOpen ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />
+                                        ) : (
+                                          <span className="dasha-chevron-spacer" aria-hidden="true" />
+                                        )}
+                                        <span className="dasha-row-title">{pd.title}</span>
+                                        <span className="dasha-level">{levelLabels[2]}</span>
+                                        {pd.isCurrent && <span className="badge badge-gold dasha-now-badge">{t.dasha.now}</span>}
+                                      </span>
+                                    );
+                                    const pdDate = (
+                                      <span className="timing-date">{num(pd.start.slice(0, 10))} → {num(pd.end.slice(0, 10))}</span>
+                                    );
                                     return (
-                                      <div key={pdKey} className={`period-row${pd.isCurrent ? " is-current" : ""}`}>
-                                        <button
-                                          type="button"
-                                          className="dasha-row-button compact"
-                                          onClick={() => pd.subs && setExpandedPd(pdOpen ? null : pdKey)}
-                                          aria-expanded={pd.subs ? pdOpen : undefined}
-                                          aria-current={pd.isCurrent ? "true" : undefined}
-                                          aria-label={pd.subs ? (pdOpen ? t.dasha.collapsePeriod : t.dasha.expandPeriod).replace("{name}", pdName) : pdName}
-                                        >
-                                          <span className="dasha-row-main">
-                                            {pd.subs && (pdOpen ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />)}
-                                            <span className="dasha-row-title">{pd.title}</span>
-                                            <span className="dasha-level">{levelLabels[2]}</span>
-                                          </span>
-                                          <span className="timing-date">{num(pd.start.slice(0, 10))} → {num(pd.end.slice(0, 10))}</span>
-                                        </button>
+                                      <div key={pdKey} className={`period-row${pd.isCurrent ? " is-current" : ""}${pdOpen ? " is-open" : ""}`}>
+                                        {hasSds ? (
+                                          <button
+                                            type="button"
+                                            className="dasha-row-button compact"
+                                            onClick={() => toggleExpanded(setExpandedPds, pdKey)}
+                                            aria-expanded={pdOpen}
+                                            aria-current={pd.isCurrent ? "true" : undefined}
+                                            aria-label={(pdOpen ? t.dasha.collapsePeriod : t.dasha.expandPeriod).replace("{name}", pdName)}
+                                          >
+                                            {pdMain}
+                                            {pdDate}
+                                          </button>
+                                        ) : (
+                                          <div className="dasha-row-button compact dasha-row-static">
+                                            {pdMain}
+                                            {pdDate}
+                                          </div>
+                                        )}
 
-                                        {pdOpen && pd.subs && (
+                                        {pdOpen && hasSds && (
                                           <div className="dasha-sookshma-grid">
-                                            {pd.subs.map((sd, sdIdx) => (
+                                            {pd.subs!.map((sd, sdIdx) => (
                                               <div
                                                 key={`${sd.title}-${sd.start}-${sdIdx}`}
                                                 className={`period-row dasha-sookshma-tile${sd.isCurrent ? " is-current" : ""}`}
@@ -651,6 +705,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
                                                 <div className="dasha-row-main">
                                                   <span className="dasha-row-title">{sd.title}</span>
                                                   <span className="dasha-level">{levelLabels[3]}</span>
+                                                  {sd.isCurrent && <span className="badge badge-gold dasha-now-badge">{t.dasha.now}</span>}
                                                 </div>
                                                 <div className="timing-date">{num(sd.start.slice(0, 10))} → {num(sd.end.slice(0, 10))}</div>
                                               </div>
@@ -660,7 +715,7 @@ export const DashaView: React.FC<Props> = ({ dashas, birth, onNavigateToChart, s
                                       </div>
                                     );
                                   })}
-                                  <p className="timing-muted">{t.dasha.sookshmaNote}</p>
+                                  <p className="timing-muted dasha-sookshma-hint">{t.dasha.sookshmaNote}</p>
                                 </div>
                               )}
                             </div>

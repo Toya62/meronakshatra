@@ -1,11 +1,14 @@
 "use client";
 
-import React, { useState, useMemo, forwardRef } from "react";
+import React, { useState, useMemo, forwardRef, useId } from "react";
 import { ChartData } from "@/lib/types";
 import { getVargaAscendant, getVargaMoon } from "@/lib/varga";
 import { useLanguage } from "@/context/LanguageContext";
 import { getGrahaDignity, type DignityInfo } from "@/lib/chart/dignity";
-import { getNorthIndianPillLayout } from "@/lib/chart/layout";
+import {
+  estimateNorthIndianTokenWidth,
+  getNorthIndianTokenLayout,
+} from "@/lib/chart/layout";
 
 interface Props {
   chart: ChartData;
@@ -21,6 +24,8 @@ interface Props {
   /** Planet the reader tapped, if any. */
   selectedPlanet?: string | null;
   onSelectPlanet?: (planet: string | null) => void;
+  /** Show the symbol legend inside the chart footer. */
+  showLegend?: boolean;
 }
 
 interface GrahaStyle {
@@ -92,9 +97,13 @@ interface PlanetBadgeData {
 }
 
 export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
-  ({ chart, varga = "D1", size = 520, selectedHouse = null, onSelectHouse, aspectTargets = [], rulerHouse = null, selectedPlanet = null, onSelectPlanet }, ref) => {
+  ({ chart, varga = "D1", size = 520, selectedHouse = null, onSelectHouse, aspectTargets = [], rulerHouse = null, selectedPlanet = null, onSelectPlanet, showLegend = true }, ref) => {
   const { t, lang, num } = useLanguage();
   const [hoveredHouse, setHoveredHouse] = useState<number | null>(null);
+  // Unique gradient/marker ids per chart instance: two charts on the same
+  // page must not share document-global <defs> ids.
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const interactive = Boolean(onSelectHouse || onSelectPlanet);
 
   const w = 520;
   const h = 520;
@@ -300,8 +309,11 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
     }
   };
 
-  const activeHouseData = hoveredHouse ? houseData[hoveredHouse - 1] : null;
-  const activeBhavaMeta = hoveredHouse ? BHAVA_METADATA[hoveredHouse] : null;
+  // Keep the tapped house in the footer strip after the pointer leaves, so
+  // the strip and the inspector panel always describe the same house.
+  const displayHouse = hoveredHouse ?? selectedHouse;
+  const activeHouseData = displayHouse ? houseData[displayHouse - 1] : null;
+  const activeBhavaMeta = displayHouse ? BHAVA_METADATA[displayHouse] : null;
 
   // Footer strip values follow the selected divisional, like the wheel.
   const vargaAsc = useMemo(() => getVargaAscendant(chart, varga), [chart, varga]);
@@ -332,28 +344,28 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
       >
         <defs>
           {/* Kendra Auspicious Radial Warmth */}
-          <radialGradient id="kendraGlow" cx="50%" cy="50%" r="50%">
+          <radialGradient id={`${uid}-kendraGlow`} cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="var(--chart-kendra, rgba(223, 177, 91, 0.15))" />
             <stop offset="70%" stopColor="transparent" />
             <stop offset="100%" stopColor="transparent" />
           </radialGradient>
 
           {/* Trikona Grace Indigo/Cyan Tint */}
-          <radialGradient id="trikonaGlow" cx="50%" cy="50%" r="50%">
+          <radialGradient id={`${uid}-trikonaGlow`} cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="var(--chart-trikona, rgba(56, 189, 248, 0.12))" />
             <stop offset="70%" stopColor="transparent" />
             <stop offset="100%" stopColor="transparent" />
           </radialGradient>
 
           {/* Hover highlight illumination */}
-          <radialGradient id="hoverGlow" cx="50%" cy="50%" r="50%">
+          <radialGradient id={`${uid}-hoverGlow`} cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="var(--chart-hover, rgba(252, 237, 190, 0.22))" />
             <stop offset="100%" stopColor="transparent" />
           </radialGradient>
 
           {/* Aspect line arrowhead */}
           <marker
-            id="aspectArrow"
+            id={`${uid}-aspectArrow`}
             viewBox="0 0 10 10"
             refX="8"
             refY="5"
@@ -363,11 +375,6 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
           >
             <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--gold-vivid)" />
           </marker>
-
-          {/* Elevated pill card shadow for crisp separation */}
-          <filter id="pillShadow" x="-10%" y="-15%" width="120%" height="135%">
-            <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" floodColor="rgba(0, 0, 0, 0.08)" />
-          </filter>
         </defs>
 
         {/* Double Engraved Frame */}
@@ -391,9 +398,9 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
           let chamberFill = "transparent";
           if (isSelected) chamberFill = "var(--chart-selected-fill, rgba(216, 178, 110, 0.28))";
           else if (isAspectTarget) chamberFill = "var(--chart-aspect-fill, rgba(56, 189, 248, 0.16))";
-          else if (isHovered) chamberFill = "url(#hoverGlow)";
-          else if (ch.type === "kendra-trikona" || ch.type === "kendra") chamberFill = "url(#kendraGlow)";
-          else if (ch.type === "trikona") chamberFill = "url(#trikonaGlow)";
+          else if (isHovered) chamberFill = `url(#${uid}-hoverGlow)`;
+          else if (ch.type === "kendra-trikona" || ch.type === "kendra") chamberFill = `url(#${uid}-kendraGlow)`;
+          else if (ch.type === "trikona") chamberFill = `url(#${uid}-trikonaGlow)`;
           else if (ch.type === "dusthana") chamberFill = "var(--bg-subtle)";
 
           return (
@@ -416,8 +423,8 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
               strokeDasharray={isAspectTarget || isRulerHouse ? "6 4" : undefined}
               onMouseEnter={() => setHoveredHouse(ch.house)}
               onMouseLeave={() => setHoveredHouse(null)}
-              onClick={() => handleHouseTap(ch.house)}
-              style={{ cursor: "pointer", transition: "all 0.2s ease" }}
+              onClick={onSelectHouse ? () => handleHouseTap(ch.house) : undefined}
+              style={{ cursor: onSelectHouse ? "pointer" : "default", transition: "all 0.2s ease" }}
               pointerEvents="all"
             />
           );
@@ -443,18 +450,25 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
             const from = chambers[selectedHouse - 1]?.contentPos;
             const to = chambers[target - 1]?.contentPos;
             if (!from || !to) return null;
+            // Stop short of both token stacks so the line never runs through
+            // planet labels; the tinted house + arrow still mark the target.
+            const dx = to.x - from.x;
+            const dy = to.y - from.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const startTrim = Math.min(20, len * 0.2);
+            const endTrim = Math.min(28, len * 0.25);
             return (
               <line
                 key={`aspect-${selectedHouse}-${target}`}
                 className="aspect-line"
                 style={{ animationDelay: `${lineIdx * 60}ms` }}
-                x1={from.x}
-                y1={from.y}
-                x2={to.x}
-                y2={to.y}
+                x1={from.x + (dx / len) * startTrim}
+                y1={from.y + (dy / len) * startTrim}
+                x2={to.x - (dx / len) * endTrim}
+                y2={to.y - (dy / len) * endTrim}
                 stroke="var(--gold-vivid)"
                 strokeWidth="1.8"
-                markerEnd="url(#aspectArrow)"
+                markerEnd={`url(#${uid}-aspectArrow)`}
                 pointerEvents="none"
               />
             );
@@ -469,25 +483,25 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
           return (
             <g
               key={`content-${ch.house}`}
-              role="button"
-              tabIndex={0}
-              aria-label={`House ${ch.house}`}
+              role={onSelectHouse ? "button" : undefined}
+              tabIndex={onSelectHouse ? 0 : undefined}
+              aria-label={onSelectHouse ? `House ${ch.house}` : undefined}
               onMouseEnter={() => setHoveredHouse(ch.house)}
               onMouseLeave={() => setHoveredHouse(null)}
-              onClick={() => handleHouseTap(ch.house)}
-              onKeyDown={(e) => {
+              onClick={onSelectHouse ? () => handleHouseTap(ch.house) : undefined}
+              onKeyDown={onSelectHouse ? (e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
                   handleHouseTap(ch.house);
                 }
-              }}
+              } : undefined}
               onFocus={() => setHoveredHouse(ch.house)}
               onBlur={() => setHoveredHouse((prev) => prev === ch.house ? null : prev)}
-              style={{ cursor: "pointer", pointerEvents: "all", outline: "none" }}
+              style={{ cursor: onSelectHouse ? "pointer" : "default", pointerEvents: "all", outline: "none" }}
             >
               {/* Rashi Zodiac Number (Clean classical numeral, no white ball) */}
               <g transform={`translate(${ch.signPos.x}, ${ch.signPos.y})`}>
-                {isHovered && (
+                {(isHovered || selectedHouse === ch.house) && (
                   <circle
                     r="13"
                     fill="var(--gold-dim)"
@@ -539,7 +553,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                 </g>
               )}
 
-              {/* Borderless Typographic Planet Tokens with Density Breakpoints.
+              {/* Planet Tokens: soft pill chips with density breakpoints.
                   Keyed by varga so tokens settle in on D1/D9/D10 switch
                   while the frame and labels never move. */}
               <g
@@ -551,20 +565,16 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                   const n = planets.length;
                   if (n === 0) return null;
 
-                  const isDiamond = [1, 4, 7, 10].includes(ch.house);
-                  const useTwoCol = n >= 3;
-                  const showDegree = vKey === "D1" && n <= 2;
-                  const fontSize = n >= 5 ? 13.5 : useTwoCol ? 14.5 : (vKey === "D1" ? 15.5 : 17);
-                  const stepY = n >= 5 ? 18 : useTwoCol ? 21 : 26;
-                  const colOffsetX = isDiamond ? 38 : 30;
+                  const layout = getNorthIndianTokenLayout(ch.house, n, vKey);
+                  const tightSide = ch.house === 3 || ch.house === 5 || ch.house === 9 || ch.house === 11;
                   const half = Math.ceil(n / 2);
+                  const rowCount = layout.dense ? half : n;
 
                   return planets.map((p, pIdx) => {
-                    const col = useTwoCol ? (pIdx < half ? 0 : 1) : 0;
-                    const row = useTwoCol ? (pIdx < half ? pIdx : pIdx - half) : pIdx;
-                    const rowCount = useTwoCol ? half : n;
-                    const posX = useTwoCol ? (col === 0 ? -colOffsetX : colOffsetX) : 0;
-                    const posY = (row - (rowCount - 1) / 2) * stepY + 4;
+                    const col = layout.dense ? (pIdx < half ? 0 : 1) : 0;
+                    const row = layout.dense ? (pIdx < half ? pIdx : pIdx - half) : pIdx;
+                    const posX = layout.dense ? (col === 0 ? -layout.colOffsetX : layout.colOffsetX) : 0;
+                    const posY = (row - (rowCount - 1) / 2) * layout.stepY;
                     const style = GRAHA_STYLES[p.key] || {
                       abbr: p.label, glyph: "•", name: p.name, color: "var(--text-high)", bg: "var(--bg-subtle)", border: "var(--border-subtle)"
                     };
@@ -572,65 +582,99 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                     const labelText = lang === "ne"
                       ? (t.planets.glyphs[p.name as keyof typeof t.planets.glyphs] || p.label)
                       : p.label;
+                    const degreeText = layout.showDegrees && n <= 2 && p.degree ? num(p.degree) : undefined;
+                    const baseParts = {
+                      label: labelText,
+                      retro: p.isRetro || undefined,
+                      dignity: Boolean(p.dignity?.symbol) || undefined,
+                      degree: degreeText,
+                    };
+
+                    // Keep the glyph on roomy chambers; side triangles drop it
+                    // when the pill would otherwise touch the border or rashi number.
+                    let glyph: string | undefined = layout.dense || tightSide ? undefined : style.glyph;
+                    if (tightSide && !layout.dense) {
+                      const withGlyph = estimateNorthIndianTokenWidth(layout.fontSize, { ...baseParts, glyph: style.glyph });
+                      if (withGlyph <= 92) glyph = style.glyph;
+                    }
+                    const pillWidth = estimateNorthIndianTokenWidth(layout.fontSize, { ...baseParts, glyph });
+                    const isSelectedToken = selectedPlanet === p.name;
 
                     return (
-                      <text
+                      <g
                         key={pIdx}
-                        x={posX}
-                        y={posY}
-                        textAnchor="middle"
-                        fontSize={fontSize}
-                        fontWeight="700"
-                        fontFamily="var(--font-sans)"
+                        transform={`translate(${posX}, ${posY})`}
+                        data-planet={p.name}
+                        data-pill-width={pillWidth}
                         role={onSelectPlanet ? "button" : undefined}
                         tabIndex={onSelectPlanet ? 0 : undefined}
                         aria-label={onSelectPlanet ? `${p.name} details` : undefined}
-                        aria-pressed={onSelectPlanet ? selectedPlanet === p.name : undefined}
-                        textDecoration={selectedPlanet === p.name ? "underline" : undefined}
-                        style={{ cursor: onSelectPlanet ? "pointer" : undefined }}
+                        aria-pressed={onSelectPlanet ? isSelectedToken : undefined}
+                        style={{ cursor: onSelectPlanet ? "pointer" : undefined, outline: "none" }}
                         onClick={(e) => {
                           if (!onSelectPlanet) return;
                           e.stopPropagation();
-                          onSelectPlanet(selectedPlanet === p.name ? null : p.name);
+                          onSelectPlanet(isSelectedToken ? null : p.name);
                         }}
                         onKeyDown={(e) => {
                           if (!onSelectPlanet) return;
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
                             e.stopPropagation();
-                            onSelectPlanet(selectedPlanet === p.name ? null : p.name);
+                            onSelectPlanet(isSelectedToken ? null : p.name);
                           }
                         }}
                       >
-                        {!useTwoCol && (
-                          <tspan fill={style.color}>{style.glyph} </tspan>
-                        )}
-                        <tspan fill={style.color}>{labelText}</tspan>
-                        {p.isRetro && (
-                          <tspan fill="var(--amber)" fontSize={fontSize - 1.5} fontWeight="800">
-                            {" ℞"}
-                          </tspan>
-                        )}
-                        {p.dignity?.symbol && (
-                          <tspan
-                            fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
-                            fontSize={fontSize - 1.5}
-                            fontWeight="800"
-                          >
-                            {` ${p.dignity.symbol}`}
-                          </tspan>
-                        )}
-                        {showDegree && p.degree && (
-                          <tspan
-                            fill="var(--text-mid)"
-                            fontSize={fontSize - 2}
-                            fontWeight="500"
-                            fontFamily="var(--font-mono)"
-                          >
-                            {` ${num(p.degree)}`}
-                          </tspan>
-                        )}
-                      </text>
+                        <rect
+                          x={-pillWidth / 2}
+                          y={-layout.pillH / 2}
+                          width={pillWidth}
+                          height={layout.pillH}
+                          rx={layout.pillH / 2}
+                          fill={style.bg}
+                          stroke={isSelectedToken ? "var(--gold-bright)" : style.border}
+                          strokeWidth={isSelectedToken ? 1.8 : 0.9}
+                          pointerEvents="none"
+                        />
+                        <text
+                          x="0"
+                          y={layout.fontSize * 0.36}
+                          textAnchor="middle"
+                          fontSize={layout.fontSize}
+                          fontWeight="700"
+                          fontFamily="var(--font-sans)"
+                          pointerEvents="none"
+                        >
+                          {glyph && (
+                            <tspan fill={style.color}>{glyph} </tspan>
+                          )}
+                          <tspan fill={style.color}>{labelText}</tspan>
+                          {p.isRetro && (
+                            <tspan fill="var(--amber)" fontSize={layout.fontSize - 1.5} fontWeight="800">
+                              {" ℞"}
+                            </tspan>
+                          )}
+                          {p.dignity?.symbol && (
+                            <tspan
+                              fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
+                              fontSize={layout.fontSize - 1.5}
+                              fontWeight="800"
+                            >
+                              {` ${p.dignity.symbol}`}
+                            </tspan>
+                          )}
+                          {degreeText && (
+                            <tspan
+                              fill="var(--text-mid)"
+                              fontSize={Math.max(9.5, layout.fontSize - 2.2)}
+                              fontWeight="500"
+                              fontFamily="var(--font-mono)"
+                            >
+                              {` ${degreeText}`}
+                            </tspan>
+                          )}
+                        </text>
+                      </g>
                     );
                   });
                 })()}
@@ -721,9 +765,11 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                 {lang === "ne" ? "चन्द्र" : "Moon"}: <strong style={{ color: "var(--text-high)", fontFamily: "var(--font-mono)" }}>{vargaMoon ? `${lang === "ne" ? (t.zodiac.signs[vargaMoon.sign as keyof typeof t.zodiac.signs] || vargaMoon.sign) : vargaMoon.sign} ${num(vargaMoon.degreeInSign.toFixed(1))}°` : "Moon"}</strong>
               </span>
             </div>
-            <span style={{ color: "var(--text-mid)", fontSize: "0.76rem" }}>
-              {lang === "ne" ? "विवरण हेर्न भाव वा ग्रहमा क्लिक गर्नुहोस्" : "Tap a house or planet to inspect"}
-            </span>
+            {interactive && (
+              <span style={{ color: "var(--text-mid)", fontSize: "0.76rem" }}>
+                {lang === "ne" ? "विवरण हेर्न भाव वा ग्रहमा क्लिक गर्नुहोस्" : "Tap a house or planet to inspect"}
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -761,17 +807,19 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
       )}
 
       {/* Symbol Legend Micro-Footer */}
-      <div
-        style={{
-          marginTop: "6px",
-          fontSize: "12.5px",
-          color: "var(--text-mid)",
-          letterSpacing: "0.02em",
-          textAlign: "center",
-        }}
-      >
-        {lang === "ne" ? "★ स्वराशि · ↑ उच्च · ↓ नीच · ℞ वक्री" : "★ Own · ↑ Exalted · ↓ Debilitated · ℞ Retro"}
-      </div>
+      {showLegend && (
+        <div
+          style={{
+            marginTop: "6px",
+            fontSize: "12.5px",
+            color: "var(--text-mid)",
+            letterSpacing: "0.02em",
+            textAlign: "center",
+          }}
+        >
+          {t.kundali.legend}
+        </div>
+      )}
     </div>
   );
 });

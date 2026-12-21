@@ -3,6 +3,8 @@ import test from "node:test";
 import {
   isCornerHouse,
   getNorthIndianPillLayout,
+  getNorthIndianTokenLayout,
+  estimateNorthIndianTokenWidth,
   getSouthIndianCellLayout,
 } from "./layout.ts";
 
@@ -35,6 +37,47 @@ test("getNorthIndianPillLayout constrains 4+ planet pills inside corner triangle
   const singleNoDeg = getNorthIndianPillLayout(2, 1, false);
   assert.equal(singleNoDeg.cols, 1);
   assert.equal(singleNoDeg.pillW, 72);
+});
+
+test("token layout keeps dense corner stelliums inside the chamber", () => {
+  for (const house of [2, 3, 5, 6, 8, 9, 11, 12]) {
+    const layout = getNorthIndianTokenLayout(house, 4, "D1");
+    assert.equal(layout.dense, true, `House ${house} should use 2 columns for 4 planets`);
+    assert.ok(layout.colOffsetX * 2 + 34 <= 80, `House ${house} columns span too wide`);
+    assert.ok(layout.stepY > layout.pillH, `House ${house} rows must not overlap`);
+  }
+  const singleD1 = getNorthIndianTokenLayout(3, 1, "D1");
+  assert.equal(singleD1.showDegrees, true);
+  const singleD9 = getNorthIndianTokenLayout(3, 1, "D9");
+  assert.equal(singleD9.showDegrees, false);
+  assert.ok(
+    getNorthIndianTokenLayout(1, 1, "D9").fontSize > getNorthIndianTokenLayout(1, 1, "D1").fontSize
+  );
+  for (const varga of ["D1", "D9"]) {
+    for (const count of [3, 4, 5, 6, 7, 9]) {
+      const layout = getNorthIndianTokenLayout(2, count, varga);
+      assert.ok(layout.stepY > layout.pillH, `rows overlap at count ${count}`);
+    }
+  }
+});
+
+test("estimateNorthIndianTokenWidth keeps corner tokens inside the 94px budget", () => {
+  const layout = getNorthIndianTokenLayout(3, 2, "D1");
+  assert.ok(layout.fontSize <= 13.5);
+  const widestTight = estimateNorthIndianTokenWidth(layout.fontSize, {
+    label: "Ra",
+    retro: true,
+    dignity: true,
+    degree: "19.5°",
+  });
+  assert.ok(widestTight <= 94, `Widest tight-side token ${widestTight} exceeds 94`);
+  const withGlyph = estimateNorthIndianTokenWidth(layout.fontSize, {
+    glyph: "☊",
+    label: "Ra",
+    dignity: true,
+    degree: "19.5°",
+  });
+  assert.ok(withGlyph > 94, "Glyph should be dropped on tight side when it overflows");
 });
 
 test("getSouthIndianCellLayout wraps 5+ planet stelliums into 2 columns within cell bounds", () => {

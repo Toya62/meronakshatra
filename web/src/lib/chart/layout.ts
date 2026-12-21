@@ -55,6 +55,71 @@ export function getNorthIndianPillLayout(
   };
 }
 
+export interface NorthIndianTokenLayout {
+  dense: boolean;
+  fontSize: number;
+  stepY: number;
+  colOffsetX: number;
+  pillH: number;
+  showDegrees: boolean;
+}
+
+/**
+ * Token (planet pill) geometry for one North Indian chamber.
+ * Triangulated corner chambers are narrower, so dense stelliums there use a
+ * tighter column offset and font size to stay inside the house polygon and
+ * clear of the rashi number.
+ */
+export function getNorthIndianTokenLayout(
+  house: number,
+  count: number,
+  varga: string = "D1"
+): NorthIndianTokenLayout {
+  const corner = isCornerHouse(house);
+  const tightSide = corner && (house === 3 || house === 5 || house === 9 || house === 11);
+  if (count <= 2) {
+    return {
+      dense: false,
+      fontSize: tightSide ? 13.5 : corner ? 14.5 : varga === "D1" ? 15 : 16,
+      stepY: corner ? 26 : 27,
+      colOffsetX: 0,
+      pillH: corner ? 22 : 23,
+      showDegrees: varga === "D1",
+    };
+  }
+  const veryDense = count >= 6;
+  return {
+    dense: true,
+    fontSize: veryDense ? 12.5 : corner ? 13.5 : 14,
+    stepY: veryDense ? 17 : corner ? 19 : 21,
+    colOffsetX: corner ? 20 : 38,
+    pillH: veryDense ? 16 : corner ? 18 : 19,
+    showDegrees: false,
+  };
+}
+
+export interface NorthIndianTokenText {
+  glyph?: string;
+  label: string;
+  retro?: boolean;
+  dignity?: boolean;
+  degree?: string;
+}
+
+/** Estimate the rendered width of one planet token (pill) in SVG units. */
+export function estimateNorthIndianTokenWidth(
+  fontSize: number,
+  parts: NorthIndianTokenText
+): number {
+  let width = fontSize * 0.72;
+  if (parts.glyph) width += fontSize * 1.2;
+  width += parts.label.length * fontSize * 0.66;
+  if (parts.retro) width += fontSize * 0.74;
+  if (parts.dignity) width += fontSize * 0.68;
+  if (parts.degree) width += parts.degree.length * fontSize * 0.58 + fontSize * 0.22;
+  return Math.ceil(width);
+}
+
 export function getSouthIndianCellLayout(
   count: number,
   cellSize: number

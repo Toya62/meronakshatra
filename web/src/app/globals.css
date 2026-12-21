@@ -2537,3 +2537,95 @@ html[lang="ne"] .dasha-level{letter-spacing:normal;text-transform:none}
 .event-row.is-current .event-row-main{color:var(--gold-bright);font-weight:600}
 @media (max-width:480px){.timing-card{padding:var(--space-4)}.dasha-tree-children{padding-left:var(--space-3);margin-left:var(--space-2)}.life-timeline-card{min-width:112px}}
 .timing-gold{color:var(--gold-bright)}
+
+/* ─── Kundali workspace: chart panels, inspector, guide and aspects ─────── */
+.kundali-overview{display:flex;flex-direction:column;gap:var(--space-4)}
+.kundali-overview-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap}
+.kundali-tap-hint{margin:0;font-size:var(--type-small);color:var(--text-mid);line-height:1.5;max-width:78ch}
+.kundali-guide-toggle{display:inline-flex;align-items:center;gap:6px;border-radius:999px;flex-shrink:0}
+.kundali-chart-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-4);align-items:start}
+.kundali-chart-layout .dual-chart-grid{min-width:0}
+.chart-panel-card{padding:var(--space-4);min-width:0;display:flex;flex-direction:column}
+.chart-panel{display:flex;flex-direction:column;gap:var(--space-3);width:100%;min-width:0}
+.chart-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-2) var(--space-3);flex-wrap:wrap}
+.chart-panel-heading{display:flex;flex-direction:column;gap:2px;min-width:0}
+.chart-panel-title{margin:0;font-family:var(--font-serif);font-size:1.05rem;font-weight:700;color:var(--gold-bright);line-height:1.25}
+.chart-panel-varga{display:inline-flex;align-items:baseline;gap:6px;font-size:var(--type-micro);color:var(--text-mid);min-width:0}
+.chart-panel-varga b{font-family:var(--font-mono);font-weight:700;color:var(--text-high);letter-spacing:.03em}
+.chart-panel-varga span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(46vw,260px)}
+.chart-panel-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chart-quick-vargas{display:inline-flex;align-items:center;gap:4px}
+.chart-varga-chip{padding:3px 9px !important;font-size:var(--type-micro) !important;border-radius:999px !important}
+.chart-varga-select{font-size:var(--type-micro) !important;padding:4px 8px !important;border-radius:999px !important;width:auto !important;max-width:150px;background:var(--bg-subtle)}
+.chart-export-actions{display:inline-flex;align-items:center;gap:2px;padding-left:4px;border-left:1px solid var(--border-subtle)}
+.chart-export-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:26px;padding:0;border-radius:var(--radius-sm);border:1px solid transparent;background:transparent;color:var(--text-mid);font-size:var(--type-micro);font-weight:600;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+.chart-export-loading{font-size:1rem;line-height:1;color:var(--text-mid)}
+.chart-export-btn:hover:not(:disabled){background:var(--bg-subtle);color:var(--text-high)}
+.chart-export-btn:disabled{opacity:.55;cursor:default}
+.chart-export-btn svg{color:var(--gold-vivid)}
+.chart-export-error{margin:0;font-size:var(--type-micro);color:var(--rose)}
+.chart-panel-canvas{display:flex;justify-content:center;width:100%;min-width:0}
+.kundali-inspector{min-width:0;position:sticky;top:var(--space-4);align-self:start}
+.kundali-inspector aside{position:static !important;top:auto !important;width:100%}
+@media (min-width:1180px){
+  .kundali-chart-layout.has-inspector{grid-template-columns:minmax(0,1fr) 330px}
+}
+.kundali-stage-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2) var(--space-4);flex-wrap:wrap;padding:0 2px;font-size:var(--type-micro);color:var(--text-mid)}
+.kundali-stage-legend{letter-spacing:.02em;color:var(--text-mid)}
+.kundali-stage-facts{font-family:var(--font-mono);font-size:.7rem;color:var(--text-low)}
+.kundali-house-key{padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2)}
+.kundali-house-key-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap}
+.kundali-house-key-title{font-size:var(--type-micro);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-vivid)}
+html[lang="ne"] .kundali-house-key-title{letter-spacing:normal;text-transform:none}
+.kundali-house-key-note{font-size:var(--type-micro);color:var(--text-low)}
+.kundali-guide{padding:0;overflow:hidden}
+.kundali-guide>summary{cursor:pointer;padding:var(--space-3) var(--space-4);font-family:var(--font-serif);font-size:var(--type-label);font-weight:700;color:var(--text-high)}
+.kundali-guide-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:var(--space-2);padding:0 var(--space-4) var(--space-4)}
+.kundali-guide-item{background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);line-height:1.55;font-size:var(--type-small);color:var(--text-mid)}
+.kundali-guide-item strong{color:var(--text-high)}
+.kundali-drishti{padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-3)}
+.kundali-section-head h3{margin:0;font-size:var(--type-heading);font-weight:700;color:var(--text-high)}
+.kundali-section-head p{margin:2px 0 0;font-size:var(--type-micro);color:var(--text-mid)}
+.drishti-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:var(--space-2)}
+.drishti-card{background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:var(--space-3);display:flex;flex-direction:column;gap:6px;min-width:0}
+.drishti-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.drishti-planet{font-weight:700;font-size:var(--type-label);color:var(--gold-bright)}
+.drishti-house{font-size:var(--type-micro);color:var(--text-mid);font-family:var(--font-mono)}
+.drishti-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:var(--type-micro);color:var(--text-mid)}
+.drishti-label{color:var(--text-low)}
+.drishti-chips{display:inline-flex;gap:4px;flex-wrap:wrap}
+.drishti-chip{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;border:1px solid var(--border-subtle);background:var(--bg-card);color:var(--text-high);font-family:var(--font-mono);font-size:var(--type-micro);font-weight:600}
+.drishti-planets-list{color:var(--text-high);font-weight:500}
+@media (max-width:1024px){
+  .kundali-inspector{position:static}
+}
+@media (max-width:560px){
+  .chart-panel-card{padding:var(--space-3)}
+  .chart-panel-title{font-size:1rem}
+  .chart-panel-actions{justify-content:flex-start;width:100%}
+  .chart-panel-varga span{max-width:60vw}
+  .chart-export-actions{margin-left:auto}
+  .chart-varga-select{flex:0 1 118px;max-width:118px}
+  .kundali-drishti{padding:var(--space-4)}
+}
+
+/* ─── Ephemeris table: sticky first column and mobile scroll affordance ── */
+.ephemeris-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:var(--space-3)}
+.ephemeris-title-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.ephemeris-title{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:var(--type-heading);font-weight:700;color:var(--text-high);line-height:1.25}
+.ephemeris-badges{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.ephemeris-scroll-hint{display:none;margin:0 0 6px;font-size:var(--type-micro);color:var(--text-low)}
+.ephemeris-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ephemeris-table{min-width:560px}
+.ephemeris-table th:first-child,.ephemeris-table td:first-child{position:sticky;left:0;z-index:1;background:var(--bg-card);box-shadow:1px 0 0 var(--border-subtle)}
+@media (max-width:640px){
+  .ephemeris-scroll-hint{display:block}
+}
+
+/* ─── Dasha tree: clear affordances, multi-open branches, current badges ── */
+.dasha-tree-hint{margin:-4px 0 var(--space-3);line-height:1.5}
+.period-row.is-open{border-color:var(--gold-border)}
+.dasha-row-static{cursor:default}
+.dasha-chevron-spacer{display:inline-block;width:13px;flex-shrink:0}
+.dasha-now-badge{padding:1px 6px;font-size:.62rem;flex-shrink:0}
+.dasha-sookshma-hint{margin:0;padding-left:2px}

@@ -99,24 +99,25 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
   return (
     <div className="card" style={{ padding: "var(--space-5)" }}>
       {/* Header */}
-      <div className="section-header">
-        <h4 className="section-title" style={{ fontSize: "var(--type-heading)" }}>
-          <Table size={15} color="var(--gold-vivid)" aria-hidden="true" />
-          {lang === "ne" ? "ग्रह स्थिति तालिका" : "Planetary Ephemeris"}
-          <span
-            className="badge badge-gold"
-            style={{ fontSize: "var(--type-micro)", marginLeft: "var(--space-2)" }}
-          >
-            {lang === "ne" ? "निरयण" : "Nirayana"}
+      <div className="ephemeris-head">
+        <div className="ephemeris-title-wrap">
+          <h4 className="ephemeris-title">
+            <Table size={15} color="var(--gold-vivid)" aria-hidden="true" />
+            <span>{lang === "ne" ? "ग्रह स्थिति तालिका" : "Planetary Ephemeris"}</span>
+          </h4>
+          <span className="ephemeris-badges">
+            <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)" }}>
+              {lang === "ne" ? "निरयण" : "Nirayana"}
+            </span>
+            <span
+              className="badge badge-cyan"
+              style={{ fontSize: "var(--type-micro)" }}
+              title={vKey === "D1" ? undefined : "Divisional positions follow the selector above"}
+            >
+              {vKey} · {VARGA_SHORT_NAMES[vKey] || vKey}
+            </span>
           </span>
-          <span
-            className="badge badge-cyan"
-            style={{ fontSize: "var(--type-micro)", marginLeft: "var(--space-1)" }}
-            title={vKey === "D1" ? undefined : "Divisional positions follow the selector above"}
-          >
-            {vKey} · {VARGA_SHORT_NAMES[vKey] || vKey}
-          </span>
-        </h4>
+        </div>
         <button
           onClick={handleDownloadJSON}
           disabled={exporting}
@@ -128,17 +129,18 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
           {exporting ? (lang === "ne" ? "निर्यात..." : "Exporting...") : "JSON"}
         </button>
       </div>
+      <p className="ephemeris-scroll-hint">{t.kundali.swipeHint}</p>
       {exportError && (
         <p role="alert" style={{ margin: "0 0 var(--space-2)", fontSize: "var(--type-micro)", color: "var(--rose)" }}>
           {exportError}
         </p>
       )}
 
-      {/* Table: no fixed min-width: the 8 columns fit the data rail without
-          a horizontal scrollbar. Nakshatra wraps; padding is compact. */}
-      <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+      {/* Table: sticky first column on small screens; scrolls sideways so no
+          column is crushed. Nakshatra wraps; padding is compact. */}
+      <div className="ephemeris-table-wrap">
         <table
-          className="stagger-rows"
+          className="stagger-rows ephemeris-table"
           style={{
             width: "100%",
             borderCollapse: "collapse",

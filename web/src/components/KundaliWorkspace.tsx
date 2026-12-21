@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Printer } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { BookOpen, Printer } from "lucide-react";
 import { BirthDataInput, ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { WorkspaceTabs, WorkspaceTabItem } from "@/components/WorkspaceTabs";
@@ -15,9 +15,8 @@ import { VarshaphalView } from "@/components/VarshaphalView";
 import { ShadbalaView } from "@/components/ShadbalaView";
 import { KpView } from "@/components/KpView";
 import { BhavaChalitView } from "@/components/BhavaChalitView";
-import { VARGA_NAMES } from "@/lib/varga";
-import { houseLabels } from "@/lib/houseLabels";
 import { HouseSidebar, PlanetSidebar } from "@/components/HouseSidebar";
+import { houseLabels } from "@/lib/houseLabels";
 import { KEY_TERMS, SIGN_LORDS, ZODIAC_ORDER } from "@/lib/beginnerGuide";
 
 interface Props {
@@ -32,6 +31,15 @@ interface Props {
   onPrintCheena: () => void;
 }
 
+const PLANET_ORDER = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"];
+
+function normalizePlanetKey(name: string): string {
+  const lower = name.toLowerCase();
+  if (lower.includes("rahu") || lower.includes("north")) return "Rahu";
+  if (lower.includes("ketu") || lower.includes("south")) return "Ketu";
+  return name;
+}
+
 export const KundaliWorkspace: React.FC<Props> = ({
   subTab,
   onSubTabChange,
@@ -43,7 +51,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
   onVargaChange,
   onPrintCheena,
 }) => {
-  const { lang } = useLanguage();
+  const { t, lang, num } = useLanguage();
   const isNe = lang === "ne";
 
   const [beginnerLabels, setBeginnerLabels] = useState<boolean>(() => {
@@ -60,24 +68,42 @@ export const KundaliWorkspace: React.FC<Props> = ({
     } catch {}
   }, [beginnerLabels]);
 
-  const rightVarga = selectedVarga === "D9" ? "D10" : "D9";
+  // The right-hand comparison chart has its own varga, kept different from
+  // the primary chart so the pair always compares two distinct vargas.
+  const [rightVarga, setRightVarga] = useState<string>(() =>
+    selectedVarga === "D9" ? "D10" : "D9"
+  );
+
+  const handleLeftVargaChange = (varga: string) => {
+    if (varga === rightVarga) {
+      setRightVarga(varga === "D9" ? "D10" : "D9");
+    }
+    onVargaChange(varga);
+  };
 
   // Beginner exploration: tapped house on the D1 chart, its aspect
   // targets (blue houses + lines) and where its lord sits.
   const [selectedHouse, setSelectedHouse] = useState<number | null>(null);
   const [selectedPlanet, setSelectedPlanet] = useState<string | null>(null);
+  const inspectorRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     setSelectedHouse(null);
     setSelectedPlanet(null);
-  }, [chartData, selectedVarga]);
+  }, [chartData, selectedVarga, rightVarga]);
 
-  const planetKey = selectedPlanet
-    ? selectedPlanet.toLowerCase().includes("rahu") || selectedPlanet.toLowerCase().includes("north")
-      ? "Rahu"
-      : selectedPlanet.toLowerCase().includes("ketu") || selectedPlanet.toLowerCase().includes("south")
-        ? "Ketu"
-        : selectedPlanet
-    : null;
+  // On narrow screens the inspector renders below the charts; bring it into
+  // view after a tap so the selection is visible without hunting for it.
+  useEffect(() => {
+    if (selectedHouse === null && selectedPlanet === null) return;
+    if (typeof window === "undefined" || window.innerWidth >= 1180) return;
+    const timer = window.setTimeout(() => {
+      inspectorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [selectedHouse, selectedPlanet]);
+
+  const planetKey = selectedPlanet ? normalizePlanetKey(selectedPlanet) : null;
   const aspectTargets =
     selectedHouse !== null && chartData
       ? Array.from(
@@ -91,12 +117,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
         ? Array.from(
             new Set(
               (chartData.vedic_aspects || [])
-                .filter((a) => {
-                  const ap = a.planet.toLowerCase();
-                  if (planetKey === "Rahu") return ap.includes("rahu") || ap.includes("north");
-                  if (planetKey === "Ketu") return ap.includes("ketu") || ap.includes("south");
-                  return a.planet === planetKey;
-                })
+                .filter((a) => normalizePlanetKey(a.planet) === planetKey)
                 .map((a) => a.target_house)
             )
           )
@@ -119,9 +140,34 @@ export const KundaliWorkspace: React.FC<Props> = ({
     const lord = SIGN_LORDS[sign];
     const planet = [...chartData.planets, chartData.rahu, chartData.ketu]
       .filter(Boolean)
-      .find((p) => p.name === lord);
+      .find((p) => normalizePlanetKey(p.name) === lord);
     return planet?.house ?? null;
   })();
+
+  const aspectGroups = useMemo(() => {
+    const aspects = chartData?.vedic_aspects ?? [];
+    const groups = new Map<
+      string,
+      { label: string; sourceHouse: number; targets: number[]; planets: string[] }
+    >();
+    for (const a of aspects) {
+      const key = normalizePlanetKey(a.planet);
+      const group =
+        groups.get(key) ?? { label: a.planet, sourceHouse: a.source_house, targets: [], planets: [] };
+      if (!group.targets.includes(a.target_house)) group.targets.push(a.target_house);
+      for (const p of a.aspected_planets ?? []) {
+        if (!group.planets.includes(p)) group.planets.push(p);
+      }
+      groups.set(key, group);
+    }
+    return Array.from(groups.entries())
+      .sort(([a], [b]) => {
+        const ia = PLANET_ORDER.indexOf(a);
+        const ib = PLANET_ORDER.indexOf(b);
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+      })
+      .map(([, group]) => group);
+  }, [chartData]);
 
   const tabs: WorkspaceTabItem[] = [
     { id: "overview", label: isNe ? `${selectedVarga} + ${rightVarga} र ग्रह` : `${selectedVarga} + ${rightVarga} & Grahas` },
@@ -136,7 +182,29 @@ export const KundaliWorkspace: React.FC<Props> = ({
     { id: "cheena", label: isNe ? "चिना (PDF)" : "Cheena (PDF)" },
   ];
 
-  const activeSub = tabs.some((t) => t.id === subTab) ? subTab : "overview";
+  const activeSub = tabs.some((tab) => tab.id === subTab) ? subTab : "overview";
+
+  const leftIsD1 = selectedVarga === "D1";
+  const rightIsD1 = rightVarga === "D1";
+  const inspectorOpen = selectedHouse !== null || selectedPlanet !== null;
+
+  const leftTitle =
+    selectedVarga === "D1"
+      ? t.kundali.lagnaChart
+      : selectedVarga === "D9"
+        ? t.kundali.navamshaChart
+        : t.kundali.divisionalChart;
+  const rightTitle =
+    rightVarga === "D1"
+      ? t.kundali.lagnaChart
+      : rightVarga === "D9"
+        ? t.kundali.navamshaChart
+        : t.kundali.comparisonChart;
+
+  const ayanamsaName = (chartData?.ayanamsa?.name || "")
+    .replace("jhora_", "JHora ")
+    .replace(/_/g, " ")
+    .trim();
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
@@ -164,228 +232,165 @@ export const KundaliWorkspace: React.FC<Props> = ({
         </div>
       )}
 
+      {!chartData && !loadingChart && !chartError && (
+        <div className="card" style={{ padding: "var(--space-5)", color: "var(--text-mid)" }}>
+          {t.kundali.noChartData}
+        </div>
+      )}
+
       {chartData && activeSub === "overview" && (
-        <div key={activeSub} className="fade-up-soft" style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)" }}>
-          {/* Quick Divisional Switcher (D1 / D9 / D10) */}
-          <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-            {(["D1", "D9", "D10"] as const).map((v) => {
-              const active = selectedVarga === v;
-              return (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => onVargaChange(v)}
-                  className="native-btn transition-smooth"
-                  style={{
-                    padding: "5px 12px",
-                    borderRadius: "999px",
-                    fontSize: "0.8125rem",
-                    fontWeight: active ? 600 : 500,
-                    background: active ? "rgba(216, 178, 110, 0.14)" : "var(--bg-subtle)",
-                    color: active ? "var(--gold-vivid)" : "var(--text-mid)",
-                    borderColor: active ? "var(--gold-border)" : "var(--border-subtle)",
-                  }}
-                >
-                  {v}
-                </button>
-              );
-            })}
+        <div key={activeSub} className="fade-up-soft kundali-overview">
+          <div className="kundali-overview-bar">
+            <p className="kundali-tap-hint">{t.kundali.tapHint}</p>
             <button
               type="button"
               onClick={() => setBeginnerLabels((v) => !v)}
               aria-pressed={beginnerLabels}
-              className="native-btn transition-smooth"
-              style={{
-                marginLeft: "auto",
-                padding: "5px 12px",
-                borderRadius: "999px",
-                fontSize: "0.8125rem",
-                fontWeight: beginnerLabels ? 600 : 500,
-                background: beginnerLabels ? "rgba(216, 178, 110, 0.14)" : "var(--bg-subtle)",
-                color: beginnerLabels ? "var(--gold-vivid)" : "var(--text-mid)",
-                borderColor: beginnerLabels ? "var(--gold-border)" : "var(--border-subtle)",
-              }}
+              className={`chip kundali-guide-toggle${beginnerLabels ? " active" : ""}`}
             >
-              {isNe ? "भाव अर्थहरू" : "House meanings"}
+              <BookOpen size={13} aria-hidden="true" />
+              {t.kundali.houseMeanings}
             </button>
           </div>
-          <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", margin: 0 }}>
-            {isNe
-              ? "कुनै पनि भाव वा ग्रहमा क्लिक गर्नुहोस्: अर्थ, जोडिएका भावहरू, स्वामी र दृष्टि देखिन्छ।"
-              : "Tap any house or planet on the Lagna chart to see what it means, which houses it connects to, its lord and its aspects."}
-          </p>
-          <details style={{ fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
-            <summary style={{ cursor: "pointer", color: "var(--gold-bright)", fontWeight: 600 }}>
-              {isNe ? "सजिलो शब्दावली: लग्न, दशा, योग, दोष" : "Plain-language key: Lagna, Dasha, Yoga, Dosha"}
-            </summary>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
+
+          <div className={`kundali-chart-layout${inspectorOpen ? " has-inspector" : ""}`}>
+            <div className="dual-chart-grid">
+              <section className="card chart-panel-card" aria-label={leftTitle}>
+                <KundaliView
+                  chart={chartData}
+                  selectedVarga={selectedVarga}
+                  onVargaChange={handleLeftVargaChange}
+                  title={leftTitle}
+                  disabledVarga={rightVarga}
+                  size={520}
+                  selectedHouse={leftIsD1 ? selectedHouse : null}
+                  onSelectHouse={leftIsD1 ? handleSelectHouse : undefined}
+                  aspectTargets={leftIsD1 ? aspectTargets : []}
+                  rulerHouse={leftIsD1 ? rulerHouse : null}
+                  selectedPlanet={leftIsD1 ? selectedPlanet : null}
+                  onSelectPlanet={leftIsD1 ? handleSelectPlanet : undefined}
+                  showLegend={false}
+                />
+              </section>
+
+              <section className="card chart-panel-card" aria-label={rightTitle}>
+                <KundaliView
+                  chart={chartData}
+                  selectedVarga={rightVarga}
+                  onVargaChange={setRightVarga}
+                  compactSelector
+                  disabledVarga={selectedVarga}
+                  title={rightTitle}
+                  size={520}
+                  selectedHouse={rightIsD1 ? selectedHouse : null}
+                  onSelectHouse={rightIsD1 ? handleSelectHouse : undefined}
+                  aspectTargets={rightIsD1 ? aspectTargets : []}
+                  rulerHouse={rightIsD1 ? rulerHouse : null}
+                  selectedPlanet={rightIsD1 ? selectedPlanet : null}
+                  onSelectPlanet={rightIsD1 ? handleSelectPlanet : undefined}
+                  showLegend={false}
+                />
+              </section>
+            </div>
+
+            {inspectorOpen && (
+              <div className="kundali-inspector" ref={inspectorRef}>
+                {selectedPlanet !== null ? (
+                  <PlanetSidebar
+                    chart={chartData}
+                    planet={selectedPlanet}
+                    onClose={() => setSelectedPlanet(null)}
+                    onSelectHouse={(h) => {
+                      setSelectedPlanet(null);
+                      setSelectedHouse(h);
+                    }}
+                  />
+                ) : selectedHouse !== null ? (
+                  <HouseSidebar
+                    chart={chartData}
+                    house={selectedHouse}
+                    onClose={() => setSelectedHouse(null)}
+                    onSelectHouse={handleSelectHouse}
+                  />
+                ) : null}
+              </div>
+            )}
+          </div>
+
+          <div className="kundali-stage-foot">
+            <span className="kundali-stage-legend">{t.kundali.legend}</span>
+            <span className="kundali-stage-facts">
+              {isNe ? "अयनांश" : "Ayanamsa"}: {ayanamsaName || "-"} · {birthData.house_system || "WholeSign"}
+            </span>
+          </div>
+
+          {beginnerLabels && (
+            <section className="card kundali-house-key" aria-label={t.kundali.houseMeanings}>
+              <div className="kundali-house-key-head">
+                <span className="kundali-house-key-title">{t.kundali.houseMeanings}</span>
+                <span className="kundali-house-key-note">
+                  {isNe ? "भाव संख्या र मुख्य क्षेत्र" : "House number and its main domain"}
+                </span>
+              </div>
+              <div className="hero-house-labels">
+                {houseLabels(isNe).map((label, i) => (
+                  <span key={label} className="hero-house-label">
+                    <b>H{i + 1}</b>
+                    <span>{label}</span>
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <details className="card kundali-guide">
+            <summary>{t.kundali.plainKey}</summary>
+            <div className="kundali-guide-grid">
               {(["Lagna", "Dasha", "Yoga", "Dosha"] as const).map((term) => (
-                <div
-                  key={term}
-                  style={{
-                    background: "var(--bg-subtle)",
-                    border: "1px solid var(--border-subtle)",
-                    borderRadius: "var(--radius-sm)",
-                    padding: "var(--space-2) var(--space-3)",
-                    lineHeight: 1.55,
-                  }}
-                >
-                  <strong style={{ color: "var(--text-high)" }}>{term}</strong>:{" "}
-                  {isNe ? KEY_TERMS[term].ne : KEY_TERMS[term].en}
+                <div key={term} className="kundali-guide-item">
+                  <strong>{term}</strong>: {isNe ? KEY_TERMS[term].ne : KEY_TERMS[term].en}
                 </div>
               ))}
             </div>
           </details>
 
-          {/* Authentic Side-by-Side D1 Lagna + Independent Right-Chart Varga */}
-          <div
-            style={{
-              display: "flex",
-              gap: "var(--space-4)",
-              alignItems: "flex-start",
-              flexWrap: "wrap",
-            }}
-          >
-          <div className="dual-chart-grid" style={{ flex: "1 1 560px", minWidth: 0 }}>
-            <div className="card" style={{ padding: "var(--space-4)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", minHeight: "34px", marginBottom: "var(--space-2)" }}>
-                <span className="serif-section" style={{ fontSize: "0.95rem", color: "var(--gold-bright)", whiteSpace: "nowrap" }}>
-                  {selectedVarga === "D1"
-                    ? (isNe ? "लग्न कुण्डली (D1)" : "Lagna Chart (D1)")
-                    : (isNe ? `विभागीय कुण्डली (${selectedVarga})` : `Divisional Chart (${selectedVarga})`)}
-                </span>
-                <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "56%" }}>
-                  {VARGA_NAMES[selectedVarga] || selectedVarga}
-                </span>
-              </div>
-              <KundaliView
-                chart={chartData}
-                selectedVarga={selectedVarga}
-                onVargaChange={onVargaChange}
-                size={480}
-                selectedHouse={selectedVarga === "D1" ? selectedHouse : null}
-                onSelectHouse={selectedVarga === "D1" ? handleSelectHouse : undefined}
-                aspectTargets={selectedVarga === "D1" ? aspectTargets : []}
-                rulerHouse={selectedVarga === "D1" ? rulerHouse : null}
-                selectedPlanet={selectedVarga === "D1" ? selectedPlanet : null}
-                onSelectPlanet={selectedVarga === "D1" ? handleSelectPlanet : undefined}
-              />
-            </div>
-
-            <div className="card" style={{ padding: "var(--space-4)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", minHeight: "34px", marginBottom: "var(--space-2)" }}>
-                <span className="serif-section" style={{ fontSize: "0.95rem", color: "var(--gold-bright)", whiteSpace: "nowrap" }}>
-                  {rightVarga === "D9"
-                    ? (isNe ? "नवांश कुण्डली (D9)" : "Navamsha Chart (D9)")
-                    : (isNe ? `तुलना कुण्डली (${rightVarga})` : `Comparison (${rightVarga})`)}
-                </span>
-                <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "56%" }}>
-                  {VARGA_NAMES[rightVarga] || rightVarga}
-                </span>
-              </div>
-              <KundaliView
-                chart={chartData}
-                selectedVarga={rightVarga}
-                onVargaChange={onVargaChange}
-                showVargaSelector={false}
-                size={480}
-              />
-            </div>
-          </div>
-
-          {selectedPlanet !== null && selectedVarga === "D1" && (
-            <div style={{ flex: "0 1 340px", minWidth: "min(100%, 300px)" }}>
-              <PlanetSidebar
-                chart={chartData}
-                planet={selectedPlanet}
-                onClose={() => setSelectedPlanet(null)}
-                onSelectHouse={(h) => {
-                  setSelectedPlanet(null);
-                  setSelectedHouse(h);
-                }}
-              />
-            </div>
-          )}
-
-          {selectedHouse !== null && selectedPlanet === null && selectedVarga === "D1" && (
-            <div style={{ flex: "0 1 340px", minWidth: "min(100%, 300px)" }}>
-              <HouseSidebar
-                chart={chartData}
-                house={selectedHouse}
-                onClose={() => setSelectedHouse(null)}
-                onSelectHouse={handleSelectHouse}
-              />
-            </div>
-          )}
-          </div>
-
-          {beginnerLabels && (
-            <div className="hero-house-labels" aria-label={isNe ? "भाव अर्थहरू" : "House meanings"}>
-              {houseLabels(isNe).map((label, i) => (
-                <span key={label} className="hero-house-label">
-                  <b>H{i + 1}</b>
-                  <span>{label}</span>
-                </span>
-              ))}
-            </div>
-          )}
-
           <PlanetsTable chart={chartData} varga={selectedVarga} />
 
-          {chartData.vedic_aspects && chartData.vedic_aspects.length > 0 && (
-            <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-              <div>
-                <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, color: "var(--text-high)", margin: 0 }}>
-                  {isNe ? "ग्रह दृष्टि" : "Graha Drishti"}
-                </h3>
-                <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
-                  {isNe
-                    ? "पाराशरी भाव दृष्टि: कुन ग्रहले कुन भाव हेर्छ।"
-                    : "Parashari house aspects: which houses each graha aspects."}
-                </p>
+          {aspectGroups.length > 0 && (
+            <section className="card kundali-drishti">
+              <div className="kundali-section-head">
+                <h3>{t.kundali.drishtiTitle}</h3>
+                <p>{t.kundali.drishtiSubtitle}</p>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 240px), 1fr))", gap: "var(--space-2)" }}>
-                {Object.entries(
-                  chartData.vedic_aspects.reduce<Record<string, typeof chartData.vedic_aspects>>(
-                    (acc, a) => {
-                      (acc[a.planet] = acc[a.planet] || []).push(a);
-                      return acc;
-                    },
-                    {}
-                  )
-                ).map(([planet, aspects]) => (
-                  <div
-                    key={planet}
-                    style={{
-                      background: "var(--bg-subtle)",
-                      border: "1px solid var(--border-subtle)",
-                      borderRadius: "var(--radius-sm)",
-                      padding: "var(--space-2) var(--space-3)",
-                    }}
-                  >
-                    <div style={{ fontWeight: 600, fontSize: "var(--type-label)", color: "var(--gold-bright)" }}>
-                      {planet}
-                      <span style={{ color: "var(--text-mid)", fontWeight: 500 }}>
-                        {isNe ? ` (भाव ${aspects[0].source_house})` : ` (house ${aspects[0].source_house})`}
+              <div className="drishti-grid">
+                {aspectGroups.map((group) => (
+                  <div key={group.label} className="drishti-card">
+                    <div className="drishti-card-head">
+                      <span className="drishti-planet">{group.label}</span>
+                      <span className="drishti-house">
+                        {t.kundali.houseTag.replace("{house}", num(group.sourceHouse))}
                       </span>
                     </div>
-                    <div style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
-                      {isNe ? "हेर्ने भाव: " : "Aspects houses "}
-                      {aspects.map((a) => a.target_house).join(", ")}
-                      {aspects.some((a) => a.aspected_planets && a.aspected_planets.length > 0) && (
-                        <>
-                          {" · "}
-                          {aspects
-                            .flatMap((a) => a.aspected_planets || [])
-                            .filter((v, i, arr) => arr.indexOf(v) === i)
-                            .join(", ")}
-                        </>
-                      )}
+                    <div className="drishti-row">
+                      <span className="drishti-label">{t.kundali.aspectsHouses}</span>
+                      <span className="drishti-chips">
+                        {group.targets.map((h) => (
+                          <span key={h} className="drishti-chip">
+                            {isNe ? `भाव ${num(h)}` : `H${h}`}
+                          </span>
+                        ))}
+                      </span>
                     </div>
+                    {group.planets.length > 0 && (
+                      <div className="drishti-row">
+                        <span className="drishti-label">{t.kundali.aspectsPlanets}:</span>
+                        <span className="drishti-planets-list">{group.planets.join(", ")}</span>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
           )}
         </div>
       )}

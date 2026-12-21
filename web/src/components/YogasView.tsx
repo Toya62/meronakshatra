@@ -112,6 +112,7 @@ export const YogasView: React.FC<Props> = ({ birth }) => {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setError(null);
     fetchYogas(birth)
       .then((data) => { if (!cancelled) setYogas(data); })
       .catch((e: unknown) => { if (!cancelled) setError((e as Error).message); })

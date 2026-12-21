@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import {
   Heart,
@@ -13,9 +13,10 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { BirthDataInput, CompatibilityReport, PlaceResult } from "@/lib/types";
-import { fetchCompatibility, fetchCompatibilityExplain, type CompatibilityExplanation } from "@/lib/api";
+import { BirthDataInput, CompatibilityReport, PlaceResult, getBirthKey } from "@/lib/types";
+import { fetchCompatibility, fetchCompatibilityExplain, fetchSavedCharts, type CompatibilityExplanation, type SavedChartItem } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
 import { en } from "@/lib/i18n/dictionaries/en";
 import { placeFromBirthData } from "@/lib/place";
 import { PlacePicker } from "@/components/PlacePicker";
@@ -85,7 +86,43 @@ const KOOTA_NAMES_NE: Record<string, string> = {
 
 export const CompatibilityView: React.FC<Props> = ({ defaultBride, defaultGroom }) => {
   const { t, lang, num } = useLanguage();
+  const { user } = useAuth();
   const isNe = lang === "ne";
+
+  const [savedProfiles, setSavedProfiles] = useState<Array<{ id: string; label: string; birth: BirthDataInput }>>([]);
+  useEffect(() => {
+    const recent: Array<{ id: string; label: string; birth: BirthDataInput }> = [];
+    try {
+      const raw = localStorage.getItem("nakshatra_recent_charts");
+      if (raw) {
+        const parsed: BirthDataInput[] = JSON.parse(raw);
+        for (const b of parsed) {
+          if (b && b.year && b.timezone) {
+            const placeShort = b.place_name ? b.place_name.split(",")[0] : `${b.latitude.toFixed(1)}, ${b.longitude.toFixed(1)}`;
+            recent.push({
+              id: `recent:${getBirthKey(b)}`,
+              label: `${placeShort} (${b.year}-${String(b.month).padStart(2, "0")}-${String(b.day).padStart(2, "0")})`,
+              birth: b,
+            });
+          }
+        }
+      }
+    } catch {}
+    if (!user) {
+      setSavedProfiles(recent);
+      return;
+    }
+    fetchSavedCharts()
+      .then((items: SavedChartItem[]) => {
+        const acct = items.map((c) => ({
+          id: `saved:${c.id}`,
+          label: `${c.label} (${c.birth.year}-${String(c.birth.month).padStart(2, "0")}-${String(c.birth.day).padStart(2, "0")})`,
+          birth: c.birth,
+        }));
+        setSavedProfiles([...acct, ...recent]);
+      })
+      .catch(() => setSavedProfiles(recent));
+  }, [user]);
   const nakLabel = (name: string) => {
     if (!isNe) return name;
     const idx = en.nakshatras.names.indexOf(name);
@@ -154,6 +191,35 @@ export const CompatibilityView: React.FC<Props> = ({ defaultBride, defaultGroom 
     setPerson: React.Dispatch<React.SetStateAction<MilanPersonForm>>,
   ) => (
     <div className="milan-person-grid">
+      {savedProfiles.length > 0 && (
+        <div className="milan-field-full">
+          <label htmlFor={`${prefix}-profile-picker`}>
+            {L("Load saved / recent profile", "सुरक्षित / हालको विवरण छान्नुहोस्")}
+          </label>
+          <select
+            id={`${prefix}-profile-picker`}
+            defaultValue=""
+            onChange={(e) => {
+              const found = savedProfiles.find((p) => p.id === e.target.value);
+              if (found) {
+                const next = toPersonForm(found.birth);
+                setPerson({
+                  ...next,
+                  name: found.id.startsWith("saved:") ? found.label.split(" (")[0] : person.name,
+                });
+              }
+            }}
+            style={{ width: "100%" }}
+          >
+            <option value="">{L("-- Select a profile --", "-- विवरण छान्नुहोस् --")}</option>
+            {savedProfiles.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="milan-field-full">
         <label htmlFor={`${prefix}-name`}>{L("Name (optional)", "नाम (वैकल्पिक)")}</label>
         <input

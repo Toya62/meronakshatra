@@ -98,6 +98,25 @@ export const TimingWorkspace: React.FC<Props> = ({
     return isNe ? t.planets.names[key as keyof typeof t.planets.names] || key : key;
   };
 
+  const signName = (s: string): string =>
+    isNe ? t.zodiac.signs[s as keyof typeof t.zodiac.signs] || s : s;
+
+  const dashaLordLinks = (() => {
+    if (!dashas?.current_md) return [];
+    const lords = [
+      { role: isNe ? "महादशा" : "Mahadasha", lord: canonicalPlanetName(dashas.current_md.lord) },
+      ...(dashas.current_ad
+        ? [{ role: isNe ? "अन्तरदशा" : "Antardasha", lord: canonicalPlanetName(dashas.current_ad.lord) }]
+        : []),
+    ];
+    const natalAll = chartData ? [...chartData.planets, chartData.rahu, chartData.ketu].filter(Boolean) : [];
+    return lords.map((item) => {
+      const natal = natalAll.find((p) => canonicalPlanetName(p.name) === item.lord);
+      const transit = report?.planets.find((p) => canonicalPlanetName(p.name) === item.lord);
+      return { ...item, natal, transit };
+    });
+  })();
+
   const saturn = report?.planets.find((p) => p.name === "Saturn");
   const jupiter = report?.planets.find((p) => p.name === "Jupiter");
   const today = new Date().toISOString().split("T")[0];
@@ -245,6 +264,49 @@ export const TimingWorkspace: React.FC<Props> = ({
           ariaLabel={isNe ? "दशा र गोचर" : "Dasha and Gochar"}
         />
       </div>
+
+      {dashaLordLinks.length > 0 && (
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: "var(--space-2)",
+            padding: "var(--space-2) var(--space-3)",
+            background: "var(--bg-subtle)",
+            border: "1px solid var(--border-subtle)",
+            borderRadius: "var(--radius-sm)",
+            fontSize: "var(--type-micro)",
+          }}
+          aria-label={isNe ? "दशा र गोचर सम्बन्ध" : "Dasha to Gochar link"}
+        >
+          <span style={{ fontWeight: 600, color: "var(--text-mid)" }}>
+            {isNe ? "दशा स्वामी गोचरमा:" : "Dasha lords in Gochar:"}
+          </span>
+          {dashaLordLinks.map((item) => (
+            <button
+              key={`${item.role}-${item.lord}`}
+              type="button"
+              onClick={() => onSubTabChange("transits")}
+              className="chip"
+              style={{ fontSize: "11px", padding: "3px 9px", height: "auto" }}
+              title={isNe ? "गोचर ट्याबमा हेर्नुहोस्" : "Inspect in Gochar tab"}
+            >
+              <strong>{item.role}: {planetName(item.lord)}</strong>
+              {item.natal && (
+                <span style={{ color: "var(--text-mid)" }}>
+                  {" "}({isNe ? `जन्म H${num(item.natal.house)}` : `Natal H${item.natal.house}`})
+                </span>
+              )}
+              {item.transit && (
+                <span style={{ color: "var(--gold-vivid)" }}>
+                  {" "}→ {signName(item.transit.sign)} ({isNe ? `चन्द्र H${num(item.transit.house_from_moon)}` : `Moon H${item.transit.house_from_moon}`})
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="timing-hidden-panel" hidden={activeSub !== "dasha"}>
         <DashaView

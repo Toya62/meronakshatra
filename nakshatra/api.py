@@ -1703,13 +1703,13 @@ def _require_rag_access(x_api_key: str | None, x_admin_key: str | None) -> None:
     """Optional API-key gate for /rag/ask and /rag/ask/stream (Task 13 step 8).
 
     Same pattern as /rag/ingest: the gate only enforces when a key is
-    configured (``RAG_API_KEY``). When it is unset: the default today , 
+    configured (``RAG_API_KEY``). When it is unset, the default today,
     requests are allowed, because the web frontend (``ConsultationView``
     via ``web/src/lib/api.ts``) sends no key at all: only
     ``Content-Type: application/json``, ``birth`` (never ``birth_context``),
     ``index_dir: "index"`` and ``language``. Enforcing a key while the
     frontend sends none would 401 every consultation, so turning this on
-    requires shipping the frontend change first (send ``X-API-Key``) , 
+    requires shipping the frontend change first (send ``X-API-Key``),
     see the step-8 report. When ``RAG_API_KEY`` is set, either
     ``X-API-Key`` or ``X-Admin-Key`` matching it is accepted.
     """

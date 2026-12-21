@@ -22,7 +22,7 @@ expose alongside the birth chart:
   this wheel is the derived weekday-lord cycle used by modern software
   (e.g. Nava Kundali): the cycle is anchored on the weekday lord of the
   birth day and advances one lord per ghati elapsed since sunrise. The
-  rulers are therefore weekday lords, NOT the sign lords of the houses , 
+  rulers are therefore weekday lords, NOT the sign lords of the houses.
   Aries in house 1 is ruled by the weekday-cycle lord for that ghati,
   not by Mars. The UI must label them "Ghati Lord" to avoid that
   misreading.

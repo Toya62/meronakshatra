@@ -26,6 +26,32 @@ export interface TranslationSchema {
     offline: string;
     connecting: string;
   };
+  kundali: {
+    lagnaChart: string;
+    navamshaChart: string;
+    divisionalChart: string;
+    comparisonChart: string;
+    allVargas: string;
+    selectVarga: string;
+    quickVargas: string;
+    exportPng: string;
+    exportSvg: string;
+    exportPngTitle: string;
+    exportSvgTitle: string;
+    saving: string;
+    exportFailed: string;
+    houseMeanings: string;
+    tapHint: string;
+    plainKey: string;
+    legend: string;
+    drishtiTitle: string;
+    drishtiSubtitle: string;
+    aspectsHouses: string;
+    aspectsPlanets: string;
+    houseTag: string;
+    swipeHint: string;
+    noChartData: string;
+  };
   nav: {
     core_engine: string;
     planetary_analysis: string;
@@ -252,6 +278,7 @@ export interface TranslationSchema {
     noPeriods: string;
     loading: string;
     timingSummary: string;
+    treeHint: string;
   };
   ashtakavarga: {
     title: string;
@@ -351,6 +378,7 @@ export interface TranslationSchema {
     muntha: string;
     munthaLord: string;
     targetYear: string;
+    castYear: string;
     completedYears: string;
     solarReturn: string;
     sahams: string;

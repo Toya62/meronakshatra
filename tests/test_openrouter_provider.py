@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from nakshatra.ai.service import (
-    ChainedSynthesizer,
     DEFAULT_OPENROUTER_BASE_URL,
     DEFAULT_OPENROUTER_MODEL,
+    ChainedSynthesizer,
     _default_synthesizer,
 )
 from nakshatra.ai.synthesize import LLMSynthesizer

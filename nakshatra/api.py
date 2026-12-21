@@ -57,6 +57,7 @@ from nakshatra.calendar_bs import (
 from nakshatra.chakra import (
     ChakraReport,
 )
+from nakshatra.client_ip import get_client_ip
 from nakshatra.compatibility import (
     CompatibilityReport,
     evaluate_chart_kuja_dosha,
@@ -1766,13 +1767,9 @@ async def rag_ingest(
 
 
 def _client_ip_from_request(request: Request) -> str:
-    fwd = request.headers.get("x-forwarded-for")
-    if fwd:
-        return fwd.split(",")[0].strip()
-    real_ip = request.headers.get("x-real-ip")
-    if real_ip:
-        return real_ip.strip()
-    return request.client.host if request.client else "127.0.0.1"
+    # Guest quota keys use the real peer IP; client-supplied forwarded headers
+    # are ignored unless the request came through a trusted proxy.
+    return get_client_ip(request)
 
 
 def get_tenant_context(

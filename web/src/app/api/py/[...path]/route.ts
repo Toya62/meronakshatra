@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveForwardedClientIp } from "@/lib/proxyIp";
 
 const BACKEND_CANDIDATES = process.env.BACKEND_URL
   ? [process.env.BACKEND_URL]
@@ -9,7 +10,6 @@ const FORWARDED_HEADERS = [
   "x-tenant-id",
   "x-api-key",
   "x-admin-key",
-  "x-forwarded-for",
 ];
 
 function buildForwardHeaders(req: NextRequest, withJsonContentType = false): Record<string, string> {
@@ -21,6 +21,10 @@ function buildForwardHeaders(req: NextRequest, withJsonContentType = false): Rec
     const val = req.headers.get(name);
     if (val) out[name] = val;
   }
+  // Forward one validated IP (the right-most proxy-added entry), never the
+  // raw client header. Missing/invalid values fall back to the backend peer.
+  const clientIp = resolveForwardedClientIp(req.headers);
+  if (clientIp) out["x-forwarded-for"] = clientIp;
   return out;
 }
 

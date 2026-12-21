@@ -16,6 +16,7 @@ Verify on the target server before starting the API service:
 - `EMBEDDING_MODEL`: Dense retrieval model name (default `intfloat/multilingual-e5-base`).
 - `RAG_API_KEY`: Set if `/rag/*` endpoints should require `X-API-Key`; leave unset for public signed-out access.
 - `RATE_LIMIT_PER_MINUTE`: Sliding-window IP rate limit (default `60`).
+- `TRUSTED_PROXIES`: Optional comma-separated IPs/CIDRs (for example `198.51.100.0/24`) for reverse proxies beyond loopback and private Docker networks. `X-Forwarded-For` is used for rate limits and guest AI quotas only when the direct peer is in this trusted set, and only the right-most entry is used.
 
 ## 2. Corpus & Retrieval Index Verification
 

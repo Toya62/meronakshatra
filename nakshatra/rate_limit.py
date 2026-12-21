@@ -16,6 +16,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
+from nakshatra.client_ip import get_client_ip
 from nakshatra.tenancy import TenantRegistry, default_tenant_registry
 
 
@@ -51,14 +52,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         }
 
     def _get_client_ip(self, request: Request) -> str:
-        # Check forwarded headers first (behind Caddy / reverse proxy)
-        forwarded = request.headers.get("x-forwarded-for")
-        if forwarded:
-            return forwarded.split(",")[0].strip()
-        real_ip = request.headers.get("x-real-ip")
-        if real_ip:
-            return real_ip.strip()
-        return request.client.host if request.client else "127.0.0.1"
+        # Forwarded headers count only from trusted proxies (see nakshatra.client_ip).
+        return get_client_ip(request)
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         if request.url.path in self._exempt_paths:

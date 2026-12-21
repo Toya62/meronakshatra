@@ -4,25 +4,31 @@ import React, { useCallback, useEffect, useState } from "react";
 import { BikramSambatDate, PanchangaData } from "@/lib/types";
 import { fetchBsMonth, fetchPanchanga } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
-import { DEFAULT_LOCATION } from "@/config/defaults";
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { PlaceResult } from "@/lib/types";
+import { placeFromParts, formatCoordinates } from "@/lib/place";
+import { PlacePicker } from "@/components/PlacePicker";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   defaultLat?: number;
   defaultLon?: number;
   defaultTz?: string;
+  defaultPlaceName?: string;
 }
 
 /** Month grid in AD with the Bikram Sambat date on every day.
  *  One /calendar/bs/month call per month; tapping a day loads that day's
  *  panchanga through the existing single-day endpoint. */
 export const CalendarView: React.FC<Props> = ({
-  defaultLat = DEFAULT_LOCATION.lat || 27.8667,
-  defaultLon = DEFAULT_LOCATION.lon || 83.4833,
-  defaultTz = DEFAULT_LOCATION.tz || "Asia/Kathmandu",
+  defaultLat,
+  defaultLon,
+  defaultTz,
+  defaultPlaceName,
 }) => {
   const { t, lang, num } = useLanguage();
+  const isNe = lang === "ne";
+  const L = (en: string, ne: string) => (isNe ? ne : en);
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth()); // 0-based
@@ -31,6 +37,12 @@ export const CalendarView: React.FC<Props> = ({
   const [selectedDay, setSelectedDay] = useState(today.getDate());
   const [dayData, setDayData] = useState<PanchangaData | null>(null);
   const [loadingDay, setLoadingDay] = useState(false);
+  const [place, setPlace] = useState<PlaceResult | null>(() =>
+    placeFromParts(defaultLat, defaultLon, defaultTz, defaultPlaceName)
+  );
+  const [placeOpen, setPlaceOpen] = useState(() =>
+    !placeFromParts(defaultLat, defaultLon, defaultTz, defaultPlaceName)
+  );
 
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstWeekday = new Date(year, month, 1).getDay(); // 0 = Sunday
@@ -61,10 +73,15 @@ export const CalendarView: React.FC<Props> = ({
   const loadDay = useCallback(
     async (day: number) => {
       setSelectedDay(day);
+      if (!place) {
+        setDayData(null);
+        setLoadingDay(false);
+        return;
+      }
       setLoadingDay(true);
       try {
         const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-        const res = await fetchPanchanga(dateStr, "12:00", defaultLat, defaultLon, defaultTz);
+        const res = await fetchPanchanga(dateStr, "12:00", place.latitude, place.longitude, place.timezone);
         setDayData(res);
       } catch {
         setDayData(null);
@@ -72,7 +89,7 @@ export const CalendarView: React.FC<Props> = ({
         setLoadingDay(false);
       }
     },
-    [year, month, defaultLat, defaultLon, defaultTz]
+    [year, month, place]
   );
 
   useEffect(() => {
@@ -97,6 +114,16 @@ export const CalendarView: React.FC<Props> = ({
     loadDay(isCurrentMonth ? today.getDate() : 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [year, month]);
+
+  // Load the selected day when the user picks or changes the location.
+  useEffect(() => {
+    if (!place) {
+      setDayData(null);
+      return;
+    }
+    loadDay(selectedDay);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [place]);
 
   const shiftMonth = (delta: number) => {
     const d = new Date(year, month + delta, 1);
@@ -134,6 +161,43 @@ export const CalendarView: React.FC<Props> = ({
           </button>
         </div>
       </div>
+
+      {/* Location for the selected-day Panchanga */}
+      {placeOpen || !place ? (
+        <div className="card" style={{ padding: "var(--space-4) var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+          <p style={{ margin: 0, fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
+            {L(
+              "Choose a location to show the Panchanga for the selected day.",
+              "छानिएको दिनको पञ्चाङ्ग हेर्न स्थान छान्नुहोस्।"
+            )}
+          </p>
+          <PlacePicker
+            inputId="calendar-place-search"
+            value={place}
+            onChange={(next) => {
+              setPlace(next);
+              if (next) setPlaceOpen(false);
+            }}
+            label={L("Location", "स्थान")}
+            placeholder={t.birthForm.placeSearchPlaceholder}
+            lang={lang}
+          />
+        </div>
+      ) : (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-2)", padding: "0 var(--space-1)" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "var(--type-micro)", color: "var(--text-mid)", flexWrap: "wrap" }}>
+            <MapPin size={13} aria-hidden="true" />
+            <span>{place.name}</span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">{formatCoordinates(place.latitude, place.longitude)}</span>
+            <span aria-hidden="true">·</span>
+            <span>{place.timezone}</span>
+          </span>
+          <button type="button" className="chip" onClick={() => setPlaceOpen(true)} style={{ fontSize: "var(--type-micro)" }}>
+            {L("Change location", "स्थान परिवर्तन गर्नुहोस्")}
+          </button>
+        </div>
+      )}
 
       {/* Month title */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: "var(--space-2)", padding: "0 var(--space-1)" }}>

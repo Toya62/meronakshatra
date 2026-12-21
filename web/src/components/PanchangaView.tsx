@@ -5,27 +5,36 @@ import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { PanchangaData } from "@/lib/types";
 import { fetchPanchanga } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
-import { Moon, Sun, AlertTriangle, Calendar, Clock } from "lucide-react";
-import { DEFAULT_LOCATION } from "@/config/defaults";
+import { Moon, Sun, AlertTriangle, Calendar, Clock, MapPin } from "lucide-react";
+import { PlaceResult } from "@/lib/types";
+import { placeFromParts, formatCoordinates } from "@/lib/place";
+import { PlacePicker } from "@/components/PlacePicker";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   defaultLat?: number;
   defaultLon?: number;
   defaultTz?: string;
+  defaultPlaceName?: string;
 }
 
 export const PanchangaView: React.FC<Props> = ({
-  defaultLat = DEFAULT_LOCATION.lat || 27.8667,
-  defaultLon = DEFAULT_LOCATION.lon || 83.4833,
-  defaultTz = DEFAULT_LOCATION.tz || "Asia/Kathmandu",
+  defaultLat,
+  defaultLon,
+  defaultTz,
+  defaultPlaceName,
 }) => {
   const { t, lang, num } = useLanguage();
+  const isNe = lang === "ne";
+  const L = (en: string, ne: string) => (isNe ? ne : en);
   const [date, setDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [time, setTime] = useState("12:00");
-  const [lat] = useState(defaultLat);
-  const [lon] = useState(defaultLon);
-  const [tz] = useState(defaultTz);
+  const [place, setPlace] = useState<PlaceResult | null>(() =>
+    placeFromParts(defaultLat, defaultLon, defaultTz, defaultPlaceName)
+  );
+  const [placeOpen, setPlaceOpen] = useState(() =>
+    !placeFromParts(defaultLat, defaultLon, defaultTz, defaultPlaceName)
+  );
 
   const [data, setData] = useState<PanchangaData | null>(null);
   const [tomorrow, setTomorrow] = useState<PanchangaData | null>(null);
@@ -33,10 +42,11 @@ export const PanchangaView: React.FC<Props> = ({
   const [error, setError] = useState<string | null>(null);
 
   const loadPanchanga = async () => {
+    if (!place) return;
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchPanchanga(date, time, lat, lon, tz);
+      const res = await fetchPanchanga(date, time, place.latitude, place.longitude, place.timezone);
       setData(res);
     } catch (e: unknown) {
       setError((e as Error).message);
@@ -50,7 +60,7 @@ export const PanchangaView: React.FC<Props> = ({
       const next = new Date(y, m - 1, d + 1);
       const pad = (n: number) => String(n).padStart(2, "0");
       const nextDate = `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`;
-      const res = await fetchPanchanga(nextDate, time, lat, lon, tz);
+      const res = await fetchPanchanga(nextDate, time, place.latitude, place.longitude, place.timezone);
       setTomorrow(res);
     } catch {
       setTomorrow(null);
@@ -58,8 +68,15 @@ export const PanchangaView: React.FC<Props> = ({
   };
 
   useEffect(() => {
+    if (!place) {
+      setData(null);
+      setTomorrow(null);
+      setError(null);
+      return;
+    }
     loadPanchanga();
-  }, [date, time, lat, lon, tz]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [date, time, place]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
@@ -79,7 +96,7 @@ export const PanchangaView: React.FC<Props> = ({
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
             <Calendar size={13} color="var(--text-mid)" aria-hidden="true" />
             <label htmlFor="panchanga-date-input" className="sr-only">
-              Panchanga calculation date
+              {L("Panchanga calculation date", "पञ्चाङ्ग गणना मिति")}
             </label>
             <input
               id="panchanga-date-input"
@@ -87,13 +104,13 @@ export const PanchangaView: React.FC<Props> = ({
               value={date}
               onChange={(e) => setDate(e.target.value)}
               style={{ width: "auto" }}
-              aria-label="Panchanga calculation date"
+              aria-label={L("Panchanga calculation date", "पञ्चाङ्ग गणना मिति")}
             />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
             <Clock size={13} color="var(--text-mid)" aria-hidden="true" />
             <label htmlFor="panchanga-time-input" className="sr-only">
-              Panchanga calculation time
+              {L("Panchanga calculation time", "पञ्चाङ्ग गणना समय")}
             </label>
             <input
               id="panchanga-time-input"
@@ -101,11 +118,47 @@ export const PanchangaView: React.FC<Props> = ({
               value={time}
               onChange={(e) => setTime(e.target.value)}
               style={{ width: "auto" }}
-              aria-label="Panchanga calculation time"
+              aria-label={L("Panchanga calculation time", "पञ्चाङ्ग गणना समय")}
             />
           </div>
         </div>
       </div>
+
+      {placeOpen || !place ? (
+        <div className="card" style={{ padding: "var(--space-4) var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+          <p style={{ margin: 0, fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
+            {L(
+              "Choose a location for the Panchanga. Sunrise, sunset and the five limbs depend on it.",
+              "पञ्चाङ्गका लागि स्थान छान्नुहोस्। सूर्योदय, सूर्यास्त र पाँच अंग यसैमा निर्भर गर्दछन्।"
+            )}
+          </p>
+          <PlacePicker
+            inputId="panchanga-place-search"
+            value={place}
+            onChange={(next) => {
+              setPlace(next);
+              if (next) setPlaceOpen(false);
+            }}
+            label={L("Location", "स्थान")}
+            placeholder={t.birthForm.placeSearchPlaceholder}
+            lang={lang}
+          />
+        </div>
+      ) : (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-2)", padding: "0 var(--space-1)" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "var(--type-micro)", color: "var(--text-mid)", flexWrap: "wrap" }}>
+            <MapPin size={13} aria-hidden="true" />
+            <span>{place.name}</span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">{formatCoordinates(place.latitude, place.longitude)}</span>
+            <span aria-hidden="true">·</span>
+            <span>{place.timezone}</span>
+          </span>
+          <button type="button" className="chip" onClick={() => setPlaceOpen(true)} style={{ fontSize: "var(--type-micro)" }}>
+            {L("Change location", "स्थान परिवर्तन गर्नुहोस्")}
+          </button>
+        </div>
+      )}
 
       {loading && (
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
@@ -280,7 +333,7 @@ export const PanchangaView: React.FC<Props> = ({
 
       {/* Tomorrow preview: real next-day limbs, so the page carries
           forward instead of ending after today's five cards. */}
-      {tomorrow && !loading && (
+      {tomorrow && place && !loading && (
         <div className="card" style={{ padding: "var(--space-4) var(--space-5)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
             <h4 style={{ fontSize: "var(--type-body)", fontWeight: 700, color: "var(--gold-vivid)", textTransform: "uppercase" }}>

@@ -11,6 +11,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { WorkspaceId } from "@/lib/workspaceRouting";
 import { houseLabels } from "@/lib/houseLabels";
+import { SAMPLE_BIRTH_DATA, SAMPLE_PLACE } from "@/lib/sampleBirth";
 
 interface Props {
   birthData: BirthDataInput;
@@ -81,6 +82,16 @@ export const LandingHome: React.FC<Props> = ({
     return () => window.clearTimeout(id);
   }, [sampleChart]);
 
+  // The landing panchanga follows the active chart. Before any chart is cast
+  // it uses the fixed sample location and says so, instead of silently using a
+  // default city.
+  const usingSampleLocation = !(
+    birthData.place_name &&
+    birthData.timezone &&
+    (birthData.latitude !== 0 || birthData.longitude !== 0)
+  );
+  const panchangaBirth = usingSampleLocation ? SAMPLE_BIRTH_DATA : birthData;
+
   useEffect(() => {
     let active = true;
     const now = new Date();
@@ -90,9 +101,9 @@ export const LandingHome: React.FC<Props> = ({
     fetchPanchanga(
       dateStr,
       timeStr,
-      birthData.latitude || 27.7172,
-      birthData.longitude || 85.324,
-      birthData.timezone || "Asia/Kathmandu",
+      panchangaBirth.latitude,
+      panchangaBirth.longitude,
+      panchangaBirth.timezone,
     )
       .then((data) => {
         if (active) setPanchanga(data);
@@ -106,7 +117,7 @@ export const LandingHome: React.FC<Props> = ({
     return () => {
       active = false;
     };
-  }, [birthData.latitude, birthData.longitude, birthData.timezone]);
+  }, [panchangaBirth.latitude, panchangaBirth.longitude, panchangaBirth.timezone]);
 
   const panchangaCells = [
     { label: isNe ? "तिथि" : "Tithi", value: panchanga?.tithi?.name },
@@ -148,8 +159,8 @@ export const LandingHome: React.FC<Props> = ({
           answer: "Guest charts stay in your browser. Charts are only stored on your account when you explicitly sign in and save them.",
         },
         {
-          question: "What does Pro unlock?",
-          answer: "Full Shadbala and Bhavabala tables, KP cusps and significators, extended Yogini/Tribhagi dashas, Cheena PDF export, and 100 AI readings per day.",
+          question: "What is included in Pro?",
+          answer: "Full Shadbala and Bhavabala tables, KP cusps and significators, extended Yogini and Tribhagi dashas, Cheena PDF export, and 100 AI readings per day.",
         },
       ];
 
@@ -255,7 +266,7 @@ export const LandingHome: React.FC<Props> = ({
                     gap: "4px",
                   }}
                 >
-                  <span>{isNe ? "नमूना कुण्डली खोल्नुहोस्" : "Sample Kundli"}</span>
+                  <span>{isNe ? "नमूना कुण्डली गणना गर्नुहोस्" : "Cast sample chart"}</span>
                   <ArrowRight size={12} aria-hidden="true" />
                 </button>
               </div>
@@ -265,7 +276,7 @@ export const LandingHome: React.FC<Props> = ({
             </div>
             {sampleChart && (
               <span className="badge badge-gold">
-                {sampleChart.ascendant.sign} {isNe ? "लग्न" : "Lagna"}
+                {isNe ? (t.zodiac.signs[sampleChart.ascendant.sign as keyof typeof t.zodiac.signs] || sampleChart.ascendant.sign) : sampleChart.ascendant.sign} {isNe ? "लग्न" : "Lagna"}
               </span>
             )}
           </div>
@@ -318,6 +329,11 @@ export const LandingHome: React.FC<Props> = ({
               <h2 className="landing-panel-title">
                 {isNe ? "दिनका पाँच अंग" : "The day in five limbs"}
               </h2>
+              {usingSampleLocation && (
+                <p style={{ margin: "4px 0 0", fontSize: "var(--type-micro)", color: "var(--text-low)" }}>
+                  {isNe ? "नमूना स्थान" : "Sample location"}: {SAMPLE_PLACE.name}
+                </p>
+              )}
             </div>
             <button
               type="button"

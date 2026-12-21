@@ -9,32 +9,95 @@ import {
   CheckCircle2,
   XCircle,
   Copy,
-  Sparkles,
+  BookOpen,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { BirthDataInput, CompatibilityReport } from "@/lib/types";
+import { BirthDataInput, CompatibilityReport, PlaceResult } from "@/lib/types";
 import { fetchCompatibility, fetchCompatibilityExplain, type CompatibilityExplanation } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
-import { getRandomBirthData } from "@/lib/randomBirth";
+import { en } from "@/lib/i18n/dictionaries/en";
+import { placeFromBirthData } from "@/lib/place";
+import { PlacePicker } from "@/components/PlacePicker";
 
 interface Props {
   defaultBride?: BirthDataInput;
   defaultGroom?: BirthDataInput;
 }
 
+interface MilanPersonForm {
+  name: string;
+  date: string;
+  time: string;
+  place: PlaceResult | null;
+}
+
+function toPersonForm(data?: BirthDataInput): MilanPersonForm {
+  const place = placeFromBirthData(data);
+  if (!data || !place) return { name: "", date: "", time: "", place: null };
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    name: "",
+    date: `${data.year}-${pad(data.month)}-${pad(data.day)}`,
+    time: `${pad(data.hour)}:${pad(data.minute)}`,
+    place,
+  };
+}
+
+function toPersonBirthData(form: MilanPersonForm): BirthDataInput | null {
+  if (!form.place || !form.date || !form.time) return null;
+  const [year, month, day] = form.date.split("-").map(Number);
+  const [hour, minute] = form.time.split(":").map(Number);
+  if (!year || !month || !day || Number.isNaN(hour) || Number.isNaN(minute)) return null;
+  return {
+    year,
+    month,
+    day,
+    hour,
+    minute,
+    second: 0,
+    latitude: form.place.latitude,
+    longitude: form.place.longitude,
+    timezone: form.place.timezone,
+    place_name: form.place.name,
+    ayanamsa: "jhora_lahiri",
+    house_system: "WholeSign",
+  };
+}
+
+const KOOTA_NAMES_NE: Record<string, string> = {
+  varna: "वर्ण",
+  vashya: "वश्य",
+  tara: "तारा",
+  yoni: "योनी",
+  "graha maitri": "ग्रह मैत्री",
+  graha_maitri: "ग्रह मैत्री",
+  gana: "गण",
+  bhakoot: "भकूट",
+  nadi: "नाडी",
+  "mahendra kuta": "महेन्द्र कूट",
+  mahendra: "महेन्द्र कूट",
+  "stree deergha": "स्त्री दीर्घ",
+  stree_deergha: "स्त्री दीर्घ",
+  rajju: "रज्जु",
+  vedha: "वेध",
+};
+
 export const CompatibilityView: React.FC<Props> = ({ defaultBride, defaultGroom }) => {
   const { t, lang, num } = useLanguage();
-  const [brideData, setBrideData] = useState<BirthDataInput>(() =>
-    defaultBride || getRandomBirthData()
-  );
+  const isNe = lang === "ne";
+  const nakLabel = (name: string) => {
+    if (!isNe) return name;
+    const idx = en.nakshatras.names.indexOf(name);
+    return (idx >= 0 ? t.nakshatras.names[idx] : undefined) || name;
+  };
+  const L = (en: string, ne: string) => (isNe ? ne : en);
 
-  const [groomData, setGroomData] = useState<BirthDataInput>(() =>
-    defaultGroom || getRandomBirthData(brideData.place_name)
-  );
-
-  const [brideName, setBrideName] = useState("Bride");
-  const [groomName, setGroomName] = useState("Groom");
+  // No random or default people: each side starts empty unless the active
+  // chart supplies a real birth profile.
+  const [bride, setBride] = useState<MilanPersonForm>(() => toPersonForm(defaultBride));
+  const [groom, setGroom] = useState<MilanPersonForm>(() => toPersonForm(defaultGroom));
+  const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<CompatibilityReport | null>(null);
@@ -46,6 +109,20 @@ export const CompatibilityView: React.FC<Props> = ({ defaultBride, defaultGroom 
 
   const handleCalculate = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+    const brideData = toPersonBirthData(bride);
+    const groomData = toPersonBirthData(groom);
+    if (!brideData || !groomData) {
+      setFormError(
+        L(
+          "Enter the birth date, birth time and a birthplace chosen from the search list for both people.",
+          "दुवै जनाको जन्म मिति, जन्म समय र खोज सूचीबाट छानिएको जन्म स्थान भर्नुहोस्।"
+        )
+      );
+      return;
+    }
+    const brideName = bride.name.trim() || L("Bride", "वधू");
+    const groomName = groom.name.trim() || L("Groom", "वर");
     setLoading(true);
     setError(null);
     try {
@@ -70,6 +147,57 @@ export const CompatibilityView: React.FC<Props> = ({ defaultBride, defaultGroom 
       setLoading(false);
     }
   };
+
+  const renderPersonFields = (
+    prefix: "bride" | "groom",
+    person: MilanPersonForm,
+    setPerson: React.Dispatch<React.SetStateAction<MilanPersonForm>>,
+  ) => (
+    <div className="milan-person-grid">
+      <div className="milan-field-full">
+        <label htmlFor={`${prefix}-name`}>{L("Name (optional)", "नाम (वैकल्पिक)")}</label>
+        <input
+          id={`${prefix}-name`}
+          type="text"
+          value={person.name}
+          onChange={(e) => setPerson((p) => ({ ...p, name: e.target.value }))}
+          placeholder={prefix === "bride" ? L("Bride's name", "वधूको नाम") : L("Groom's name", "वरको नाम")}
+          style={{ width: "100%" }}
+        />
+      </div>
+      <div>
+        <label htmlFor={`${prefix}-date`}>{t.birthForm.dob}</label>
+        <input
+          id={`${prefix}-date`}
+          type="date"
+          value={person.date}
+          onChange={(e) => setPerson((p) => ({ ...p, date: e.target.value }))}
+          style={{ width: "100%" }}
+        />
+      </div>
+      <div>
+        <label htmlFor={`${prefix}-time`}>{t.birthForm.tob}</label>
+        <input
+          id={`${prefix}-time`}
+          type="time"
+          value={person.time}
+          onChange={(e) => setPerson((p) => ({ ...p, time: e.target.value }))}
+          style={{ width: "100%" }}
+        />
+      </div>
+      <div className="milan-field-full">
+        <PlacePicker
+          inputId={`${prefix}-place`}
+          value={person.place}
+          onChange={(place) => setPerson((p) => ({ ...p, place }))}
+          label={t.birthForm.place}
+          placeholder={t.birthForm.placeSearchPlaceholder}
+          lang={lang}
+          compact
+        />
+      </div>
+    </div>
+  );
 
   const handleCopy = () => {
     if (!report) return;
@@ -100,7 +228,7 @@ Recommendation: ${report.recommendation}
               justifyContent: "center",
             }}
           >
-            <Heart size={20} color="#ffffff" />
+            <Heart size={20} color="#ffffff" aria-hidden="true" />
           </div>
           <h2 style={{ fontSize: "var(--type-title)", fontWeight: 700, color: "var(--text-high)" }}>
             {t.compatibility.title}
@@ -112,174 +240,37 @@ Recommendation: ${report.recommendation}
       </div>
 
       {/* Input Form Cards */}
-      <form onSubmit={handleCalculate} style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)" }}>
+      <form onSubmit={handleCalculate} style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)" }} noValidate>
+        {formError && (
+          <div
+            role="alert"
+            style={{
+              padding: "var(--space-2) var(--space-3)",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--rose)",
+              color: "var(--rose)",
+              fontSize: "var(--type-small)",
+              lineHeight: 1.5,
+            }}
+          >
+            {formError}
+          </div>
+        )}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: "var(--space-5)" }}>
           {/* Bride Card */}
           <div className="card" style={{ padding: "var(--space-5)" }}>
-            <h3 style={{ fontSize: "var(--type-heading)", color: "var(--rose)", fontWeight: 700, marginBottom: "var(--space-3-5)", display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-              <span>{t.compatibility.bride}</span>
+            <h3 style={{ fontSize: "var(--type-heading)", color: "var(--rose)", fontWeight: 700, marginBottom: "var(--space-3-5)" }}>
+              {t.compatibility.bride}
             </h3>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
-              <div style={{ gridColumn: "span 2" }}>
-                <label style={{ fontSize: "var(--type-micro)", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-1)" }}>
-                  {lang === "ne" ? "नाम" : "Name"}
-                </label>
-                <input
-                  type="text"
-                  value={brideName}
-                  onChange={(e) => setBrideName(e.target.value)}
-                  style={{ width: "100%", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", fontSize: "var(--type-small)" }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: "var(--type-micro)", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-1)" }}>
-                  {t.birthForm.dob}
-                </label>
-                <input
-                  type="date"
-                  value={`${brideData.year}-${String(brideData.month).padStart(2, "0")}-${String(brideData.day).padStart(2, "0")}`}
-                  onChange={(e) => {
-                    const [y, m, d] = e.target.value.split("-").map(Number);
-                    if (y && m && d) setBrideData({ ...brideData, year: y, month: m, day: d });
-                  }}
-                  style={{ width: "100%", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", fontSize: "var(--type-small)" }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: "var(--type-micro)", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-1)" }}>
-                  {t.birthForm.tob}
-                </label>
-                <input
-                  type="time"
-                  step="1"
-                  value={`${String(brideData.hour).padStart(2, "0")}:${String(brideData.minute).padStart(2, "0")}:${String(brideData.second ?? 0).padStart(2, "0")}`}
-                  onChange={(e) => {
-                    const parts = e.target.value.split(":").map(Number);
-                    setBrideData({ ...brideData, hour: parts[0] || 0, minute: parts[1] || 0, second: parts[2] || 0 });
-                  }}
-                  style={{ width: "100%", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", fontSize: "var(--type-small)" }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: "var(--type-micro)", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-1)" }}>
-                  {t.birthForm.latitude}
-                </label>
-                <input
-                  type="number"
-                  step="0.0001"
-                  value={brideData.latitude}
-                  onChange={(e) => setBrideData({ ...brideData, latitude: parseFloat(e.target.value) || 0 })}
-                  style={{ width: "100%", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", fontSize: "var(--type-small)" }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: "var(--type-micro)", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-1)" }}>
-                  {t.birthForm.longitude}
-                </label>
-                <input
-                  type="number"
-                  step="0.0001"
-                  value={brideData.longitude}
-                  onChange={(e) => setBrideData({ ...brideData, longitude: parseFloat(e.target.value) || 0 })}
-                  style={{ width: "100%", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", fontSize: "var(--type-small)" }}
-                />
-              </div>
-              <div style={{ gridColumn: "span 2" }}>
-                <label style={{ fontSize: "var(--type-micro)", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-1)" }}>
-                  {t.birthForm.timezone}
-                </label>
-                <input
-                  type="text"
-                  value={brideData.timezone}
-                  onChange={(e) => setBrideData({ ...brideData, timezone: e.target.value })}
-                  style={{ width: "100%", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", fontSize: "var(--type-small)" }}
-                />
-              </div>
-            </div>
+            {renderPersonFields("bride", bride, setBride)}
           </div>
 
           {/* Groom Card */}
           <div className="card" style={{ padding: "var(--space-5)" }}>
-            <h3 style={{ fontSize: "var(--type-heading)", color: "var(--cyan-vivid)", fontWeight: 700, marginBottom: "var(--space-3-5)", display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-              <span>{t.compatibility.groom}</span>
+            <h3 style={{ fontSize: "var(--type-heading)", color: "var(--cyan-vivid)", fontWeight: 700, marginBottom: "var(--space-3-5)" }}>
+              {t.compatibility.groom}
             </h3>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
-              <div style={{ gridColumn: "span 2" }}>
-                <label style={{ fontSize: "var(--type-micro)", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-1)" }}>
-                  {lang === "ne" ? "नाम" : "Name"}
-                </label>
-                <input
-                  type="text"
-                  value={groomName}
-                  onChange={(e) => setGroomName(e.target.value)}
-                  style={{ width: "100%", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", fontSize: "var(--type-small)" }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: "var(--type-micro)", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-1)" }}>
-                  {t.birthForm.dob}
-                </label>
-                <input
-                  type="date"
-                  value={`${groomData.year}-${String(groomData.month).padStart(2, "0")}-${String(groomData.day).padStart(2, "0")}`}
-                  onChange={(e) => {
-                    const [y, m, d] = e.target.value.split("-").map(Number);
-                    if (y && m && d) setGroomData({ ...groomData, year: y, month: m, day: d });
-                  }}
-                  style={{ width: "100%", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", fontSize: "var(--type-small)" }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: "var(--type-micro)", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-1)" }}>
-                  {t.birthForm.tob}
-                </label>
-                <input
-                  type="time"
-                  step="1"
-                  value={`${String(groomData.hour).padStart(2, "0")}:${String(groomData.minute).padStart(2, "0")}:${String(groomData.second ?? 0).padStart(2, "0")}`}
-                  onChange={(e) => {
-                    const parts = e.target.value.split(":").map(Number);
-                    setGroomData({ ...groomData, hour: parts[0] || 0, minute: parts[1] || 0, second: parts[2] || 0 });
-                  }}
-                  style={{ width: "100%", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", fontSize: "var(--type-small)" }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: "var(--type-micro)", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-1)" }}>
-                  {t.birthForm.latitude}
-                </label>
-                <input
-                  type="number"
-                  step="0.0001"
-                  value={groomData.latitude}
-                  onChange={(e) => setGroomData({ ...groomData, latitude: parseFloat(e.target.value) || 0 })}
-                  style={{ width: "100%", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", fontSize: "var(--type-small)" }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: "var(--type-micro)", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-1)" }}>
-                  {t.birthForm.longitude}
-                </label>
-                <input
-                  type="number"
-                  step="0.0001"
-                  value={groomData.longitude}
-                  onChange={(e) => setGroomData({ ...groomData, longitude: parseFloat(e.target.value) || 0 })}
-                  style={{ width: "100%", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", fontSize: "var(--type-small)" }}
-                />
-              </div>
-              <div style={{ gridColumn: "span 2" }}>
-                <label style={{ fontSize: "var(--type-micro)", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-1)" }}>
-                  {t.birthForm.timezone}
-                </label>
-                <input
-                  type="text"
-                  value={groomData.timezone}
-                  onChange={(e) => setGroomData({ ...groomData, timezone: e.target.value })}
-                  style={{ width: "100%", padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", fontSize: "var(--type-small)" }}
-                />
-              </div>
-            </div>
+            {renderPersonFields("groom", groom, setGroom)}
           </div>
         </div>
 
@@ -300,7 +291,7 @@ Recommendation: ${report.recommendation}
           }}
         >
           <Heart size={18} aria-hidden="true" />
-          {loading ? (lang === "ne" ? "गणना गरिँदैछ..." : "Calculating Match...") : (lang === "ne" ? "अष्टकूट गुण मिलान गणना गर्नुहोस्" : "Calculate Ashtakoota Match")}
+          {loading ? L("Calculating match...", "मिलान गणना हुँदैछ...") : L("Calculate Ashtakoota match", "अष्टकूट गुण मिलान गणना गर्नुहोस्")}
         </button>
       </form>
 
@@ -442,11 +433,12 @@ Recommendation: ${report.recommendation}
 
             <div style={{ display: "flex", gap: "var(--space-2-5)" }}>
               <button
+                type="button"
                 onClick={handleCopy}
                 className="btn-secondary"
                 style={{ fontSize: "var(--type-small)" }}
               >
-                <Copy size={14} />
+                <Copy size={14} aria-hidden="true" />
                 {copied ? (lang === "ne" ? "कपी भयो!" : "Copied!") : (lang === "ne" ? "विवरण कपी" : "Copy Report")}
               </button>
             </div>
@@ -456,13 +448,13 @@ Recommendation: ${report.recommendation}
           {(explanation || explanationLoading || explanationError) && (
             <div className="card" style={{ padding: "var(--space-5)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
-                <Sparkles size={17} color="var(--gold-vivid)" />
+                <BookOpen size={17} color="var(--gold-vivid)" aria-hidden="true" />
                 <h3 style={{ fontSize: "var(--type-heading)", fontWeight: 700, color: "var(--text-bright)" }}>
                   {lang === "ne" ? "यो मिलानको अर्थ" : "What this match means"}
                 </h3>
                 {explanation && (
                   <span className="chip" style={{ fontSize: "var(--type-micro)", marginLeft: "auto" }}>
-                    {explanation.explanation_source === "llm" ? "AI explanation" : "Template explanation"}
+                    {explanation.explanation_source === "llm" ? L("AI explanation", "AI व्याख्या") : L("Template explanation", "ढाँचा व्याख्या")}
                   </span>
                 )}
               </div>
@@ -494,7 +486,7 @@ Recommendation: ${report.recommendation}
                 {report.bride_name} ({t.compatibility.bride})
               </h4>
               <p style={{ fontSize: "var(--type-small)", color: "var(--text-bright)" }}>
-                {lang === "ne" ? "चन्द्र राशि:" : "Moon in"} <strong>{lang === "ne" ? (t.zodiac.signs[report.bride_moon_sign as keyof typeof t.zodiac.signs] || report.bride_moon_sign) : report.bride_moon_sign}</strong> | {lang === "ne" ? "नक्षत्र:" : "Nakshatra:"} <strong>{report.bride_nakshatra}</strong> ({lang === "ne" ? "पाद" : "Pada"} {num(report.bride_pada)})
+                {lang === "ne" ? "चन्द्र राशि:" : "Moon in"} <strong>{lang === "ne" ? (t.zodiac.signs[report.bride_moon_sign as keyof typeof t.zodiac.signs] || report.bride_moon_sign) : report.bride_moon_sign}</strong> | {lang === "ne" ? "नक्षत्र:" : "Nakshatra:"} <strong>{nakLabel(report.bride_nakshatra)}</strong> ({lang === "ne" ? "पाद" : "Pada"} {num(report.bride_pada)})
               </p>
             </div>
 
@@ -503,7 +495,7 @@ Recommendation: ${report.recommendation}
                 {report.groom_name} ({t.compatibility.groom})
               </h4>
               <p style={{ fontSize: "var(--type-small)", color: "var(--text-bright)" }}>
-                {lang === "ne" ? "चन्द्र राशि:" : "Moon in"} <strong>{lang === "ne" ? (t.zodiac.signs[report.groom_moon_sign as keyof typeof t.zodiac.signs] || report.groom_moon_sign) : report.groom_moon_sign}</strong> | {lang === "ne" ? "नक्षत्र:" : "Nakshatra:"} <strong>{report.groom_nakshatra}</strong> ({lang === "ne" ? "पाद" : "Pada"} {num(report.groom_pada)})
+                {lang === "ne" ? "चन्द्र राशि:" : "Moon in"} <strong>{lang === "ne" ? (t.zodiac.signs[report.groom_moon_sign as keyof typeof t.zodiac.signs] || report.groom_moon_sign) : report.groom_moon_sign}</strong> | {lang === "ne" ? "नक्षत्र:" : "Nakshatra:"} <strong>{nakLabel(report.groom_nakshatra)}</strong> ({lang === "ne" ? "पाद" : "Pada"} {num(report.groom_pada)})
               </p>
             </div>
           </div>
@@ -537,7 +529,9 @@ Recommendation: ${report.recommendation}
                     report.ashtakoota.nadi,
                   ].map((k) => (
                     <tr key={k.name} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                      <td style={{ padding: "var(--space-3)", fontWeight: 600, color: "var(--text-bright)" }}>{k.name}</td>
+                      <td style={{ padding: "var(--space-3)", fontWeight: 600, color: "var(--text-bright)" }}>
+                        {isNe ? KOOTA_NAMES_NE[k.name.toLowerCase()] || k.name : k.name}
+                      </td>
                       <td style={{ padding: "var(--space-3)" }}>
                         <span style={{ fontWeight: 700, color: k.obtained_score > 0 ? "var(--gold-vivid)" : "var(--rose)" }}>
                           {num(k.obtained_score)}
@@ -623,7 +617,9 @@ Recommendation: ${report.recommendation}
           {/* Extended Kutas (Collapsible) */}
           <div className="card" style={{ padding: "var(--space-4-5)" }}>
             <button
+              type="button"
               onClick={() => setShowExtended(!showExtended)}
+              aria-expanded={showExtended}
               style={{
                 width: "100%",
                 background: "transparent",
@@ -638,7 +634,7 @@ Recommendation: ${report.recommendation}
               }}
             >
               <span>{lang === "ne" ? "थप शास्त्रीय कूटहरू (महेन्द्र, स्त्री दीर्घ, रज्जु, वेध)" : "Extended Classical Kutas (Mahendra, Stree Deergha, Rajju, Vedha)"}</span>
-              {showExtended ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+              {showExtended ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
             </button>
 
             {showExtended && (
@@ -659,7 +655,9 @@ Recommendation: ${report.recommendation}
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-1-5)" }}>
-                      <span style={{ fontWeight: 600, color: "var(--text-bright)" }}>{k.name}</span>
+                      <span style={{ fontWeight: 600, color: "var(--text-bright)" }}>
+                        {isNe ? KOOTA_NAMES_NE[k.name.toLowerCase()] || k.name : k.name}
+                      </span>
                       {k.is_favorable ? (
                         <CheckCircle2 size={14} color="var(--emerald)" />
                       ) : (
@@ -685,7 +683,7 @@ Recommendation: ${report.recommendation}
               gap: "var(--space-3-5)",
             }}
           >
-            <Sparkles size={24} color="var(--gold-vivid)" />
+            <Heart size={24} color="var(--gold-vivid)" aria-hidden="true" />
             <div>
               <div style={{ fontWeight: 700, color: "var(--gold-vivid)", fontSize: "var(--type-body)", marginBottom: "var(--space-0-5)" }}>
                 {t.compatibility.verdictTitle}

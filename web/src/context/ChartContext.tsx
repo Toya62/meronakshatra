@@ -9,7 +9,7 @@ import {
   isCachedChartFresh,
   normalizeChartData,
 } from "@/lib/chartData";
-import { getRandomBirthData, NEUTRAL_SSR_BIRTH_DATA, isPersonalDob } from "@/lib/randomBirth";
+import { EMPTY_BIRTH_DATA, SAMPLE_BIRTH_DATA, isPersonalDob } from "@/lib/sampleBirth";
 
 interface ChartContextValue {
   birthData: BirthDataInput;
@@ -25,7 +25,7 @@ interface ChartContextValue {
 const ChartContext = createContext<ChartContextValue | null>(null);
 
 export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [birthData, setBirthData] = useState<BirthDataInput>(NEUTRAL_SSR_BIRTH_DATA);
+  const [birthData, setBirthData] = useState<BirthDataInput>(EMPTY_BIRTH_DATA);
   const [chartData, setChartData] = useState<ChartData | null>(null);
   const [sampleChart, setSampleChart] = useState<ChartData | null>(null);
   const [loadingChart, setLoadingChart] = useState(false);
@@ -72,28 +72,30 @@ export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   useEffect(() => {
-    let activeBirth = getRandomBirthData();
-    let hasValidSavedBirth = false;
+    let savedBirth: BirthDataInput | null = null;
     let hasCachedChart = false;
     try {
-      const savedBirth = localStorage.getItem("nakshatra_birth_data");
-      if (savedBirth) {
-        const parsedBirth = JSON.parse(savedBirth);
-        if (parsedBirth && parsedBirth.year && !isPersonalDob(parsedBirth)) {
-          activeBirth = parsedBirth;
-          hasValidSavedBirth = true;
+      const savedBirthRaw = localStorage.getItem("nakshatra_birth_data");
+      if (savedBirthRaw) {
+        const parsedBirth = JSON.parse(savedBirthRaw);
+        if (
+          parsedBirth &&
+          parsedBirth.year &&
+          parsedBirth.place_name &&
+          parsedBirth.timezone &&
+          !isPersonalDob(parsedBirth)
+        ) {
+          savedBirth = parsedBirth;
           setBirthData(parsedBirth);
         } else {
           localStorage.removeItem("nakshatra_birth_data");
           localStorage.removeItem("nakshatra_chart_data");
-          setBirthData(activeBirth);
+          localStorage.removeItem(CHART_CACHE_VERSION_KEY);
         }
-      } else {
-        setBirthData(activeBirth);
       }
 
       const savedChart = localStorage.getItem("nakshatra_chart_data");
-      if (savedChart && hasValidSavedBirth) {
+      if (savedChart && savedBirth) {
         const parsedChart = JSON.parse(savedChart);
         const cachedVersion = localStorage.getItem(CHART_CACHE_VERSION_KEY);
         const normalized = parsedChart && parsedChart.planets ? normalizeChartData(parsedChart) : null;
@@ -111,14 +113,14 @@ export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     if (hasCachedChart) return;
 
-    if (hasValidSavedBirth) {
+    if (savedBirth) {
       setLoadingChart(true);
       setChartError(null);
-      fetchChart(activeBirth)
+      fetchChart(savedBirth)
         .then((chart) => {
           setChartData(chart);
           try {
-            localStorage.setItem("nakshatra_birth_data", JSON.stringify(activeBirth));
+            localStorage.setItem("nakshatra_birth_data", JSON.stringify(savedBirth));
             localStorage.setItem("nakshatra_chart_data", JSON.stringify(chart));
             localStorage.setItem(CHART_CACHE_VERSION_KEY, String(CHART_CACHE_VERSION));
           } catch {}
@@ -130,9 +132,10 @@ export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setLoadingChart(false);
         });
     } else {
-      // No saved chart: keep chartData null so the landing page renders,
-      // and fetch a live D1 sample chart for the hero preview without saving it.
-      fetchChart(activeBirth)
+      // No saved chart: keep birthData empty so the form has no preselected
+      // city, and fetch the fixed sample chart for the landing preview only.
+      setBirthData(EMPTY_BIRTH_DATA);
+      fetchChart(SAMPLE_BIRTH_DATA)
         .then((chart) => {
           setSampleChart(chart);
         })

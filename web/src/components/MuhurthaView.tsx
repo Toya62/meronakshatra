@@ -11,36 +11,36 @@ import {
   DollarSign,
   Activity,
 } from "lucide-react";
-import { BirthDataInput, MuhurthaReport } from "@/lib/types";
+import { BirthDataInput, MuhurthaReport, PlaceResult } from "@/lib/types";
 import { fetchMuhurtha, fetchMuhurthaFinder, type MuhurthaFinderResult } from "@/lib/api";
-import { DEFAULT_LOCATION } from "@/config/defaults";
+import { placeFromParts } from "@/lib/place";
+import { PlacePicker } from "@/components/PlacePicker";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   defaultLat?: number;
   defaultLon?: number;
   defaultTz?: string;
+  defaultPlaceName?: string;
   birth?: BirthDataInput;
 }
 
 export const MuhurthaView: React.FC<Props> = ({
-  defaultLat = DEFAULT_LOCATION.lat || 28.6139,
-  defaultLon = DEFAULT_LOCATION.lon || 77.209,
-  defaultTz = DEFAULT_LOCATION.tz || "Asia/Kolkata",
+  defaultLat,
+  defaultLon,
+  defaultTz,
+  defaultPlaceName,
   birth,
 }) => {
   const { t, lang, num } = useLanguage();
-  const [input, setInput] = useState<BirthDataInput>({
-    year: 2026,
-    month: 10,
-    day: 14,
-    hour: 12,
-    minute: 0,
-    second: 0,
-    latitude: defaultLat,
-    longitude: defaultLon,
-    timezone: defaultTz,
-  });
+  const isNe = lang === "ne";
+  const L = (en: string, ne: string) => (isNe ? ne : en);
+  const [place, setPlace] = useState<PlaceResult | null>(() =>
+    placeFromParts(defaultLat, defaultLon, defaultTz, defaultPlaceName)
+  );
+  const [dateStr, setDateStr] = useState("");
+  const [timeStr, setTimeStr] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,12 +67,22 @@ export const MuhurthaView: React.FC<Props> = ({
 
   useEffect(() => {
     const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const activePlace = placeFromParts(defaultLat, defaultLon, defaultTz, defaultPlaceName);
+    if (!activePlace) {
+      // No active chart with a resolved place: prefill the browser's local
+      // date and time, but do not compute or guess a city.
+      setDateStr(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
+      setTimeStr(`${pad(now.getHours())}:${pad(now.getMinutes())}`);
+      setReport(null);
+      return;
+    }
     // The report is computed for the place's timezone, so "now" must be
     // expressed in that timezone's wall-clock fields. Sending the browser's
     // local wall-clock (e.g. Berlin 18:22) labelled as the place's timezone
     // (Asia/Kathmandu) shifted the whole report by the timezone offset.
     const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: defaultTz,
+      timeZone: activePlace.timezone,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
@@ -81,24 +91,62 @@ export const MuhurthaView: React.FC<Props> = ({
       hourCycle: "h23",
     }).formatToParts(now);
     const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-    const clientInput: BirthDataInput = {
-      year: get("year"),
-      month: get("month"),
-      day: get("day"),
-      hour: get("hour"),
-      minute: get("minute"),
+    const year = get("year");
+    const month = get("month");
+    const day = get("day");
+    const hour = get("hour");
+    const minute = get("minute");
+    setDateStr(`${year}-${pad(month)}-${pad(day)}`);
+    setTimeStr(`${pad(hour)}:${pad(minute)}`);
+    loadMuhurtha({
+      year,
+      month,
+      day,
+      hour,
+      minute,
       second: 0,
-      latitude: defaultLat,
-      longitude: defaultLon,
-      timezone: defaultTz,
+      latitude: activePlace.latitude,
+      longitude: activePlace.longitude,
+      timezone: activePlace.timezone,
+      place_name: activePlace.name,
+    });
+  }, [defaultLat, defaultLon, defaultTz, defaultPlaceName]);
+
+  const buildInput = (location: PlaceResult | null): BirthDataInput | null => {
+    if (!location || !dateStr || !timeStr) return null;
+    const [year, month, day] = dateStr.split("-").map(Number);
+    const [hour, minute] = timeStr.split(":").map(Number);
+    if (!year || !month || !day || Number.isNaN(hour) || Number.isNaN(minute)) return null;
+    return {
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      second: 0,
+      latitude: location.latitude,
+      longitude: location.longitude,
+      timezone: location.timezone,
+      place_name: location.name,
     };
-    setInput(clientInput);
-    loadMuhurtha(clientInput);
-  }, [defaultLat, defaultLon, defaultTz]);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    loadMuhurtha(input);
+    setFormError(null);
+    if (!place) {
+      setFormError(L(
+        "Choose a location for the Muhurta. Sunrise, Hora and Rahu Kalam depend on it.",
+        "मुहूर्तका लागि स्थान छान्नुहोस्। सूर्योदय, होरा र राहु काल यसैमा निर्भर गर्दछन्।"
+      ));
+      return;
+    }
+    const params = buildInput(place);
+    if (!params) {
+      setFormError(L("Enter a valid date and time for the Muhurta.", "मुहूर्तको लागि मान्य मिति र समय भर्नुहोस्।"));
+      return;
+    }
+    loadMuhurtha(params);
   };
 
    return (
@@ -119,7 +167,7 @@ export const MuhurthaView: React.FC<Props> = ({
                flexShrink: 0,
              }}
            >
-             <Sun size={18} color="var(--gold-bright)" />
+             <Sun size={18} color="var(--gold-bright)" aria-hidden="true" />
            </div>
            <h2 style={{ fontSize: "1.4rem", fontWeight: 700, color: "var(--text-high)" }}>
              {t.muhurtha.title}
@@ -131,89 +179,68 @@ export const MuhurthaView: React.FC<Props> = ({
        </div>
 
        {/* Time & Place Form */}
-       <form onSubmit={handleSubmit} className="card" style={{ padding: "var(--space-5)" }}>
-         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "var(--space-3)", alignItems: "flex-end" }}>
+       <form onSubmit={handleSubmit} className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-4)" }} noValidate>
+         {formError && (
+           <div role="alert" style={{ padding: "var(--space-2) var(--space-3)", borderRadius: "var(--radius-sm)", border: "1px solid var(--rose)", color: "var(--rose)", fontSize: "var(--type-small)" }}>
+             {formError}
+           </div>
+         )}
+         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "var(--space-3)", alignItems: "end" }}>
             <div>
-              <label style={{ fontSize: "0.78rem", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-0-5)" }}>
+              <label htmlFor="muhurtha-date" style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", display: "block", marginBottom: "4px", fontWeight: 600 }}>
                 {t.birthForm.dob}
               </label>
               <input
+                id="muhurtha-date"
                 type="date"
-                value={`${input.year}-${String(input.month).padStart(2, "0")}-${String(input.day).padStart(2, "0")}`}
-                onChange={(e) => {
-                  const [y, m, d] = e.target.value.split("-").map(Number);
-                  if (y && m && d) setInput({ ...input, year: y, month: m, day: d });
-                }}
-
+                value={dateStr}
+                onChange={(e) => setDateStr(e.target.value)}
+                style={{ width: "100%" }}
               />
             </div>
 
             <div>
-              <label style={{ fontSize: "0.78rem", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-0-5)" }}>
+              <label htmlFor="muhurtha-time" style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", display: "block", marginBottom: "4px", fontWeight: 600 }}>
                 {t.birthForm.tob}
               </label>
               <input
+                id="muhurtha-time"
                 type="time"
-                value={`${String(input.hour).padStart(2, "0")}:${String(input.minute).padStart(2, "0")}`}
-                onChange={(e) => {
-                  const [h, m] = e.target.value.split(":").map(Number);
-                  setInput({ ...input, hour: h || 0, minute: m || 0 });
+                value={timeStr}
+                onChange={(e) => setTimeStr(e.target.value)}
+                style={{ width: "100%" }}
+              />
+            </div>
+
+            <div style={{ gridColumn: "1 / -1", maxWidth: "560px" }}>
+              <PlacePicker
+                inputId="muhurtha-place-search"
+                value={place}
+                onChange={(next) => {
+                  setPlace(next);
+                  setFormError(null);
                 }}
-
+                label={L("Location", "स्थान")}
+                placeholder={t.birthForm.placeSearchPlaceholder}
+                lang={lang}
               />
             </div>
 
-            <div>
-              <label style={{ fontSize: "0.78rem", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-0-5)" }}>
-                {t.birthForm.latitude}
-              </label>
-              <input
-                type="number"
-                step="0.0001"
-                value={input.latitude}
-                onChange={(e) => setInput({ ...input, latitude: parseFloat(e.target.value) || 0 })}
-
-              />
+            <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end" }}>
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-primary"
+                style={{
+                  height: "40px",
+                  padding: "0 var(--space-4)",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <Calendar size={15} aria-hidden="true" />
+                {loading ? L("Evaluating...", "मूल्याङ्कन हुँदैछ...") : L("Evaluate Muhurta", "मुहूर्त मूल्याङ्कन गर्नुहोस्")}
+              </button>
             </div>
-
-            <div>
-              <label style={{ fontSize: "0.78rem", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-0-5)" }}>
-                {t.birthForm.longitude}
-              </label>
-              <input
-                type="number"
-                step="0.0001"
-                value={input.longitude}
-                onChange={(e) => setInput({ ...input, longitude: parseFloat(e.target.value) || 0 })}
-
-              />
-            </div>
-
-            <div>
-              <label style={{ fontSize: "0.78rem", color: "var(--text-muted)", display: "block", marginBottom: "var(--space-0-5)" }}>
-                {t.birthForm.timezone}
-              </label>
-              <input
-                type="text"
-                value={input.timezone}
-                onChange={(e) => setInput({ ...input, timezone: e.target.value })}
-
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary"
-              style={{
-                height: "40px",
-                padding: "0 var(--space-4)",
-                whiteSpace: "nowrap",
-              }}
-            >
-              <Calendar size={15} />
-              {loading ? (lang === "ne" ? "मुहूर्त मूल्याङ्कन गरिँदैछ..." : "Evaluating...") : (lang === "ne" ? "मुहूर्त मूल्याङ्कन गर्नुहोस्" : "Evaluate")}
-            </button>
         </div>
       </form>
 
@@ -227,28 +254,34 @@ export const MuhurthaView: React.FC<Props> = ({
        {birth && (
          <div className="card" style={{ padding: "var(--space-4) var(--space-5)" }}>
            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
-             <Calendar size={17} color="var(--gold-vivid)" />
+             <Calendar size={17} color="var(--gold-vivid)" aria-hidden="true" />
              <h3 style={{ fontSize: "var(--type-body)", fontWeight: 700, color: "var(--gold-vivid)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-               {lang === "ne" ? "शुभ मुहूर्त खोज्नुहोस्" : "Find Auspicious Windows"}
+               {L("Find auspicious windows", "शुभ मुहूर्त खोज्नुहोस्")}
              </h3>
              {finderResult && (
                <span className="chip" style={{ fontSize: "var(--type-micro)", marginLeft: "auto" }}>
-                 {finderResult.explanation_source === "llm" ? "AI explanation" : "Template explanation"}
+                 {finderResult.explanation_source === "llm" ? L("AI explanation", "AI व्याख्या") : L("Template explanation", "ढाँचा व्याख्या")}
                </span>
              )}
            </div>
            <form
              onSubmit={async (e) => {
                e.preventDefault();
-               setFinderLoading(true);
                setFinderError(null);
+               const current = buildInput(place);
+               if (!place || !current) {
+                 setFinderError(L("Choose a location and enter a date above first.", "पहिले माथि स्थान छानेर मिति भर्नुहोस्।"));
+                 return;
+               }
+               setFinderLoading(true);
                try {
-                 const start = `${input.year}-${String(input.month).padStart(2, "0")}-${String(input.day).padStart(2, "0")}`;
+                 const start = `${current.year}-${String(current.month).padStart(2, "0")}-${String(current.day).padStart(2, "0")}`;
                  const finderBirth: BirthDataInput = {
-                   ...(birth || input),
-                   latitude: input.latitude,
-                   longitude: input.longitude,
-                   timezone: input.timezone,
+                   ...(birth || current),
+                   latitude: current.latitude,
+                   longitude: current.longitude,
+                   timezone: current.timezone,
+                   place_name: current.place_name,
                  };
                  const res = await fetchMuhurthaFinder(finderEvent, start, finderDays, finderBirth);
                  setFinderResult(res);
@@ -261,19 +294,19 @@ export const MuhurthaView: React.FC<Props> = ({
              style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}
            >
              <select value={finderEvent} onChange={(e) => setFinderEvent(e.target.value)} style={{ height: "40px", padding: "0 var(--space-2)", background: "var(--bg-input)", color: "var(--text-high)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)" }}>
-               <option value="business start">Business start</option>
-               <option value="marriage">Marriage</option>
-               <option value="travel">Travel</option>
-               <option value="property purchase">Property purchase</option>
-               <option value="medical treatment">Medical treatment</option>
-               <option value="finance">Finance / investment</option>
+               <option value="business start">{L("Business start", "व्यापार आरम्भ")}</option>
+               <option value="marriage">{L("Marriage", "विवाह")}</option>
+               <option value="travel">{L("Travel", "यात्रा")}</option>
+               <option value="property purchase">{L("Property purchase", "घरजग्गा खरिद")}</option>
+               <option value="medical treatment">{L("Medical treatment", "उपचार")}</option>
+               <option value="finance">{L("Finance or investment", "वित्त वा लगानी")}</option>
              </select>
              <label style={{ fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
-               Days
+               {L("Days", "दिन")}
                <input type="number" min={1} max={30} value={finderDays} onChange={(e) => setFinderDays(Math.max(1, Math.min(30, Number(e.target.value) || 7)))} style={{ width: "64px", height: "40px", marginLeft: "var(--space-1)", padding: "0 var(--space-2)", background: "var(--bg-input)", color: "var(--text-high)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)" }} />
              </label>
              <button type="submit" disabled={finderLoading} className="btn-primary" style={{ height: "40px", padding: "0 var(--space-4)" }}>
-               {finderLoading ? "Searching..." : "Find windows"}
+               {finderLoading ? L("Searching...", "खोजिँदैछ...") : L("Find windows", "शुभ अवधि खोज्नुहोस्")}
              </button>
            </form>
            {finderError && (
@@ -287,7 +320,7 @@ export const MuhurthaView: React.FC<Props> = ({
                    <strong style={{ color: "var(--gold-vivid)" }}>{w.date} {w.time}</strong>
                    <span style={{ color: "var(--text-bright)" }}> · {w.score}/100 ({w.verdict})</span>
                    <span style={{ display: "block", color: "var(--text-mid)", marginTop: "2px" }}>
-                     Tara Bala: {w.tara_bala}{w.event_suitable === null ? "" : w.event_suitable ? " · Suitable for this event" : " · Not ideal for this event"} · Abhijit {w.abhijit_window} · Avoid Rahu Kalam ({w.rahu_kalam})
+                     {L("Tara Bala", "तारा बल")}: {w.tara_bala}{w.event_suitable === null ? "" : w.event_suitable ? L(" · Suitable for this event", " · यस कार्यका लागि अनुकूल") : L(" · Not ideal for this event", " · यस कार्यका लागि कम अनुकूल")} · {L("Abhijit", "अभिजित")} {w.abhijit_window} · {L("Avoid Rahu Kalam", "राहु काल वर्जित")} ({w.rahu_kalam})
                    </span>
                    <span style={{ display: "block", color: "var(--text-muted)", marginTop: "2px" }}>{w.explanation}</span>
                  </div>
@@ -409,7 +442,7 @@ export const MuhurthaView: React.FC<Props> = ({
            {/* Enterprise Suitability Matrix */}
            <div className="card" style={{ padding: "var(--space-5)" }}>
              <h3 style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--text-bright)", marginBottom: "var(--space-4)" }}>
-               {lang === "ne" ? "कार्य अनुकूलता परीक्षण सूची" : "Enterprise Suitability Checklist"}
+               {L("Suitability for this Muhurta", "यस मुहूर्तको अनुकूलता")}
              </h3>
              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "var(--space-2)" }}>
               {[
@@ -434,7 +467,7 @@ export const MuhurthaView: React.FC<Props> = ({
                        gap: "var(--space-2-5)",
                      }}
                    >
-                     <Icon size={18} color={item.ok ? "var(--emerald)" : "var(--rose)"} />
+                     <Icon size={18} color={item.ok ? "var(--emerald)" : "var(--rose)"} aria-hidden="true" />
                     <div>
                       <div style={{ fontSize: "var(--type-body)", fontWeight: 600, color: "var(--text-bright)" }}>
                         {item.label}
@@ -525,11 +558,13 @@ export const MuhurthaView: React.FC<Props> = ({
            <div className="card" style={{ padding: "var(--space-5)" }}>
              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-4)" }}>
               <h3 style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--text-bright)" }}>
-                {lang === "ne" ? "सम्पूर्ण दिनको काल-चक्र" : "Complete Day Timeline"}
+                {L("Day timeline: Hora and Choghadiya", "दिनको कालचक्र: होरा र चौघडिया")}
               </h3>
                <div style={{ display: "flex", gap: "var(--space-1-5)" }}>
                  <button
+                   type="button"
                    onClick={() => setTimelineTab("horas")}
+                   aria-pressed={timelineTab === "horas"}
                    className={`badge ${timelineTab === "horas" ? "badge-gold" : "badge-cyan"}`}
                    style={{
                      cursor: "pointer",
@@ -540,7 +575,9 @@ export const MuhurthaView: React.FC<Props> = ({
                   {t.muhurtha.tabHoras}
                 </button>
                  <button
+                   type="button"
                    onClick={() => setTimelineTab("choghadiyas")}
+                   aria-pressed={timelineTab === "choghadiyas"}
                    className={`badge ${timelineTab === "choghadiyas" ? "badge-gold" : "badge-cyan"}`}
                    style={{
                      cursor: "pointer",

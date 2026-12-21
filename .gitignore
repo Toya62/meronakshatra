@@ -58,6 +58,8 @@ data/alert_snapshots.json
 
 data/nakshatra.db*
 data/.jwt_secret
+data/test-accounts.local.json
+*.local.json
 
 .agents/skills/superdesign/
 .superdesign/

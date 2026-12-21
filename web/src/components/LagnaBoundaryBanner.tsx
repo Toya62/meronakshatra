@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { AlertTriangle, ChevronDown, ChevronUp, Info, RotateCcw } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronUp, RotateCcw } from "lucide-react";
 import { BirthDataInput, ChartData } from "@/lib/types";
 import {
   SIGN_PROFILES,
@@ -24,7 +24,7 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
   onTestBirthTime,
   onEditBirth,
 }) => {
-  const { t, lang } = useLanguage();
+  const { t, lang, num, deg } = useLanguage();
   const isNe = lang === "ne";
   const signLabel = (s: string) => (t.zodiac.signs as Record<string, string>)[s] ?? s;
   const planetLabel = (p: string) =>
@@ -52,8 +52,8 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
   const adjProfile = info ? SIGN_PROFILES[info.adjacentSign] : null;
   const shiftLabel = info
     ? isNe
-      ? `${info.shiftMinutes > 0 ? "+" : ""}${info.shiftMinutes} मिनेट`
-      : `${info.shiftMinutes > 0 ? "+" : ""}${info.shiftMinutes} min`
+      ? `${info.shiftMinutes > 0 ? "+" : ""}${num(info.shiftMinutes)} मिनेट`
+      : `${info.shiftMinutes > 0 ? "+" : ""}${num(info.shiftMinutes)} min`
     : "";
 
   return (
@@ -113,13 +113,15 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "var(--type-small)", flexWrap: "wrap" }}>
-            <span className="badge badge-amber">{isNe ? "सीमा नजिक (< ०.५°)" : "Near boundary (< 0.5°)"}</span>
+            <span className="badge badge-amber">
+              {isNe ? `सीमा नजिक (< ${num("0.5")}°)` : `Near boundary (< ${num("0.5")}°)`}
+            </span>
             <span style={{ color: "var(--text-high)" }}>
               {isNe ? "२ मिनेटको जन्म समय फरकले यो स्थान सार्छ: " : "A 2-minute birth-time shift changes placement: "}
               {cuspAlerts.map((a, idx) => (
                 <React.Fragment key={`${a.body}-${a.boundaryType}`}>
                   {idx > 0 ? (isNe ? " र " : ", ") : ""}
-                  <strong>{planetLabel(a.body)}</strong> ({boundaryLabel(a.boundaryType)} · <span className="tabular-nums">{a.distanceDeg}°</span>)
+                  <strong>{planetLabel(a.body)}</strong> ({boundaryLabel(a.boundaryType)} · <span className="tabular-nums">{deg(a.distanceDeg)}</span>)
                 </React.Fragment>
               ))}
             </span>
@@ -156,14 +158,14 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
             {isNe ? (
               <>
                 <strong>सीमा नजिक:</strong> {signLabel(info.currentSign)} लग्न{" "}
-                <span className="tabular-nums">{info.degreeInSign.toFixed(2)}°</span> मा छ
-                ({signLabel(info.adjacentSign)} बाट <span className="tabular-nums">{info.distanceDeg}°</span> मात्र टाढा)।
+                <span className="tabular-nums">{deg(info.degreeInSign)}</span> मा छ
+                ({signLabel(info.adjacentSign)} बाट <span className="tabular-nums">{deg(info.distanceDeg)}</span> मात्र टाढा)।
               </>
             ) : (
               <>
                 <strong>Boundary detected:</strong> {info.currentSign} Lagna at{" "}
-                <span className="tabular-nums">{info.degreeInSign.toFixed(2)}°</span> (only{" "}
-                <span className="tabular-nums">{info.distanceDeg}°</span> from {info.adjacentSign}).
+                <span className="tabular-nums">{deg(info.degreeInSign)}</span> (only{" "}
+                <span className="tabular-nums">{deg(info.distanceDeg)}</span> from {info.adjacentSign}).
               </>
             )}
           </span>

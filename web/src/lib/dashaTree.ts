@@ -16,6 +16,11 @@ export interface DashaTreeSdRow {
 
 export interface DashaTreePdRow extends DashaTreeSdRow {
   subs?: DashaTreeSdRow[];
+  /**
+   * True when this PD can open at least one Sookshma child. It is safe to
+   * read without evaluating a lazy `subs` getter.
+   */
+  hasChildren?: boolean;
 }
 
 export interface DashaTreeAdRow extends DashaTreeSdRow {
@@ -145,6 +150,60 @@ const samePeriod = (
   b?: { lord: string; start: string } | null,
 ): boolean => Boolean(a && b && a.lord === b.lord && a.start === b.start);
 
+/** True when the lord is part of the Sookshma cycle and the period has a valid span. */
+export function canExpandSookshma(
+  pd: { lord: string; start: string; end: string },
+  cycle: DashaCycle = "vimshottari",
+): boolean {
+  const lord = canonicalPlanetName(pd.lord);
+  if (!SOOKSHMA_CYCLES[cycle].some((item) => item.lord === lord)) return false;
+  const startMs = parseWallClockMs(pd.start);
+  const endMs = parseWallClockMs(pd.end);
+  return startMs !== null && endMs !== null && endMs > startMs;
+}
+
+/**
+ * Attach `subs` as a memoised lazy getter, so Sookshma rows are built only
+ * when a Pratyantardasha is opened and are reused while it stays open.
+ */
+export function attachLazySubs<T extends { subs?: U[] }, U>(row: T, build: () => U[]): T {
+  let cached: U[] | null = null;
+  Object.defineProperty(row, "subs", {
+    enumerable: true,
+    configurable: true,
+    get() {
+      if (cached === null) cached = build();
+      return cached;
+    },
+  });
+  return row;
+}
+
+/** Sookshma rows for a Pratyantardasha: backend children when present, else derived. */
+export function buildSookshmaRows(
+  pd: {
+    lord: string;
+    start: string;
+    end: string;
+    subs?: Array<{ lord: string; start: string; end: string }>;
+  },
+  pdKey: string,
+  title: DashaTitleFn,
+  cycle: DashaCycle = "vimshottari",
+  currentSd?: { lord: string; start: string } | null,
+): DashaTreeSdRow[] {
+  const sds: SookshmaPeriod[] = pd.subs?.length
+    ? pd.subs.map((sd) => ({ lord: sd.lord, start: sd.start, end: sd.end }))
+    : buildSookshmaPeriods(pd, cycle);
+  return sds.map((sd, sdIdx) => ({
+    key: `${pdKey}-sd-${sdIdx}`,
+    title: title(sd.lord, 3),
+    start: sd.start,
+    end: sd.end,
+    isCurrent: samePeriod(currentSd, sd),
+  }));
+}
+
 export function buildVimshottariRows(
   dashas: VimshottariData,
   title: DashaTitleFn = (lord) => lord,
@@ -168,23 +227,18 @@ export function buildVimshottariRows(
           isCurrent: samePeriod(dashas.current_ad, ad),
           subs: ad.subs?.map((pd, pdIdx) => {
             const pdKey = `${adKey}-pd-${pdIdx}`;
-            const sds: SookshmaPeriod[] = pd.subs?.length
-              ? pd.subs.map((sd) => ({ lord: sd.lord, start: sd.start, end: sd.end }))
-              : buildSookshmaPeriods(pd, "vimshottari");
-            return {
+            const pdRow: DashaTreePdRow = {
               key: pdKey,
               title: title(pd.lord, 2),
               start: pd.start,
               end: pd.end,
               isCurrent: samePeriod(dashas.current_pd, pd),
-              subs: sds.map((sd, sdIdx) => ({
-                key: `${pdKey}-sd-${sdIdx}`,
-                title: title(sd.lord, 3),
-                start: sd.start,
-                end: sd.end,
-                isCurrent: samePeriod(dashas.current_sd, sd),
-              })),
+              hasChildren: Boolean(pd.subs?.length) || canExpandSookshma(pd, "vimshottari"),
             };
+            // Sookshma rows are derived only when the PD row is opened.
+            return attachLazySubs(pdRow, () =>
+              buildSookshmaRows(pd, pdKey, title, "vimshottari", dashas.current_sd),
+            );
           }),
         };
       }),
@@ -225,6 +279,56 @@ export function currentDashaPath(
   const pdIdx = (ad.subs ?? []).findIndex((pd) => samePeriod(dashas.current_pd, pd));
   const pdKey = pdIdx >= 0 ? `${adKey}-pd-${pdIdx}` : null;
   return { mdKey, adKey, pdKey };
+}
+
+/**
+ * Shallow copy of the running path only (MD -> AD -> PD -> Sookshma), for the
+ * compact "current path" view. Only the running PD's lazy children are read;
+ * other PD subtrees stay unbuilt.
+ */
+export function pickCurrentPathRows(
+  rows: DashaTreeRow[],
+  path: CurrentDashaPath | null,
+): DashaTreeRow[] {
+  if (!path?.mdKey) return [];
+  const md = rows.find((row) => row.key === path.mdKey);
+  if (!md) return [];
+  const ad = path.adKey ? md.subs?.find((row) => row.key === path.adKey) : undefined;
+  const pd = path.pdKey ? ad?.subs?.find((row) => row.key === path.pdKey) : undefined;
+  const mdCopy: DashaTreeRow = {
+    key: md.key,
+    title: md.title,
+    start: md.start,
+    end: md.end,
+    isCurrent: md.isCurrent,
+    durationYears: md.durationYears,
+    subs: [],
+  };
+  if (ad) {
+    const adCopy: DashaTreeAdRow = {
+      key: ad.key,
+      title: ad.title,
+      start: ad.start,
+      end: ad.end,
+      isCurrent: ad.isCurrent,
+      subs: [],
+    };
+    if (pd) {
+      adCopy.subs = [
+        {
+          key: pd.key,
+          title: pd.title,
+          start: pd.start,
+          end: pd.end,
+          isCurrent: pd.isCurrent,
+          hasChildren: pd.hasChildren,
+          subs: pd.subs,
+        },
+      ];
+    }
+    mdCopy.subs = [adCopy];
+  }
+  return [mdCopy];
 }
 
 /** True when the Antardasha row under the given Mahadasha has Pratyantardashas. */

@@ -2,12 +2,19 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { BirthDataInput, DomainPrediction, RAGAnswer, SearchReference, ValidationResult, getBirthKey } from "@/lib/types";
-import { askConsultationStream, fetchPredictions, type AINotice } from "@/lib/api";
+import {
+  askConsultationStream,
+  fetchPredictions,
+  fetchProactiveAlertsFull,
+  acknowledgeAlerts,
+  type AINotice,
+  type ProactiveAlert,
+} from "@/lib/api";
 import { applyConsultDone, applyConsultInit, applyConsultNotice, applyConsultToken } from "@/lib/consultationMessages";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { formatUsageLabel } from "@/lib/authHelpers";
-import { BookOpen, Send, MessageSquare, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity, Copy, Check, RotateCcw, ThumbsUp, ThumbsDown, AlertTriangle, GraduationCap, Baby, Plane } from "lucide-react";
+import { BookOpen, Send, MessageSquare, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity, Copy, Check, RotateCcw, ThumbsUp, ThumbsDown, AlertTriangle, GraduationCap, Baby, Plane, Bell, ChevronDown, Languages } from "lucide-react";
 import { OpenUIMessageRenderer } from "@/components/OpenUIMessageRenderer";
 
 interface Message {
@@ -37,9 +44,108 @@ const SAMPLE_QUESTIONS = [
   "What are the classical remedies for Sade Sati according to Parashara?",
 ];
 
+const INITIAL_TEXT =
+  "Namaste. I am your Nakshatra Vedic Consultant, grounded in classical treatises (Brihat Parashara Hora Shastra, Phaladeepika, Saravali). Ask any astrological question in Nepali or English. Answers come in English.";
+
 const INITIAL_MESSAGE: Message = {
   role: "assistant",
-  text: "Namaste. I am your Nakshatra Vedic Consultant, grounded in authentic classical treatises (Brihat Parashara Hora Shastra, Phaladeepika, Saravali). Ask any astrological question or query your chart placements.",
+  text: INITIAL_TEXT,
+};
+
+// "New since last visit" alert state, stored locally per chart.
+const ALERT_STATE_KEY = "nakshatra_consult_alert_state";
+
+interface StoredAlertState {
+  chartKey: string;
+  lastVisit: string;
+  seen: string[];
+}
+
+function alertSignature(alert: ProactiveAlert): string {
+  return `${alert.kind}::${alert.title}`;
+}
+
+function loadStoredAlertState(chartKey: string): StoredAlertState | null {
+  try {
+    const raw = localStorage.getItem(ALERT_STATE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredAlertState> | null;
+    if (
+      !parsed ||
+      parsed.chartKey !== chartKey ||
+      typeof parsed.lastVisit !== "string" ||
+      !Array.isArray(parsed.seen)
+    ) {
+      return null;
+    }
+    return {
+      chartKey,
+      lastVisit: parsed.lastVisit,
+      seen: parsed.seen.filter((item): item is string => typeof item === "string"),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredAlertState(state: StoredAlertState): void {
+  try {
+    localStorage.setItem(ALERT_STATE_KEY, JSON.stringify(state));
+  } catch {}
+}
+
+function formatVisitTime(iso: string, lang: "en" | "ne"): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  try {
+    return date.toLocaleString(lang === "ne" ? "ne-NP" : "en-GB", {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return date.toISOString().slice(0, 16).replace("T", " ");
+  }
+}
+
+const ServiceNoticeBanner: React.FC<{
+  noticeCode?: string;
+  isPartial: boolean;
+  isNe: boolean;
+  canRetry: boolean;
+  onRetry: () => void;
+}> = ({ noticeCode, isPartial, isNe, canRetry, onRetry }) => {
+  const serviceDown = noticeCode === "service_unavailable";
+  const heading = serviceDown
+    ? isNe ? "AI सेवा उपलब्ध छैन" : "AI service is unavailable"
+    : isNe ? "AI सेवा उपलब्ध छैन — नमुना उत्तर" : "AI service is unavailable — this is a template answer";
+  const body = serviceDown
+    ? isPartial
+      ? isNe
+        ? "उत्तर अधुरो रह्यो। यो प्रत्यक्ष AI पठन होइन। कृपया फेरि प्रयास गर्नुहोस्।"
+        : "This answer is incomplete. It is not a live AI reading. Please retry."
+      : isNe
+        ? "कुनै प्रत्यक्ष उत्तर तयार भएन। यो त्रुटि सूचना हो, ज्योतिषीय उत्तर होइन। कनेक्सन जाँचेर फेरि प्रयास गर्नुहोस्।"
+        : "No live answer was generated. This is an error notice, not an astrological reading. Check your connection and retry."
+    : isNe
+      ? "तलको उत्तर शास्त्रीय पाठ र कुण्डली गणनाबाट बनेको नमुना उत्तर हो। यो प्रत्यक्ष AI पठन होइन।"
+      : "The answer below is a template built from classical texts and your chart data. It is not a live AI reading.";
+  return (
+    <div role="status" className="consult-service-notice">
+      <AlertTriangle size={15} color="var(--amber)" aria-hidden="true" />
+      <span className="consult-service-notice-copy">
+        <strong>{heading}</strong>
+        <span>{body}</span>
+      </span>
+      {canRetry && (
+        <button type="button" className="native-btn" onClick={onRetry}>
+          <RotateCcw size={12} aria-hidden="true" />
+          {isNe ? "पुनः प्रयास" : "Retry"}
+        </button>
+      )}
+    </div>
+  );
 };
 
 export const ConsultationView: React.FC<Props> = ({
@@ -49,13 +155,24 @@ export const ConsultationView: React.FC<Props> = ({
 }) => {
   const { t, lang } = useLanguage();
   const currentChartKey = getBirthKey(birth);
-  const initialText = "Namaste. I am your Nakshatra Vedic Consultant, grounded in classical treatises (Brihat Parashara Hora Shastra, Phaladeepika, Saravali). Ask any astrological question in English.";
-  const [messages, setMessages] = useState<Message[]>([{ role: "assistant", text: initialText }]);
+  const initialText = INITIAL_TEXT;
+  const [messages, setMessages] = useState<Message[]>([{ role: "assistant", text: INITIAL_TEXT }]);
   const [input, setInput] = useState("");
   const [includeChart, setIncludeChart] = useState(Boolean(birth));
   const [uiMode, setUiMode] = useState<"openui" | "markdown">("openui");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Proactive engine alerts + "new since last visit" state
+  const [alerts, setAlerts] = useState<ProactiveAlert[]>([]);
+  const [alertSnapshot, setAlertSnapshot] = useState<Record<string, unknown>>({});
+  const [alertChartHash, setAlertChartHash] = useState("default");
+  const [alertsError, setAlertsError] = useState<string | null>(null);
+  const [alertsLoading, setAlertsLoading] = useState(false);
+  const [alertsReloadKey, setAlertsReloadKey] = useState(0);
+  const [alertsExpanded, setAlertsExpanded] = useState(false);
+  const [alertState, setAlertState] = useState<StoredAlertState | null>(null);
+  const [sourcePanelOpen, setSourcePanelOpen] = useState(true);
 
   // Gemini-style thinking indicator: rotating stage text + elapsed seconds
   // while the first token is pending, and "Thought for Xs" once done.
@@ -134,18 +251,74 @@ export const ConsultationView: React.FC<Props> = ({
   const { user, usage, refreshAuth, openAuthModal, openPricingModal } = useAuth();
 
   const sessionIdRef = useRef<string | undefined>(undefined);
+  const [sessionId, setSessionId] = useState<string | null>(null);
   useEffect(() => {
+    let sid = "";
     try {
-      let sid = localStorage.getItem("nakshatra_session_id");
-      if (!sid) {
-        sid = typeof crypto !== "undefined" && crypto.randomUUID
-          ? crypto.randomUUID()
-          : `sess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-        localStorage.setItem("nakshatra_session_id", sid);
-      }
-      sessionIdRef.current = sid;
+      sid = localStorage.getItem("nakshatra_session_id") || "";
     } catch {}
+    if (!sid) {
+      sid = typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `sess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      try {
+        localStorage.setItem("nakshatra_session_id", sid);
+      } catch {}
+    }
+    sessionIdRef.current = sid;
+    setSessionId(sid);
   }, []);
+
+  // Load deterministic engine alerts once per session/chart. A failed call
+  // only hides the strip; it never blocks the consultation.
+  useEffect(() => {
+    if (!birth || !sessionId) return;
+    let cancelled = false;
+    setAlertsLoading(true);
+    setAlertsError(null);
+    fetchProactiveAlertsFull(birth, sessionId)
+      .then((data) => {
+        if (cancelled) return;
+        setAlerts(data.alerts);
+        setAlertSnapshot(data.snapshot);
+        setAlertChartHash(data.chart_hash || "default");
+        setAlertsError(null);
+        const stored = loadStoredAlertState(currentChartKey);
+        if (stored) {
+          setAlertState(stored);
+        } else {
+          // First visit for this chart: save today's alerts as the baseline,
+          // so anything new on the next visit is marked "New since last visit".
+          const baseline: StoredAlertState = {
+            chartKey: currentChartKey,
+            lastVisit: new Date().toISOString(),
+            seen: data.alerts.map(alertSignature),
+          };
+          saveStoredAlertState(baseline);
+          setAlertState(baseline);
+        }
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setAlertsError(err instanceof Error && err.message ? err.message : "unavailable");
+      })
+      .finally(() => {
+        if (!cancelled) setAlertsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [birth, sessionId, currentChartKey, alertsReloadKey]);
+
+  // Close the inspection dialog with Escape.
+  useEffect(() => {
+    if (!inspectingMessage) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setInspectingMessage(null);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [inspectingMessage]);
 
   // Auto-scroll & streaming abort refs
   const threadEndRef = useRef<HTMLDivElement>(null);
@@ -312,14 +485,15 @@ export const ConsultationView: React.FC<Props> = ({
         if (last && last.role === "assistant") {
           const isOffline = /failed to fetch|networkerror|load failed|network request failed|connection refused/i.test(errMsg);
           const errorHelp = timeoutSignal.aborted
-            ? `\n\n**Consultation Timed Out**\n\nThe backend did not answer within 2 minutes. It may be offline or busy. Please retry.`
+            ? `\n\n**Consultation Timed Out**\n\nThe AI service did not answer within 2 minutes. This is not a live reading. No complete answer was generated. Please retry.`
             : isOffline
-            ? `\n\n**Backend Unreachable**\n\nThe consultation backend could not be reached. It may be offline. Please check the backend and retry.`
+            ? `\n\n**Backend Unreachable**\n\nThe AI service could not be reached. This is not a live reading. No complete answer was generated. Check your connection and retry.`
             : `\n\n**Consultation Error**: ${errMsg}`;
           updated[updated.length - 1] = {
             ...last,
             text: last.text ? last.text + errorHelp : errorHelp.trim(),
             isStreaming: false,
+            notice: { code: "service_unavailable", message: errMsg || "Consultation error" },
           };
         }
         return updated;
@@ -408,8 +582,43 @@ export const ConsultationView: React.FC<Props> = ({
     handleSendRef.current(trimmed);
   }, [initialQuestion, onInitialQuestionConsumed]);
 
+  const handleMarkAlertsRead = () => {
+    if (alerts.length === 0) return;
+    const next: StoredAlertState = {
+      chartKey: currentChartKey,
+      lastVisit: new Date().toISOString(),
+      seen: alerts.map(alertSignature),
+    };
+    saveStoredAlertState(next);
+    setAlertState(next);
+    if (sessionId) {
+      acknowledgeAlerts(sessionId, alertChartHash, alertSnapshot).catch(() => {});
+    }
+  };
+
+  const hasUserQuestion = messages.some((m) => m.role === "user");
+  const completedAssistants = messages.filter(
+    (m) => m.role === "assistant" && !m.isStreaming && m.text.trim().length > 0
+  );
+  // The first completed assistant message is the greeting; the panel appears
+  // once there is a real answer to cite.
+  const latestAssistant =
+    completedAssistants.length > 1 ? completedAssistants[completedAssistants.length - 1] : null;
+  const latestCitations = latestAssistant?.citations ?? [];
+  const droppedCitations = latestAssistant?.validation?.citations_dropped ?? [];
+  const seenAlertSignatures = new Set(alertState?.seen ?? []);
+  const newAlertCount = alerts.reduce(
+    (count, alert) => (seenAlertSignatures.has(alertSignature(alert)) ? count : count + 1),
+    0
+  );
+  const visibleAlerts = alertsExpanded ? alerts : alerts.slice(0, 2);
+  const sampleQuestions =
+    t.consultation.samples && t.consultation.samples.length > 0
+      ? t.consultation.samples
+      : SAMPLE_QUESTIONS;
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: "960px", margin: "0 auto", width: "100%", minWidth: 0 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: "1180px", margin: "0 auto", width: "100%", minWidth: 0 }}>
       {/* Consultation Header Banner */}
       <div className="card" style={{ padding: "var(--space-4) var(--space-5)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)" }}>
         <div>
@@ -441,7 +650,7 @@ export const ConsultationView: React.FC<Props> = ({
               onClick={handleClearChat}
               className="chip"
               style={{ fontSize: "var(--type-micro)" }}
-              aria-label="Reset consultation chat history"
+              aria-label={isNe ? "परामर्श कुराकानी सफा गर्नुहोस्" : "Reset consultation chat history"}
             >
               {lang === "ne" ? "नयाँ कुराकानी" : "Reset Chat"}
             </button>
@@ -465,7 +674,7 @@ export const ConsultationView: React.FC<Props> = ({
             onClick={() => setUiMode(uiMode === "openui" ? "markdown" : "openui")}
             className={`chip${uiMode === "openui" ? " active" : ""}`}
             aria-pressed={uiMode === "openui"}
-            aria-label="Toggle OpenUI Interactive Cards"
+            aria-label={isNe ? "इन्टरयाक्टिभ कार्ड सक्रिय वा बन्द गर्नुहोस्" : "Toggle OpenUI Interactive Cards"}
           >
             <Layers size={13} color={uiMode === "openui" ? "var(--gold-vivid)" : "var(--text-mid)"} aria-hidden="true" />
             <span>
@@ -476,6 +685,117 @@ export const ConsultationView: React.FC<Props> = ({
           </button>
         </div>
       </div>
+
+      {/* Language note + session state: both always visible, even before a chart. */}
+      <div className="consult-meta-bar">
+        <span className="consult-language-note">
+          <Languages size={13} aria-hidden="true" />
+          <span>
+            {isNe ? (
+              <><strong>भाषा:</strong> नेपाली वा अंग्रेजीमा सोध्नुहोस्। उत्तर अंग्रेजीमा आउँछ।</>
+            ) : (
+              <><strong>Language:</strong> Ask in Nepali or English. Answers come in English.</>
+            )}
+          </span>
+        </span>
+        {sessionId && (
+          <span
+            className="consult-session-chip"
+            title={isNe ? `सत्र आईडी: ${sessionId}` : `Session ID: ${sessionId}`}
+          >
+            <Activity size={12} aria-hidden="true" />
+            <span>{isNe ? "सत्र सक्रिय · यही उपकरणमा सुरक्षित" : "Session active · saved on this device"}</span>
+            <code>#{sessionId.slice(0, 8)}</code>
+          </span>
+        )}
+      </div>
+
+      {/* Proactive engine alerts, with "new since last visit" state. */}
+      {alerts.length > 0 && (
+        <section
+          className="card consult-alert-strip"
+          aria-label={isNe ? "सक्रिय ज्योतिषीय सूचनाहरू" : "Proactive astrology alerts"}
+          aria-busy={alertsLoading || undefined}
+        >
+          <div className="consult-alert-head">
+            <span className="consult-alert-title">
+              <Bell size={14} color="var(--gold-vivid)" aria-hidden="true" />
+              <span>{isNe ? "सक्रिय सूचनाहरू" : "Proactive alerts"}</span>
+              {newAlertCount > 0 && (
+                <span className="badge badge-gold">
+                  {isNe ? `${newAlertCount} नयाँ` : `${newAlertCount} new`}
+                </span>
+              )}
+            </span>
+            <div className="consult-alert-actions">
+              {alerts.length > 2 && (
+                <button
+                  type="button"
+                  className="native-btn"
+                  aria-expanded={alertsExpanded}
+                  onClick={() => setAlertsExpanded((v) => !v)}
+                >
+                  {alertsExpanded
+                    ? isNe ? "कम देखाउनुहोस्" : "Show fewer"
+                    : isNe ? `सबै हेर्नुहोस् (${alerts.length})` : `Show all (${alerts.length})`}
+                </button>
+              )}
+              {newAlertCount > 0 && (
+                <button
+                  type="button"
+                  className="native-btn native-btn-accent"
+                  onClick={handleMarkAlertsRead}
+                >
+                  <Check size={12} aria-hidden="true" />
+                  {isNe ? "पढियो भनी चिन्ह लगाउनुहोस्" : "Mark as read"}
+                </button>
+              )}
+            </div>
+          </div>
+          <ul className="consult-alert-list">
+            {visibleAlerts.map((alert) => {
+              const isNew = !seenAlertSignatures.has(alertSignature(alert));
+              return (
+                <li key={alertSignature(alert)} className="consult-alert-item">
+                  <div className="consult-alert-item-head">
+                    <strong>{alert.title}</strong>
+                    {isNew && (
+                      <span className="badge badge-gold">
+                        {isNe ? "पछिल्लो पटक हेरेपछि नयाँ" : "New since last visit"}
+                      </span>
+                    )}
+                  </div>
+                  <p>{alert.detail}</p>
+                </li>
+              );
+            })}
+          </ul>
+          {alertState?.lastVisit && (
+            <p className="consult-alert-meta">
+              {isNe
+                ? `पछिल्लो पटक हेरेको: ${formatVisitTime(alertState.lastVisit, lang)}`
+                : `Last read: ${formatVisitTime(alertState.lastVisit, lang)}`}
+            </p>
+          )}
+        </section>
+      )}
+      {alertsError && alerts.length === 0 && (
+        <div className="consult-alert-error-row" role="status">
+          <span>
+            {isNe
+              ? "सूचनाहरू अहिले उपलब्ध छैनन्। परामर्श अझै प्रयोग गर्न सकिन्छ।"
+              : "Alerts are unavailable right now. The consultation still works."}
+          </span>
+          <button
+            type="button"
+            className="native-btn"
+            onClick={() => setAlertsReloadKey((k) => k + 1)}
+          >
+            <RotateCcw size={12} aria-hidden="true" />
+            {isNe ? "पुनः प्रयास" : "Retry"}
+          </button>
+        </div>
+      )}
 
       {/* 5-Step Hierarchical Prediction Domain Selector */}
       {birth && (
@@ -802,38 +1122,41 @@ export const ConsultationView: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Suggested Questions: wrapped grid, not a horizontal scroll carousel,
-          so every suggestion is visible without sideways scrolling. */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "var(--space-2)",
-          flexWrap: "wrap",
-          paddingBottom: "var(--space-1)",
-          maxWidth: "100%",
-          width: "100%",
-          minWidth: 0,
-        }}
-        aria-label="Suggested classical questions"
-      >
-        <span style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", textTransform: "uppercase", letterSpacing: "0.06em", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: "4px" }}>
-          <HelpCircle size={11} color="var(--gold-vivid)" aria-hidden="true" /> {t.consultation.sampleQueriesTitle}:
-        </span>
-        {(t.consultation.samples && t.consultation.samples.length > 0 ? t.consultation.samples : SAMPLE_QUESTIONS).map((q, idx) => (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => handleSend(q)}
-            disabled={loading}
-            className="chip"
-            style={{ fontSize: "var(--type-micro)", whiteSpace: "normal", textAlign: "left", lineHeight: 1.35 }}
-            aria-label={`Ask question: ${q}`}
+      {/* Starter questions: visible until the reader asks something. */}
+      {!hasUserQuestion && (
+        <section className="card consult-starters" aria-labelledby="consult-starters-title">
+          <div className="consult-starters-head">
+            <h3 id="consult-starters-title" className="consult-starters-title">
+              <HelpCircle size={14} color="var(--gold-vivid)" aria-hidden="true" />
+              {isNe ? "प्रश्नबाट सुरु गर्नुहोस्" : "Start with a question"}
+            </h3>
+            <p className="consult-starters-hint">
+              {isNe
+                ? "एउटा तयार प्रश्न छान्नुहोस्, वा तल आफ्नै प्रश्न लेख्नुहोस्।"
+                : "Pick a starter question, or type your own below."}
+            </p>
+          </div>
+          <div
+            className="consult-starters-grid"
+            role="group"
+            aria-label={isNe ? "नमुना प्रश्नहरू" : "Starter questions"}
           >
-            {q}
-          </button>
-        ))}
-      </div>
+            {sampleQuestions.map((q, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => handleSend(q)}
+                disabled={loading}
+                className="consult-starter-chip"
+                aria-label={isNe ? `प्रश्न सोध्नुहोस्: ${q}` : `Ask question: ${q}`}
+              >
+                <MessageSquare size={13} aria-hidden="true" />
+                <span>{q}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {usage && (
         <div
@@ -867,6 +1190,8 @@ export const ConsultationView: React.FC<Props> = ({
         </div>
       )}
 
+      <div className="consult-layout">
+        <div className="consult-thread-col">
       {/* Chat Messages Log */}
       <div
         ref={chatContainerRef}
@@ -886,7 +1211,7 @@ export const ConsultationView: React.FC<Props> = ({
         }}
         role="log"
         aria-live={loading ? "off" : "polite"}
-        aria-label="Consultation conversation"
+        aria-label={isNe ? "परामर्श कुराकानी" : "Consultation conversation"}
       >
         {(!birth || !includeChart) && (
           <div
@@ -1007,43 +1332,22 @@ export const ConsultationView: React.FC<Props> = ({
                   </div>
                 )}
 
-                {/* AI service notice (e.g. provider 429/503 fallback): never fail silently */}
-                {!isUser && m.notice && (
-                  <div
-                    role="status"
-                    style={{
-                      marginTop: "var(--space-3)",
-                      padding: "var(--space-2) var(--space-3)",
-                      borderRadius: "var(--radius-sm)",
-                      border: "1px solid var(--gold-border)",
-                      background: "var(--amber-dim, var(--bg-subtle))",
-                      color: "var(--text-high)",
-                      fontSize: "var(--type-micro)",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "var(--space-2)",
-                      flexWrap: "wrap",
+                {/* Explicit AI-unavailable / template-answer state. */}
+                {!isUser && !m.isStreaming && (m.notice || m.model === "fallback") && (
+                  <ServiceNoticeBanner
+                    noticeCode={m.notice?.code}
+                    isPartial={
+                      m.notice?.code === "service_unavailable" &&
+                      Boolean(m.text.trim()) &&
+                      !m.text.trim().startsWith("**")
+                    }
+                    isNe={isNe}
+                    canRetry={idx === messages.length - 1 && !loading}
+                    onRetry={() => {
+                      const lastUserMsg = [...messages].reverse().find((msg) => msg.role === "user");
+                      if (lastUserMsg && !loading) handleSend(lastUserMsg.text);
                     }}
-                  >
-                    <AlertTriangle size={14} color="var(--amber)" aria-hidden="true" />
-                    <span style={{ flex: 1, minWidth: "180px", lineHeight: 1.5 }}>
-                      {isNe
-                        ? "AI सेवा अहिले व्यस्त वा उपलब्ध छैन। यो उत्तर शास्त्रीय सन्दर्भमा आधारित छ। कृपया केही बेरमा फेरि प्रयास गर्नुहोस्।"
-                        : m.notice.message}
-                    </span>
-                    {idx === messages.length - 1 && !loading && !m.isStreaming && (
-                      <button
-                        type="button"
-                        className="native-btn"
-                        onClick={() => {
-                          const lastUserMsg = [...messages].reverse().find((msg) => msg.role === "user");
-                          if (lastUserMsg) handleSend(lastUserMsg.text);
-                        }}
-                      >
-                        {isNe ? "पुनः प्रयास" : "Retry"}
-                      </button>
-                    )}
-                  </div>
+                  />
                 )}
 
                 {/* Compact Citation Source List */}
@@ -1055,7 +1359,7 @@ export const ConsultationView: React.FC<Props> = ({
                       flexWrap: "wrap",
                       gap: "6px",
                     }}
-                    aria-label="Cited scriptural sources"
+                    aria-label={isNe ? "उद्धृत शास्त्रीय स्रोतहरू" : "Cited scriptural sources"}
                   >
                     {m.citations.map((c, idx) => (
                       <button
@@ -1064,7 +1368,7 @@ export const ConsultationView: React.FC<Props> = ({
                         onClick={() => setInspectingMessage(m)}
                         className="badge badge-gold"
                         style={{ fontSize: "var(--type-micro)", cursor: "pointer" }}
-                        aria-label={`Show source ${c.work}`}
+                        aria-label={isNe ? `स्रोत हेर्नुहोस्: ${c.work}` : `Show source ${c.work}`}
                       >
                         [{idx + 1}] {c.work}{c.chapter ? `, Ch. ${c.chapter}` : ""}{c.verse ? `, v. ${c.verse}` : ""}
                       </button>
@@ -1087,7 +1391,7 @@ export const ConsultationView: React.FC<Props> = ({
                     }}
                   >
                     <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", fontFamily: "var(--font-mono)" }}>
-                      {isNe ? "मोडेल" : "Model"}: {m.model || "fallback"} | Swiss Ephemeris C-Core
+                      {isNe ? "मोडेल" : "Model"}: {!m.model || m.model === "fallback" ? (isNe ? "नमुना (AI बन्द)" : "Template (AI off)") : m.model} | Swiss Ephemeris C-Core
                       {m.thoughtSeconds != null && (isNe ? ` | ${m.thoughtSeconds} सेकेन्डमा तयार` : ` | Thought for ${m.thoughtSeconds}s`)}
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: "4px", flexWrap: "wrap" }}>
@@ -1252,7 +1556,7 @@ export const ConsultationView: React.FC<Props> = ({
               zIndex: 10,
               cursor: "pointer",
             }}
-            aria-label="Scroll to bottom"
+            aria-label={isNe ? "कुराकानीको तल जानुहोस्" : "Scroll to bottom"}
           >
             <ArrowDown size={13} aria-hidden="true" />
             <span>{lang === "ne" ? "तल जानुहोस्" : "Scroll to bottom"}</span>
@@ -1276,7 +1580,7 @@ export const ConsultationView: React.FC<Props> = ({
             placeholder={t.consultation.inputPlaceholder}
             style={{ flex: 1, padding: "12px 16px", borderRadius: "var(--radius-md)", fontSize: "var(--type-body)", minWidth: 0 }}
             disabled={loading}
-            aria-label="Astrological consultation question"
+            aria-label={isNe ? "ज्योतिषीय परामर्श प्रश्न" : "Astrological consultation question"}
           />
         {loading ? (
           <button
@@ -1318,10 +1622,101 @@ export const ConsultationView: React.FC<Props> = ({
         </div>
         <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", lineHeight: 1.5 }}>
           {isNe
-            ? "परामर्शका उत्तर अंग्रेजीमा मात्र उपलब्ध छन्। ज्योतिषीय मार्गदर्शन आत्मचिन्तनका लागि हो; यो चिकित्सकीय, कानुनी वा आर्थिक सल्लाह होइन।"
-            : "Consultation answers are provided in English only. Astrological guidance is for reflection; it is not medical, legal, or financial advice."}
+            ? "नेपाली वा अंग्रेजीमा सोध्नुहोस्। उत्तर अंग्रेजीमा आउँछ। ज्योतिषीय मार्गदर्शन आत्मचिन्तनका लागि हो; यो चिकित्सकीय, कानुनी वा आर्थिक सल्लाह होइन।"
+            : "Ask in Nepali or English. Answers come in English. Astrological guidance is for reflection; it is not medical, legal, or financial advice."}
         </div>
       </form>
+        </div>
+
+        {/* Citations panel for the latest assistant answer */}
+        {latestAssistant && (
+          <aside
+            className="consult-sources-col"
+            aria-label={isNe ? "यो उत्तरका शास्त्रीय स्रोतहरू" : "Scriptural sources for this answer"}
+          >
+            <section className="card consult-sources">
+              <button
+                type="button"
+                className="consult-sources-toggle"
+                aria-expanded={sourcePanelOpen}
+                aria-controls="consult-sources-body"
+                onClick={() => setSourcePanelOpen((v) => !v)}
+              >
+                <span className="consult-sources-toggle-label">
+                  <BookOpen size={14} color="var(--gold-vivid)" aria-hidden="true" />
+                  <span>{isNe ? "यो उत्तरका स्रोतहरू" : "Sources for this answer"}</span>
+                  {latestCitations.length > 0 && (
+                    <span className="badge badge-gold">
+                      {isNe
+                        ? String(latestCitations.length).replace(/\d/g, (d) => "०१२३४५६७८९"[Number(d)])
+                        : latestCitations.length}
+                    </span>
+                  )}
+                </span>
+                <ChevronDown
+                  size={15}
+                  className={`consult-sources-chevron${sourcePanelOpen ? " is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+              {sourcePanelOpen && (
+                <div id="consult-sources-body" className="consult-sources-body">
+                  {latestCitations.length === 0 ? (
+                    <p className="consult-sources-empty">
+                      {isNe
+                        ? "यो उत्तरमा शास्त्रीय उद्धरण छैन।"
+                        : "No scriptural citations in this answer."}
+                    </p>
+                  ) : (
+                    <ol className="consult-sources-list">
+                      {latestCitations.map((c, i) => (
+                        <li key={`${c.work}-${c.chapter}-${c.verse}-${i}`}>
+                          <div className="consult-source-ref">
+                            <strong>[{i + 1}] {c.work}</strong>
+                            <span>
+                              {isNe ? "अध्याय" : "Ch."} {c.chapter || "—"} ·{" "}
+                              {isNe ? "श्लोक" : "v."} {c.verse || "—"}
+                            </span>
+                          </div>
+                          {c.text && <p className="consult-source-text">{c.text}</p>}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                  {droppedCitations.length > 0 && (
+                    <p className="consult-sources-warn">
+                      {isNe ? "जाँचले हटाएका उद्धरण: " : "Citations dropped by validation: "}
+                      {droppedCitations.map((d) => `[${d}]`).join(", ")}
+                    </p>
+                  )}
+                  {latestAssistant.validation && (
+                    <p className="consult-sources-validation">
+                      {isNe ? "उद्धरण जाँच: " : "Citation check: "}
+                      {latestAssistant.validation.valid
+                        ? isNe ? "ठीक" : "valid"
+                        : isNe ? "चिन्ह लगाइएको" : "flagged"}
+                      {typeof latestAssistant.validation.citation_precision === "number" &&
+                      !Number.isNaN(latestAssistant.validation.citation_precision)
+                        ? ` · ${Math.round(latestAssistant.validation.citation_precision * 100)}%`
+                        : ""}
+                    </p>
+                  )}
+                  {latestCitations.length > 0 && (
+                    <button
+                      type="button"
+                      className="native-btn consult-sources-open"
+                      onClick={() => setInspectingMessage(latestAssistant)}
+                    >
+                      <HelpCircle size={12} aria-hidden="true" />
+                      {isNe ? "पूरा जाँच हेर्नुहोस्" : "Open full inspection"}
+                    </button>
+                  )}
+                </div>
+              )}
+            </section>
+          </aside>
+        )}
+      </div>
 
       {inspectingMessage && (
         <div

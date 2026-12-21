@@ -888,8 +888,10 @@ button:focus-visible {
   50%       { opacity: 1;   transform: scale(1.03); }
 }
 
+/* `backwards` fill drops the transform after the animation, so fixed
+   children (modals, detail cards) stay anchored to the viewport. */
 .fade-up {
-  animation: fadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .pulse-glow {
@@ -2386,7 +2388,7 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 .fade-up-soft {
-  animation: fadeUpSoft var(--motion-panel) var(--motion-ease) both;
+  animation: fadeUpSoft var(--motion-panel) var(--motion-ease) backwards;
 }
 
 /* Reduced motion: still equivalents, no information lost. */
@@ -2689,3 +2691,17 @@ html[lang="ne"] .kundali-house-key-title{letter-spacing:normal;text-transform:no
 .dasha-chevron-spacer{display:inline-block;width:13px;flex-shrink:0}
 .dasha-now-badge{padding:1px 6px;font-size:.62rem;flex-shrink:0}
 .dasha-sookshma-hint{margin:0;padding-left:2px}
+
+/* --- Global AD/BS date switch + calculation note (UI polish round) --- */
+.date-mode-toggle { gap: 5px; padding: 5px 8px; font-size: var(--type-micro); font-weight: 600; }
+.date-mode-toggle.is-bs { border-color: var(--gold-border); color: var(--gold-bright); background: var(--gold-dim); }
+.date-mode-toggle-label { letter-spacing: 0.02em; }
+.calc-note { padding: 10px 14px; font-size: var(--type-micro); color: var(--text-mid); }
+.calc-note > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: var(--text-mid); list-style: none; }
+.calc-note > summary::-webkit-details-marker { display: none; }
+.calc-note > summary::after { content: "+"; margin-left: auto; color: var(--gold-vivid); font-family: var(--font-mono); }
+.calc-note[open] > summary::after { content: "−"; }
+.calc-note ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) {
+  .calc-note * { transition: none !important; animation: none !important; }
+}

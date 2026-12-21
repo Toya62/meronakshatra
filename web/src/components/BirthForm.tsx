@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { BirthDataInput, BirthTimeConfidence, BikramSambatDate, PlaceResult, TimezoneOffsetInfo } from "@/lib/types";
 import { fetchTimezoneOffset } from "@/lib/api";
-import { MapPin, Calendar, Clock, Settings, Compass, Sliders, AlertTriangle, ShieldCheck } from "lucide-react";
+import { MapPin, Calendar, Clock, Settings, Compass, Sliders, AlertTriangle, ShieldCheck, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { getCalendarSystem, setCalendarSystem, convertAdToBs, convertBsToAd, CalendarSystem } from "@/lib/calendar";
 import { useLanguage } from "@/context/LanguageContext";
 import { PlacePicker } from "@/components/PlacePicker";
@@ -113,6 +113,10 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
   const [tzInfo, setTzInfo] = useState<TimezoneOffsetInfo | null>(null);
   const [tzVerified, setTzVerified] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  // Three-step flow: 1 = date, 2 = time, 3 = place and settings.
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [maxStep, setMaxStep] = useState<1 | 2 | 3>(1);
+  const [advancing, setAdvancing] = useState(false);
 
   const [ayanamsa, setAyanamsa] = useState(initialData?.ayanamsa || "jhora_lahiri");
   const [houseSystem, setHouseSystem] = useState(initialData?.house_system || "WholeSign");
@@ -448,6 +452,99 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
     }
   };
 
+  const goToStep = (target: 1 | 2 | 3) => {
+    if (target > step || advancing || loading) return;
+    setFormError(null);
+    setStep(target);
+  };
+
+  const goBack = () => {
+    if (advancing || loading) return;
+    setFormError(null);
+    setStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3) : prev));
+  };
+
+  // Validate only the fields of the current step before moving forward.
+  const goNext = async () => {
+    if (advancing || loading) return;
+    setFormError(null);
+
+    if (step === 1) {
+      if (calendarSystem === "bikram") {
+        const by = parseInt(bsYear, 10);
+        const bm = parseInt(bsMonth, 10);
+        const bd = parseInt(bsDay, 10);
+        if (isNaN(by) || isNaN(bm) || isNaN(bd) || by < 1970 || by > 2100 || bm < 1 || bm > 12 || bd < 1 || bd > 32) {
+          setFormError(L(
+            "Enter a valid Bikram Sambat date (BS 1970-2100).",
+            "मान्य विक्रम संवत् मिति लेख्नुहोस् (वि.सं. १९७०–२१००)।"
+          ));
+          return;
+        }
+        setAdvancing(true);
+        try {
+          const ad = await convertBsToAd(by, bm, bd);
+          if (!ad) {
+            setFormError(L(
+              "This Bikram Sambat date is not valid. Check the month and day.",
+              "यो विक्रम संवत् मिति मान्य छैन। महिना र गते जाँच्नुहोस्।"
+            ));
+            return;
+          }
+          setYear(String(ad.year));
+          setMonth(String(ad.month));
+          setDay(String(ad.day));
+        } finally {
+          setAdvancing(false);
+        }
+      } else {
+        const y = parseInt(year, 10);
+        const m = parseInt(month, 10);
+        const d = parseInt(day, 10);
+        let dateError: string | null = null;
+        if (isNaN(y) || y < 1000) dateError = "Year must be 1000 or later";
+        else if (y > 2100) dateError = "Year must be 2100 or earlier";
+        else if (isNaN(m) || m < 1 || m > 12) dateError = "Month must be 1–12";
+        else if (isNaN(d) || d < 1 || d > 31) dateError = "Day must be 1–31";
+        else {
+          const probe = new Date(y, m - 1, d);
+          if (probe.getFullYear() !== y || probe.getMonth() !== m - 1 || probe.getDate() !== d) {
+            dateError = "Invalid calendar date";
+          }
+        }
+        if (dateError) {
+          setFormError(localizeValidationError(dateError, isNe));
+          return;
+        }
+      }
+      setMaxStep((prev) => (prev < 2 ? 2 : prev));
+      setStep(2);
+      return;
+    }
+
+    if (step === 2) {
+      if (!(birthTimeUnknown || confidence === "unknown")) {
+        const h = hour.trim() === "" ? NaN : parseInt(hour, 10);
+        const min = minute.trim() === "" ? NaN : parseInt(minute, 10);
+        const s = second.trim() === "" ? 0 : parseInt(second, 10);
+        if (isNaN(h) || h < 0 || h > 23) {
+          setFormError(L("Enter the birth hour from 0 to 23.", "जन्म घण्टा ० देखि २३ सम्म लेख्नुहोस्।"));
+          return;
+        }
+        if (isNaN(min) || min < 0 || min > 59) {
+          setFormError(L("Enter the birth minute from 0 to 59.", "जन्म मिनेट ० देखि ५९ सम्म लेख्नुहोस्।"));
+          return;
+        }
+        if (isNaN(s) || s < 0 || s > 59) {
+          setFormError(L("Enter the birth second from 0 to 59.", "जन्म सेकेन्ड ० देखि ५९ सम्म लेख्नुहोस्।"));
+          return;
+        }
+      }
+      setMaxStep((prev) => (prev < 3 ? 3 : prev));
+      setStep(3);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -564,10 +661,26 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
 
     if (!validation.success) {
       setFormError(localizeValidationError(validation.error, isNe));
+      // If the failing field belongs to an earlier step, move the user there.
+      if (/year|month|day|calendar date/i.test(validation.error)) {
+        setStep(1);
+      } else if (/hour|minute|second/i.test(validation.error)) {
+        setStep(2);
+      }
       return;
     }
 
     onSubmit(validation.data);
+  };
+
+  // Enter inside an earlier step moves to the next step instead of submitting.
+  const handleFormSubmit = (e: React.FormEvent) => {
+    if (step < 3) {
+      e.preventDefault();
+      void goNext();
+      return;
+    }
+    void handleSubmit(e);
   };
 
   const ayanamsaLabel =
@@ -639,7 +752,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
   })();
 
   return (
-    <form onSubmit={handleSubmit} className="card birth-form-card" noValidate>
+    <form onSubmit={handleFormSubmit} className="card birth-form-card" noValidate>
       <div className="birth-form-head">
         <h3>{t.birthForm.title}</h3>
         <button
@@ -653,6 +766,38 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
           <span>{t.birthForm.useCurrentTime}</span>
         </button>
       </div>
+
+      {/* Step indicator: date -> time -> place */}
+      <ol className="birth-stepper" aria-label={L("Birth details steps", "जन्म विवरणका चरणहरू")}>
+        {([
+          { id: 1 as const, label: L("Date", "मिति") },
+          { id: 2 as const, label: L("Time", "समय") },
+          { id: 3 as const, label: L("Place", "स्थान") },
+        ]).map(({ id, label }) => {
+          const done = id < step;
+          const active = id === step;
+          return (
+            <li key={id} className={`birth-stepper-item${active ? " is-active" : ""}${done ? " is-done" : ""}`}>
+              <button
+                type="button"
+                onClick={() => goToStep(id)}
+                disabled={id > maxStep || id > step}
+                aria-current={active ? "step" : undefined}
+                aria-label={L(`Step ${id} of 3: ${label}`, `चरण ${num(id)} / ३: ${label}`)}
+                className="birth-stepper-btn"
+              >
+                <span className="birth-stepper-num" aria-hidden="true">
+                  {done ? <Check size={13} /> : num(id)}
+                </span>
+                <span className="birth-stepper-label">
+                  <span className="birth-stepper-kicker">{L("Step", "चरण")} {num(id)}</span>
+                  <span className="birth-stepper-text">{label}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
 
       {formError && (
         <div
@@ -670,7 +815,9 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
         </div>
       )}
 
-      <div className="birth-form-grid">
+      <div className="birth-form-grid birth-form-step">
+        {step === 1 && (
+        <div className="birth-step-panel">
         {/* Date */}
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "var(--space-1)" }}>
@@ -855,7 +1002,11 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
             );
           })()}
         </div>
+        </div>
+        )}
 
+        {step === 2 && (
+        <div className="birth-step-panel">
         {/* Time */}
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "var(--space-1)", gap: "8px", flexWrap: "wrap" }}>
@@ -946,6 +1097,20 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               />
             </div>
           </div>
+          <label className="birth-unknown-toggle" htmlFor="birth-time-unknown">
+            <input
+              id="birth-time-unknown"
+              type="checkbox"
+              checked={birthTimeUnknown || confidence === "unknown"}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setConfidence(checked ? "unknown" : confidence === "unknown" ? "exact" : confidence);
+                handleUnknownTimeToggle(checked);
+                setFormError(null);
+              }}
+            />
+            <span>{L("I do not know my birth time", "मलाई मेरो जन्म समय थाहा छैन")}</span>
+          </label>
           {(birthTimeUnknown || confidence === "unknown") && (
             <p
               role="status"
@@ -964,9 +1129,12 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
             </p>
           )}
         </div>
+        </div>
+        )}
 
+        {step === 3 && (
+        <div className="birth-field-place birth-step-panel">
         {/* Place search */}
-        <div className="birth-field-place">
           <PlacePicker
             inputId="birth-place-search"
             value={selectedPlace}
@@ -979,8 +1147,11 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
             error={formError}
           />
         </div>
+        )}
       </div>
 
+      {step === 3 && (
+      <>
       {/* Verified birthplace summary / unresolved hint */}
       <div className="birth-place-panel">
         {showSelectedPlace ? (
@@ -1187,7 +1358,6 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
         </div>
       )}
 
-      <div className="birth-form-actions">
         <details className="birth-advanced">
           <summary>
             <span className="birth-advanced-label">
@@ -1225,8 +1395,22 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
             </select>
           </div>
         </details>
+      </>
+      )}
 
+      <div className="birth-form-actions">
         <div className="birth-form-buttons">
+          {step > 1 && (
+            <button
+              type="button"
+              onClick={goBack}
+              disabled={loading || advancing}
+              className="btn-ghost birth-back-btn"
+            >
+              <ChevronLeft size={15} aria-hidden="true" />
+              {L("Back", "पछाडि")}
+            </button>
+          )}
           {onLoadSample && (
             <button
               type="button"
@@ -1243,15 +1427,28 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               {L("Cancel", "रद्द गर्नुहोस्")}
             </button>
           )}
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn-primary"
-            aria-label={L("Cast birth chart", "जन्म कुण्डली गणना गर्नुहोस्")}
-          >
-            <Compass size={16} aria-hidden="true" />
-            {loading ? t.common.calculating : t.birthForm.calculateBtn}
-          </button>
+          <span className="birth-form-buttons-spacer" aria-hidden="true" />
+          {step < 3 ? (
+            <button
+              type="button"
+              onClick={() => { void goNext(); }}
+              disabled={loading || advancing}
+              className="btn-primary birth-next-btn"
+            >
+              {advancing ? t.common.calculating : L("Next", "अर्को")}
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-primary"
+              aria-label={L("Cast birth chart", "जन्म कुण्डली गणना गर्नुहोस्")}
+            >
+              <Compass size={16} aria-hidden="true" />
+              {loading ? t.common.calculating : t.birthForm.calculateBtn}
+            </button>
+          )}
         </div>
       </div>
     </form>

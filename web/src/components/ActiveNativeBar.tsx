@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Bookmark, Check, Edit3, FileText, Plus, MessageSquare, Share2, Trash2, X } from "lucide-react";
+import { Bookmark, Check, Edit3, FileText, GitCompare, Plus, MessageSquare, Share2, Trash2, X } from "lucide-react";
+import { SavedChartCompare } from "@/components/SavedChartCompare";
 import { BirthDataInput, ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
@@ -48,6 +49,17 @@ export const ActiveNativeBar: React.FC<Props> = ({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
   const autoLoadedUserRef = useRef<string | null>(null);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const closeCompare = useCallback(() => setCompareOpen(false), []);
+  // On phones the bar collapses to one line after the page scrolls down.
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 80);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const handleCopyShareLink = async () => {
     if (typeof window === "undefined") return;
@@ -164,7 +176,7 @@ export const ActiveNativeBar: React.FC<Props> = ({
     .replace("Swiss Ephemeris", isNe ? "स्विस एफेमेरिस" : "Swiss Ephemeris");
 
   return (
-    <div className="active-native-bar" role="region" aria-label={isNe ? "सक्रिय जन्म विवरण" : "Active native summary"}>
+    <div className={`active-native-bar${scrolled ? " is-compact" : ""}`} role="region" aria-label={isNe ? "सक्रिय जन्म विवरण" : "Active native summary"}>
       <div className="active-native-facts">
         <span className="native-place">
           {birthData.place_name || `${birthData.latitude.toFixed(2)}, ${birthData.longitude.toFixed(2)}`}
@@ -303,10 +315,24 @@ export const ActiveNativeBar: React.FC<Props> = ({
             onClick={() => handleQuickSave()}
             disabled={saving}
             className="native-btn"
+            aria-label={user ? (isNe ? "कुण्डली सुरक्षित गर्नुहोस्" : "Save chart") : (isNe ? "कुण्डली सुरक्षित गर्न साइन इन गर्नुहोस्" : "Sign in to save charts")}
             title={user ? (isNe ? "नयाँ कुण्डली थप्नुहोस्" : "Save / append current chart") : (isNe ? "कुण्डली सुरक्षित गर्न साइन इन गर्नुहोस्" : "Sign in to save charts")}
           >
             {user ? <Plus size={13} aria-hidden="true" /> : <Bookmark size={13} aria-hidden="true" />}
-            <span>{user ? (isNe ? "थप्नुहोस्" : "Save") : (isNe ? "कुण्डली सुरक्षित" : "Save Chart")}</span>
+            <span className="native-btn-label">{user ? (isNe ? "थप्नुहोस्" : "Save") : (isNe ? "कुण्डली सुरक्षित" : "Save Chart")}</span>
+          </button>
+        )}
+
+        {savedCharts.length >= 2 && onSelectChart && (
+          <button
+            type="button"
+            onClick={() => setCompareOpen(true)}
+            className="native-btn"
+            aria-label={isNe ? "सुरक्षित कुण्डलीहरू तुलना गर्नुहोस्" : "Compare saved charts"}
+            title={isNe ? "सुरक्षित कुण्डलीहरू तुलना गर्नुहोस्" : "Compare saved charts side by side"}
+          >
+            <GitCompare size={13} aria-hidden="true" />
+            <span className="native-btn-label">{isNe ? "तुलना" : "Compare"}</span>
           </button>
         )}
 
@@ -314,42 +340,53 @@ export const ActiveNativeBar: React.FC<Props> = ({
           type="button"
           onClick={handleCopyShareLink}
           className="native-btn"
+          aria-label={isNe ? "कुण्डली लिङ्क कपी गर्नुहोस्" : "Copy shareable chart link"}
           title={isNe ? "कुण्डली लिङ्क कपी गर्नुहोस्" : "Copy shareable chart link"}
         >
           {copiedShare ? <Check size={13} aria-hidden="true" /> : <Share2 size={13} aria-hidden="true" />}
-          <span>{copiedShare ? (isNe ? "कपी भयो" : "Copied") : (isNe ? "सेयर" : "Share")}</span>
+          <span className="native-btn-label">{copiedShare ? (isNe ? "कपी भयो" : "Copied") : (isNe ? "सेयर" : "Share")}</span>
         </button>
         <button
           type="button"
           onClick={onEditBirth}
           className={`native-btn${isEditing ? " native-btn-accent" : ""}`}
           aria-expanded={isEditing}
+          aria-label={isEditing ? (isNe ? "जन्म विवरण बन्द गर्नुहोस्" : "Close birth details") : (isNe ? "जन्म विवरण सम्पादन गर्नुहोस्" : "Edit birth details")}
           title={isNe ? "जन्म विवरण सम्पादन गर्नुहोस्" : "Edit birth details"}
         >
           {isEditing ? <X size={13} aria-hidden="true" /> : <Edit3 size={13} aria-hidden="true" />}
-          <span>{isEditing ? (isNe ? "बन्द" : "Close") : (isNe ? "विवरण सम्पादन" : "Edit Birth")}</span>
+          <span className="native-btn-label">{isEditing ? (isNe ? "बन्द" : "Close") : (isNe ? "विवरण सम्पादन" : "Edit Birth")}</span>
         </button>
         <button
           type="button"
           onClick={onOpenCheena}
           className="native-btn native-btn-accent"
+          aria-label={isNe ? "चिना PDF खोल्नुहोस्" : "Open Cheena PDF"}
           title={isNe ? "चिना PDF खोल्नुहोस्" : "Open Cheena PDF"}
         >
           <FileText size={13} aria-hidden="true" />
-          <span>{isNe ? "चिना PDF" : "Cheena PDF"}</span>
+          <span className="native-btn-label">{isNe ? "चिना PDF" : "Cheena PDF"}</span>
         </button>
         {onOpenConsult && (
           <button
             type="button"
             onClick={onOpenConsult}
             className="native-btn native-btn-accent"
+            aria-label={isNe ? "वैदिक ज्योतिषसँग प्रश्न सोध्नुहोस्" : "Ask a question about this chart"}
             title={isNe ? "वैदिक ज्योतिषसँग प्रश्न सोध्नुहोस्" : "Ask a question about this chart"}
           >
             <MessageSquare size={13} aria-hidden="true" />
-            <span>{isNe ? "AI परामर्श" : "Ask AI"}</span>
+            <span className="native-btn-label">{isNe ? "AI परामर्श" : "Ask AI"}</span>
           </button>
         )}
       </div>
+
+      <SavedChartCompare
+        open={compareOpen}
+        onClose={closeCompare}
+        charts={savedCharts}
+        initialAId={selectedSavedId}
+      />
     </div>
   );
 };

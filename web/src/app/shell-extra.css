@@ -1,0 +1,204 @@
+/* Styles for the UI polish round: shell, header, empty states. */
+
+/* ─── Shared empty state ────────────────────────────────────────────────── */
+.chart-required-state {
+  width: 100%;
+}
+.empty-state-card {
+  margin-inline: auto;
+}
+@media (max-width: 640px) {
+  .empty-state-card {
+    padding: 28px 18px !important;
+  }
+}
+
+/* ─── Compact header on scroll (mobile) ─────────────────────────────────── */
+@media (max-width: 768px) {
+  /* clip (not hidden) keeps the shell from becoming a scroll container, so the
+     sticky header and the sticky Timing path bar work on phones. */
+  .app-shell {
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+  }
+  .app-header {
+    transition:
+      height 180ms ease,
+      min-height 180ms ease,
+      padding 180ms ease,
+      gap 180ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  /* After scrolling, the header shrinks to a thin utility bar. */
+  .app-header.is-scrolled {
+    height: calc(46px + var(--safe-top)) !important;
+    min-height: calc(46px + var(--safe-top)) !important;
+  }
+  .app-header.is-scrolled .brand-lockup {
+    gap: 6px;
+  }
+  .app-header.is-scrolled .brand-lockup svg {
+    width: 24px;
+    height: 24px;
+  }
+  .app-header.is-scrolled .brand-wordmark {
+    font-size: 0.92rem;
+    letter-spacing: 0.09em;
+  }
+  .app-header.is-scrolled .navbar-tagline {
+    display: none;
+  }
+  .app-header.is-scrolled .header-actions {
+    gap: 3px;
+  }
+  .app-header.is-scrolled .header-actions .header-btn {
+    min-height: 30px;
+    padding-block: 4px;
+  }
+  .app-header.is-scrolled .header-actions .header-icon-btn {
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+  }
+  .app-header.is-scrolled .header-actions .btn-icon {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  .app-header.is-scrolled .header-actions [role="group"] {
+    height: 28px !important;
+  }
+  .app-header.is-scrolled .header-actions [role="group"] button {
+    height: 22px !important;
+  }
+  .app-header.is-scrolled .date-mode-toggle {
+    padding: 3px 6px;
+    min-height: 28px;
+  }
+}
+
+/* Keep the action row usable on very narrow phones (320px). */
+@media (max-width: 380px) {
+  .app-header {
+    gap: 6px !important;
+    padding-left: calc(8px + var(--safe-left)) !important;
+    padding-right: calc(8px + var(--safe-right)) !important;
+  }
+  .brand-lockup {
+    gap: 5px;
+  }
+  .brand-wordmark {
+    font-size: 0.82rem;
+    letter-spacing: 0.05em;
+  }
+  .brand-lockup svg {
+    width: 24px;
+    height: 24px;
+  }
+  .tenant-badge {
+    display: none;
+  }
+  .header-actions {
+    gap: 3px;
+  }
+  .header-actions .header-signin-btn span,
+  .header-actions .header-user span {
+    display: none;
+  }
+  .header-actions .header-signin-btn,
+  .header-actions .header-user {
+    width: 32px;
+    padding: 6px !important;
+    justify-content: center;
+  }
+  .header-actions .header-user {
+    max-width: 32px;
+  }
+  .app-header .date-mode-toggle {
+    padding: 4px 5px;
+    gap: 0;
+  }
+  .app-header .date-mode-toggle svg {
+    display: none;
+  }
+  .header-actions [role="group"] button {
+    padding: 0 4px !important;
+    font-size: 10px !important;
+  }
+  .header-actions .btn-icon,
+  .header-actions .theme-toggle-btn {
+    width: 30px !important;
+    height: 30px !important;
+  }
+}
+
+/* ─── Reduced motion ────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .app-header,
+  .app-header *,
+  .mobile-bottom-nav,
+  .mobile-bottom-nav *,
+  .fade-up,
+  .fade-up-soft {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Keep the header controls inside 390px-wide phones, signed in or not. */
+@media (max-width: 420px) {
+  .header-actions {
+    gap: 3px;
+  }
+  .header-actions .header-signin-btn span,
+  .header-actions .header-user span,
+  .header-actions .header-btn span {
+    display: none;
+  }
+  .header-actions .header-signin-btn,
+  .header-actions .header-user,
+  .header-actions .header-btn {
+    width: 32px;
+    padding: 6px !important;
+    justify-content: center;
+  }
+  .header-actions .header-user {
+    max-width: 32px;
+  }
+  .app-header .date-mode-toggle {
+    padding: 4px 6px;
+    gap: 0;
+  }
+  .app-header .date-mode-toggle svg {
+    display: none;
+  }
+  .header-actions .header-icon-btn,
+  .header-actions .theme-toggle-btn,
+  .header-actions .btn-icon {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  .brand-lockup {
+    gap: 5px;
+  }
+  .brand-lockup svg {
+    width: 24px;
+    height: 24px;
+  }
+  .brand-wordmark {
+    font-size: 0.82rem;
+    letter-spacing: 0.06em;
+  }
+  .tenant-badge {
+    display: none;
+  }
+}
+
+/* On very narrow phones (320px) the logo alone identifies the app. */
+@media (max-width: 355px) {
+  .brand-lockup-copy {
+    display: none;
+  }
+}

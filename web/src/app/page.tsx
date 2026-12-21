@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { ActiveNativeBar } from "@/components/ActiveNativeBar";
@@ -189,7 +190,7 @@ export default function Home() {
           onEditBirth={() => setShowBirthEditor(true)}
         />
 
-        {chartData && showBirthEditor && (
+        {chartData && showBirthEditor && typeof document !== "undefined" && createPortal(
           <div
             className="calm-modal-backdrop"
             role="dialog"
@@ -241,7 +242,8 @@ export default function Home() {
                 loading={loadingChart}
               />
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {!chartData && route.workspace !== "kundali" && (
@@ -296,6 +298,7 @@ export default function Home() {
             onSubTabChange={handleSubTabChange}
             birthData={birthData}
             hasChart={!!chartData}
+            onCreateChart={() => handleWorkspaceChange("kundali")}
           />
         )}
 
@@ -346,6 +349,7 @@ export default function Home() {
             onSubTabChange={handleSubTabChange}
             birthData={birthData}
             hasChart={!!chartData}
+            onCreateChart={() => handleWorkspaceChange("kundali")}
           />
         )}
 
@@ -355,6 +359,7 @@ export default function Home() {
             onSubTabChange={handleSubTabChange}
             birthData={birthData}
             hasChart={!!chartData}
+            onCreateChart={() => handleWorkspaceChange("kundali")}
           />
         )}
 

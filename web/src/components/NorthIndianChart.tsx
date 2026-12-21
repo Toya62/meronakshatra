@@ -324,6 +324,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
       {/* SVG Container */}
       <svg
         ref={ref}
+        className="north-indian-svg"
         width="100%"
         height="100%"
         viewBox={`0 0 ${w} ${h}`}
@@ -511,6 +512,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                   />
                 )}
                 <text
+                  className="chart-sign-num"
                   x="0"
                   y="5"
                   textAnchor="middle"
@@ -527,6 +529,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
               {ch.house === 1 && (
                 <g pointerEvents="none">
                   <text
+                    className="chart-lagna-label"
                     x={cx}
                     y="45"
                     textAnchor="middle"
@@ -540,6 +543,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                   </text>
                   {vKey === "D1" && (
                     <text
+                      className="chart-lagna-degree"
                       x={cx}
                       y="62"
                       textAnchor="middle"

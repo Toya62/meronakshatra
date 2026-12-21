@@ -8,6 +8,7 @@ import { CalendarView } from "@/components/CalendarView";
 import { PanchangaView } from "@/components/PanchangaView";
 import { MuhurthaView } from "@/components/MuhurthaView";
 import { RashiFalView } from "@/components/RashiFalView";
+import { ChartRequiredState } from "@/components/EmptyState";
 import { isValidIanaTimeZone } from "@/lib/birthValidation";
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
   onSubTabChange: (tab: string) => void;
   birthData: BirthDataInput;
   hasChart: boolean;
+  onCreateChart?: () => void;
 }
 
 export const TodayWorkspace: React.FC<Props> = ({
@@ -22,6 +24,7 @@ export const TodayWorkspace: React.FC<Props> = ({
   onSubTabChange,
   birthData,
   hasChart,
+  onCreateChart,
 }) => {
   const { lang } = useLanguage();
   const isNe = lang === "ne";
@@ -98,7 +101,11 @@ export const TodayWorkspace: React.FC<Props> = ({
       )}
 
       {activeSub === "rashi-fal" && (
-        <RashiFalView birth={hasChart ? birthData : undefined} />
+        hasChart ? (
+          <RashiFalView birth={birthData} />
+        ) : (
+          <ChartRequiredState onCreateChart={onCreateChart} />
+        )
       )}
     </div>
   );

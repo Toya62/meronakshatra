@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { LucideIcon } from "lucide-react";
+import { LucideIcon, Sparkles } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
   icon: LucideIcon;
@@ -20,7 +21,7 @@ export const EmptyState: React.FC<Props> = ({
 }) => {
   return (
     <div
-      className="card"
+      className="card empty-state-card"
       style={{
         padding: "var(--space-12) var(--space-6)",
         textAlign: "center",
@@ -78,6 +79,35 @@ export const EmptyState: React.FC<Props> = ({
           {actionLabel}
         </button>
       )}
+    </div>
+  );
+};
+
+/**
+ * One shared empty state for tabs that need a birth chart. It keeps the
+ * message and the single "Cast a chart" button in the same place on every
+ * tab that requires a chart.
+ */
+export const ChartRequiredState: React.FC<{
+  onCreateChart?: () => void;
+  description?: string;
+}> = ({ onCreateChart, description }) => {
+  const { lang } = useLanguage();
+  const isNe = lang === "ne";
+  return (
+    <div className="chart-required-state">
+      <EmptyState
+        icon={Sparkles}
+        title={isNe ? "पहिले कुण्डली बनाउनुहोस्" : "Cast your chart first"}
+        description={
+          description ??
+          (isNe
+            ? "जन्म मिति, समय र स्थान एक पटक भर्नुहोस्। यो ट्याबले त्यही कुण्डली प्रयोग गर्छ।"
+            : "Enter your birth date, time and place once. This tab uses that chart.")
+        }
+        actionLabel={onCreateChart ? (isNe ? "कुण्डली बनाउनुहोस्" : "Cast a chart") : undefined}
+        onAction={onCreateChart}
+      />
     </div>
   );
 };

@@ -10,6 +10,7 @@ import { PlaceResult } from "@/lib/types";
 import { placeFromParts, formatCoordinates } from "@/lib/place";
 import { PlacePicker } from "@/components/PlacePicker";
 import { useLanguage } from "@/context/LanguageContext";
+import { useDateMode } from "@/context/DateModeContext";
 
 interface Props {
   defaultLat?: number;
@@ -24,7 +25,8 @@ export const PanchangaView: React.FC<Props> = ({
   defaultTz,
   defaultPlaceName,
 }) => {
-  const { t, lang, num } = useLanguage();
+  const { t, lang, num, deg } = useLanguage();
+  const { fmtDate } = useDateMode();
   const isNe = lang === "ne";
   const L = (en: string, ne: string) => (isNe ? ne : en);
   const [date, setDate] = useState(() => new Date().toISOString().split("T")[0]);
@@ -106,6 +108,13 @@ export const PanchangaView: React.FC<Props> = ({
               style={{ width: "auto" }}
               aria-label={L("Panchanga calculation date", "पञ्चाङ्ग गणना मिति")}
             />
+            <span
+              className="panchanga-date-display"
+              aria-live="polite"
+              title={L("Selected date", "छानिएको मिति")}
+            >
+              {fmtDate(date)}
+            </span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
             <Clock size={13} color="var(--text-mid)" aria-hidden="true" />
@@ -210,8 +219,8 @@ export const PanchangaView: React.FC<Props> = ({
             </div>
 
             <div style={{ display: "flex", gap: "var(--space-3)", fontSize: "var(--type-micro)", color: "var(--text-mid)", fontFamily: "var(--font-mono)" }}>
-              <span>Sun: {data.sun_longitude.toFixed(2)}°</span>
-              <span>Moon: {data.moon_longitude.toFixed(2)}°</span>
+              <span>Sun: {deg(data.sun_longitude)}</span>
+              <span>Moon: {deg(data.moon_longitude)}</span>
             </div>
           </div>
 
@@ -339,7 +348,7 @@ export const PanchangaView: React.FC<Props> = ({
             <h4 style={{ fontSize: "var(--type-body)", fontWeight: 700, color: "var(--gold-vivid)", textTransform: "uppercase" }}>
               {t.panchanga.tomorrowPreview}
             </h4>
-            <span style={{ fontSize: "var(--type-label)", color: "var(--text-low)", fontFamily: "var(--font-mono)" }}>{tomorrow.date}</span>
+            <span style={{ fontSize: "var(--type-label)", color: "var(--text-low)", fontFamily: "var(--font-mono)" }}>{fmtDate(tomorrow.date)}</span>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "var(--space-3)" }}>
             <div>

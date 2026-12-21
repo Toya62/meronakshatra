@@ -1,12 +1,15 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { ArrowDown } from "lucide-react";
 import { BirthDataInput, ChartData, SadeSatiScanReport, TransitReport } from "@/lib/types";
 import { fetchSadeSatiScan, fetchTransits } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
+import { useDateMode } from "@/context/DateModeContext";
 import { WorkspaceTabs, WorkspaceTabItem } from "@/components/WorkspaceTabs";
-import { DashaView } from "@/components/DashaView";
+import { DashaView, type DashaViewHandle } from "@/components/DashaView";
 import { TransitsView } from "@/components/TransitsView";
+import { CalculationNote } from "@/components/CalculationNote";
 import { formatSadeSatiPhase } from "@/lib/i18n/formatters";
 import { canonicalPlanetName } from "@/lib/dashaTree";
 
@@ -26,11 +29,40 @@ export const TimingWorkspace: React.FC<Props> = ({
   onNavigateToKundali,
 }) => {
   const { t, lang, num } = useLanguage();
+  const { fmtDate } = useDateMode();
   const isNe = lang === "ne";
   const [report, setReport] = useState<TransitReport | null>(null);
   const [scan, setScan] = useState<SadeSatiScanReport | null>(null);
   const [dashaSystem, setDashaSystem] = useState<"vimshottari" | "yogini" | "tribhagi">("vimshottari");
   const [transitDate, setTransitDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [currentPathLabel, setCurrentPathLabel] = useState<string | null>(null);
+  const [stickyBarHeight, setStickyBarHeight] = useState(0);
+  const dashaRef = useRef<DashaViewHandle>(null);
+  const stickyBarRef = useRef<HTMLDivElement | null>(null);
+
+  const activeSub = ["dasha", "transits"].includes(subTab) ? subTab : "dasha";
+  const showStickyBar = activeSub === "dasha" && Boolean(currentPathLabel);
+
+  // Keep the sticky sub-tabs directly below the sticky current-path bar.
+  useEffect(() => {
+    const el = stickyBarRef.current;
+    if (!el || !showStickyBar) {
+      setStickyBarHeight(0);
+      return;
+    }
+    const measure = () => setStickyBarHeight(Math.round(el.getBoundingClientRect().height));
+    measure();
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(measure);
+      observer.observe(el);
+    }
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [showStickyBar, currentPathLabel]);
 
   useEffect(() => {
     let active = true;
@@ -56,11 +88,10 @@ export const TimingWorkspace: React.FC<Props> = ({
   }, [birthData]);
 
   const tabs: WorkspaceTabItem[] = [
-    { id: "dasha", label: isNe ? "दशा प्रणाली" : "Dasha" },
+    { id: "dasha", label: isNe ? "दशा" : "Timing" },
     { id: "transits", label: isNe ? "गोचर र साढेसाती" : "Gochar & Sade Sati" },
   ];
 
-  const activeSub = tabs.some((tab) => tab.id === subTab) ? subTab : "dasha";
   const dashas = chartData?.dashas;
   const planetName = (lord: string): string => {
     const key = canonicalPlanetName(lord);
@@ -150,12 +181,15 @@ export const TimingWorkspace: React.FC<Props> = ({
   if (nextChange) {
     stripItems.push({
       label: isNe ? "अर्को परिवर्तन" : "Next change",
-      value: `${nextChange.label} · ${num(nextChange.date)}`,
+      value: `${nextChange.label} · ${fmtDate(nextChange.date)}`,
     });
   }
 
   return (
-    <div className="timing-stack">
+    <div
+      className="timing-stack"
+      style={{ "--timing-bar-h": `${showStickyBar ? stickyBarHeight : 0}px` } as React.CSSProperties}
+    >
       {stripItems.length > 0 && (
         <details className="card timing-summary">
           <summary>{t.dasha.timingSummary}</summary>
@@ -172,7 +206,7 @@ export const TimingWorkspace: React.FC<Props> = ({
                 <ul>
                   {upcomingChanges.map((change) => (
                     <li key={`${change.label}-${change.date}`}>
-                      {change.label} · <span className="timing-mono">{num(change.date)}</span>
+                      {change.label} · <span className="timing-mono">{fmtDate(change.date)}</span>
                     </li>
                   ))}
                 </ul>
@@ -180,6 +214,27 @@ export const TimingWorkspace: React.FC<Props> = ({
             )}
           </div>
         </details>
+      )}
+
+      {showStickyBar && (
+        <div
+          className="dasha-sticky-now"
+          ref={stickyBarRef}
+          role="region"
+          aria-label={isNe ? "हालको दशा मार्ग" : "Current dasha path"}
+        >
+          <span className="dasha-sticky-path">
+            <strong>{t.dasha.currentPath}:</strong> <span>{currentPathLabel}</span>
+          </span>
+          <button
+            type="button"
+            className="native-btn native-btn-accent dasha-sticky-jump"
+            onClick={() => dashaRef.current?.jumpToNow()}
+          >
+            <ArrowDown size={13} aria-hidden="true" />
+            <span>{isNe ? "अहिलेमा जानुहोस्" : "Jump to now"}</span>
+          </button>
+        </div>
       )}
 
       <div className="timing-tabs-wrap">
@@ -193,12 +248,14 @@ export const TimingWorkspace: React.FC<Props> = ({
 
       <div className="timing-hidden-panel" hidden={activeSub !== "dasha"}>
         <DashaView
+          ref={dashaRef}
           dashas={chartData?.dashas}
           birth={birthData}
           chart={chartData}
           onNavigateToChart={onNavigateToKundali}
           system={dashaSystem}
           onSystemChange={setDashaSystem}
+          onCurrentPathChange={setCurrentPathLabel}
         />
       </div>
 
@@ -212,6 +269,8 @@ export const TimingWorkspace: React.FC<Props> = ({
           onTransitDateChange={setTransitDate}
         />
       </div>
+
+      <CalculationNote birth={birthData} />
     </div>
   );
 };

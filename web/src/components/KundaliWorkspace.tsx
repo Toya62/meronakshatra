@@ -9,6 +9,7 @@ import { shiftBirthMinutes } from "@/lib/lagnaBoundary";
 import { WorkspaceTabs, WorkspaceTabItem } from "@/components/WorkspaceTabs";
 import { KundaliView } from "@/components/KundaliView";
 import { PlanetsTable } from "@/components/PlanetsTable";
+import { CalculationNote } from "@/components/CalculationNote";
 import { AshtakavargaView } from "@/components/AshtakavargaView";
 import { YogasView } from "@/components/YogasView";
 import { SpecialLagnasView } from "@/components/SpecialLagnasView";
@@ -310,6 +311,8 @@ export const KundaliWorkspace: React.FC<Props> = ({
               {t.kundali.houseMeanings}
             </button>
           </div>
+
+          <CalculationNote birth={birthData} />
 
           {/* Time-Travel / Rectification Scrubber & Placement Delta Pills */}
           <div

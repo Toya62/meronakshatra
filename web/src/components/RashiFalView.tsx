@@ -11,9 +11,11 @@ import {
 import { fetchRashiFal } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { ErrorRetryState, ReadingModal, SegmentedTabs } from "@/ui";
+import { ChartRequiredState } from "@/components/EmptyState";
 
 interface Props {
   birth?: BirthDataInput;
+  onCreateChart?: () => void;
 }
 
 const PERIODS: { id: string; label: string }[] = [
@@ -30,7 +32,7 @@ const VERDICT_STYLE: Record<string, { color: string; bg: string; border: string 
   difficult: { color: "var(--rose)", bg: "rgba(239, 68, 68, 0.14)", border: "rgba(239, 68, 68, 0.30)" },
 };
 
-export const RashiFalView: React.FC<Props> = ({ birth }: Props) => {
+export const RashiFalView: React.FC<Props> = ({ birth, onCreateChart }: Props) => {
   const { t, lang, num, deg } = useLanguage();
   const [report, setReport] = useState<RashiFalReport | null>(null);
   const [loading, setLoading] = useState(false);
@@ -100,16 +102,7 @@ export const RashiFalView: React.FC<Props> = ({ birth }: Props) => {
   if (!birth) {
     return (
       <div style={{ maxWidth: "var(--size-container)", margin: "0 auto", width: "100%" }}>
-        <div className="card" style={{ padding: "var(--space-8)", textAlign: "center" }}>
-          <Sun size={32} color="var(--gold-vivid)" style={{ margin: "0 auto var(--space-3)" }} />
-          <h3 style={{ fontSize: "var(--type-heading)", color: "var(--gold-vivid)", marginBottom: "var(--space-1)" }}>
-            Rashi Fal · Moon-sign Horoscope
-          </h3>
-          <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
-            Enter your birth parameters to read daily, monthly or yearly transits from your natal Moon sign
-            (Chandra Lagna), with graha-wise results, Double Transit and Sade Sati status.
-          </p>
-        </div>
+        <ChartRequiredState onCreateChart={onCreateChart} />
       </div>
     );
   }

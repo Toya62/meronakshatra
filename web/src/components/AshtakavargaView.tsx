@@ -4,6 +4,15 @@ import React, { useState } from "react";
 import { AshtakavargaData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { Grid3X3, Layers } from "lucide-react";
+import {
+  nextSortState,
+  SortableHeader,
+  sortByAccessor,
+  TableToolsBar,
+  TopRowsToggle,
+  useTopRows,
+  type SortState,
+} from "@/components/DataTableTools";
 
 interface Props {
   ashtakavarga?: AshtakavargaData | null;
@@ -25,10 +34,33 @@ const ZODIAC_SIGNS = [
 ];
 
 const PLANETS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"];
+const TOP_LIMIT = 5;
+
+interface BavRow {
+  planet: string;
+  points: number[];
+  total: number;
+}
+
+interface KakshyaRow {
+  planet: string;
+  first:
+    | {
+        sign?: string;
+        kakshyas?: Array<{ lord: string; bindus: number }>;
+      }
+    | undefined;
+}
 
 export const AshtakavargaView: React.FC<Props> = ({ ashtakavarga }) => {
   const { t, lang, num } = useLanguage();
+  const isNe = lang === "ne";
+  const L = (en: string, ne: string) => (isNe ? ne : en);
   const [activeTab, setActiveTab] = useState<"sav" | "bav" | "shodhita" | "kakshya">("sav");
+  const [bavSort, setBavSort] = useState<SortState | null>(null);
+  const [kakshyaSort, setKakshyaSort] = useState<SortState | null>(null);
+  const [savByScore, setSavByScore] = useState(false);
+  const bavTop = useTopRows(TOP_LIMIT);
   const shodhitaSav = ashtakavarga?.shodhita_sarvashtakavarga ?? [];
   const kakshyaMap = ashtakavarga?.kakshya ?? {};
 
@@ -65,6 +97,10 @@ export const AshtakavargaView: React.FC<Props> = ({ ashtakavarga }) => {
   }
 
   const grandTotal = ashtakavarga.grand_total || savList.reduce((acc, v) => acc + v, 0);
+  const signLabel = (sign: string) =>
+    isNe ? t.zodiac.signs[sign as keyof typeof t.zodiac.signs] || sign : sign;
+  const planetLabel = (planet: string) =>
+    isNe ? t.planets.names[planet as keyof typeof t.planets.names] || planet : planet;
 
   const getStrengthBadge = (score: number) => {
     // Long labels ("Moderate Strength (25–29)") must wrap inside the
@@ -90,6 +126,56 @@ export const AshtakavargaView: React.FC<Props> = ({ ashtakavarga }) => {
       </span>
     );
   };
+
+  // ── SAV / Shodhita sign ordering ─────────────────────────────────────────
+  const savSigns = ZODIAC_SIGNS.map((sign, idx) => ({ sign, score: savList[idx] ?? 0, idx }));
+  const orderedSav = savByScore
+    ? [...savSigns].sort((a, b) => b.score - a.score || a.idx - b.idx)
+    : savSigns;
+  const shodhitaSigns = ZODIAC_SIGNS.map((sign, idx) => ({ sign, score: shodhitaSav[idx] ?? 0, idx }));
+  const orderedShodhita = savByScore
+    ? [...shodhitaSigns].sort((a, b) => b.score - a.score || a.idx - b.idx)
+    : shodhitaSigns;
+
+  // ── BAV table: sorting + compact rows ────────────────────────────────────
+  const bavRows: BavRow[] = PLANETS.map((planet) => {
+    const points = bavMap[planet] || [];
+    return { planet, points, total: points.reduce((acc, v) => acc + v, 0) };
+  });
+  const bavAccessors: Record<string, (row: BavRow) => string | number> = {
+    planet: (row) => planetLabel(row.planet),
+    total: (row) => row.total,
+  };
+  const activeBavSort: SortState | null =
+    bavSort ?? (!bavTop.showAll ? { key: "total", dir: "desc" } : null);
+  const sortedBav = sortByAccessor(bavRows, activeBavSort, bavAccessors);
+  const visibleBav = bavTop.showAll ? sortedBav : sortedBav.slice(0, TOP_LIMIT);
+
+  // ── Kakshya table: sort by planet or sign ────────────────────────────────
+  const kakshyaRows: KakshyaRow[] = Object.entries(kakshyaMap)
+    .map(([planet, entries]) => ({
+      planet,
+      first: Array.isArray(entries) ? entries[0] : undefined,
+    }))
+    .filter((row) => row.first);
+  const sortedKakshya = sortByAccessor(kakshyaRows, kakshyaSort, {
+    planet: (row) => planetLabel(row.planet),
+    sign: (row) => (row.first?.sign ? signLabel(row.first.sign) : ""),
+  });
+
+  const sortHint = L("Tap a column name to sort", "क्रमबद्ध गर्न स्तम्भको नाममा थिच्नुहोस्");
+  const countText = (shown: number, total: number) =>
+    L(`Showing ${shown} of ${total}`, `${num(total)} मध्ये ${num(shown)} देखाइएको`);
+  const signSortToggle = (
+    <button
+      type="button"
+      className={`chip${savByScore ? " active" : ""}`}
+      aria-pressed={savByScore}
+      onClick={() => setSavByScore((v) => !v)}
+    >
+      {savByScore ? L("Zodiac order", "राशि क्रम") : L("Highest score first", "उच्च अंक पहिले")}
+    </button>
+  );
 
   return (
     <div className="card" style={{ padding: "var(--space-5)" }}>
@@ -123,7 +209,7 @@ export const AshtakavargaView: React.FC<Props> = ({ ashtakavarga }) => {
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
           <button
             type="button"
             onClick={() => setActiveTab("sav")}
@@ -178,18 +264,18 @@ export const AshtakavargaView: React.FC<Props> = ({ ashtakavarga }) => {
 
       {/* Tab 1: Sarvashtakavarga Grid (12 Signs) */}
       {activeTab === "sav" && (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 150px), 1fr))",
-            gap: "var(--space-3)",
-          }}
-        >
-          {ZODIAC_SIGNS.map((sign, idx) => {
-            const score = savList[idx] ?? 0;
-            const signLabel = lang === "ne" ? (t.zodiac.signs[sign as keyof typeof t.zodiac.signs] || sign) : sign;
-
-            return (
+        <>
+          <TableToolsBar countLabel={L("Sort signs by bindus", "राशिहरू बिन्दु अनुसार क्रमबद्ध गर्नुहोस्")}>
+            {signSortToggle}
+          </TableToolsBar>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 150px), 1fr))",
+              gap: "var(--space-3)",
+            }}
+          >
+            {orderedSav.map(({ sign, score }) => (
               <div
                 key={sign}
                 style={{
@@ -204,7 +290,7 @@ export const AshtakavargaView: React.FC<Props> = ({ ashtakavarga }) => {
                 }}
               >
                 <div style={{ fontSize: "var(--type-label)", color: "var(--text-mid)", fontWeight: 600 }}>
-                  {signLabel}
+                  {signLabel(sign)}
                 </div>
                 <div
                   style={{
@@ -220,44 +306,58 @@ export const AshtakavargaView: React.FC<Props> = ({ ashtakavarga }) => {
                   {getStrengthBadge(score)}
                 </div>
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        </>
       )}
 
       {/* Tab 2: Bhinnashtakavarga Matrix Table */}
       {activeTab === "bav" && (
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--type-micro)", textAlign: "center" }}>
-            <thead>
-              <tr style={{ borderBottom: "1px solid var(--border-subtle)", color: "var(--text-mid)" }}>
-                <th style={{ padding: "var(--space-2)", textAlign: "left" }}>{t.transits.tablePlanet}</th>
-                {ZODIAC_SIGNS.map((sign) => (
-                  <th key={sign} style={{ padding: "var(--space-2)" }}>
-                    {lang === "ne" ? (t.zodiac.signs[sign as keyof typeof t.zodiac.signs] || sign).slice(0, 3) : sign.slice(0, 3)}
-                  </th>
-                ))}
-                <th style={{ padding: "var(--space-2)", fontWeight: 700, color: "var(--gold-bright)" }}>
-                  {t.ashtakavarga.total}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {PLANETS.map((planet, pIdx) => {
-                const planetName = lang === "ne" ? (t.planets.names[planet as keyof typeof t.planets.names] || planet) : planet;
-                const points = bavMap[planet] || [];
-                const planetTotal = points.reduce((acc, v) => acc + v, 0);
-
-                return (
+        <>
+          <TableToolsBar countLabel={countText(visibleBav.length, bavRows.length)} hint={sortHint}>
+            <TopRowsToggle
+              showAll={bavTop.showAll}
+              onToggle={bavTop.toggle}
+              topLabel={L(`Top ${TOP_LIMIT} only`, `शीर्ष ${num(TOP_LIMIT)} मात्र`)}
+              allLabel={L(`Show all (${bavRows.length})`, `सबै देखाउनुहोस् (${num(bavRows.length)})`)}
+            />
+          </TableToolsBar>
+          <div className="table-tools-wrap ashtakavarga-bav-wrap">
+            <table className="table-tools-table table-tools-compact ashtakavarga-bav-table" aria-label={t.ashtakavarga.bhinnashtakavarga}>
+              <thead>
+                <tr style={{ color: "var(--text-mid)" }}>
+                  <SortableHeader
+                    label={t.transits.tablePlanet}
+                    sortKey="planet"
+                    sort={activeBavSort}
+                    onSort={(key) => setBavSort(nextSortState(activeBavSort, key))}
+                    align="left"
+                  />
+                  {ZODIAC_SIGNS.map((sign) => (
+                    <th key={sign} scope="col" style={{ padding: "var(--space-2)" }}>
+                      {signLabel(sign).slice(0, 3)}
+                    </th>
+                  ))}
+                  <SortableHeader
+                    label={t.ashtakavarga.total}
+                    sortKey="total"
+                    sort={activeBavSort}
+                    onSort={(key) => setBavSort(nextSortState(activeBavSort, key))}
+                    align="center"
+                    className="bav-total-col"
+                  />
+                </tr>
+              </thead>
+              <tbody>
+                {visibleBav.map(({ planet, points, total }, pIdx) => (
                   <tr
                     key={planet}
                     style={{
-                      borderBottom: "1px solid var(--border-subtle)",
                       background: pIdx % 2 === 0 ? "transparent" : "var(--bg-subtle)",
                     }}
                   >
                     <td style={{ padding: "var(--space-2)", textAlign: "left", fontWeight: 600, color: "var(--text-high)" }}>
-                      {planetName}
+                      {planetLabel(planet)}
                     </td>
                     {ZODIAC_SIGNS.map((_, sIdx) => {
                       const bindu = points[sIdx] ?? 0;
@@ -276,54 +376,55 @@ export const AshtakavargaView: React.FC<Props> = ({ ashtakavarga }) => {
                       );
                     })}
                     <td style={{ padding: "var(--space-2)", fontWeight: 700, color: "var(--gold-bright)", fontFamily: "var(--font-mono)" }}>
-                      {num(planetTotal)}
+                      {num(total)}
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-            <tfoot>
-              <tr style={{ borderTop: "2px solid var(--border-subtle)", fontWeight: 700, background: "var(--gold-dim)" }}>
-                <td style={{ padding: "var(--space-2)", textAlign: "left", color: "var(--gold-bright)" }}>
-                  {t.ashtakavarga.sarvashtakavarga}
-                </td>
-                {ZODIAC_SIGNS.map((_, sIdx) => {
-                  const sav = savList[sIdx] ?? 0;
-                  return (
-                    <td
-                      key={sIdx}
-                      style={{
-                        padding: "var(--space-2)",
-                        fontFamily: "var(--font-mono)",
-                        color: sav >= 30 ? "var(--emerald)" : sav >= 25 ? "var(--gold-bright)" : "var(--rose)",
-                      }}
-                    >
-                      {num(sav)}
-                    </td>
-                  );
-                })}
-                <td style={{ padding: "var(--space-2)", color: "var(--gold-bright)", fontFamily: "var(--font-mono)" }}>
-                  {num(grandTotal)}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr style={{ fontWeight: 700, background: "var(--gold-dim)" }}>
+                  <td style={{ padding: "var(--space-2)", textAlign: "left", color: "var(--gold-bright)" }}>
+                    {t.ashtakavarga.sarvashtakavarga}
+                  </td>
+                  {ZODIAC_SIGNS.map((_, sIdx) => {
+                    const sav = savList[sIdx] ?? 0;
+                    return (
+                      <td
+                        key={sIdx}
+                        style={{
+                          padding: "var(--space-2)",
+                          fontFamily: "var(--font-mono)",
+                          color: sav >= 30 ? "var(--emerald)" : sav >= 25 ? "var(--gold-bright)" : "var(--rose)",
+                        }}
+                      >
+                        {num(sav)}
+                      </td>
+                    );
+                  })}
+                  <td style={{ padding: "var(--space-2)", color: "var(--gold-bright)", fontFamily: "var(--font-mono)" }}>
+                    {num(grandTotal)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </>
       )}
 
       {/* Tab 3: Shodhita Sarvashtakavarga */}
       {activeTab === "shodhita" && shodhitaSav.length === 12 && (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 150px), 1fr))",
-            gap: "var(--space-3)",
-          }}
-        >
-          {ZODIAC_SIGNS.map((sign, idx) => {
-            const score = shodhitaSav[idx] ?? 0;
-            const signLabel = lang === "ne" ? (t.zodiac.signs[sign as keyof typeof t.zodiac.signs] || sign) : sign;
-            return (
+        <>
+          <TableToolsBar countLabel={L("Sort signs by bindus", "राशिहरू बिन्दु अनुसार क्रमबद्ध गर्नुहोस्")}>
+            {signSortToggle}
+          </TableToolsBar>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 150px), 1fr))",
+              gap: "var(--space-3)",
+            }}
+          >
+            {orderedShodhita.map(({ sign, score }) => (
               <div
                 key={sign}
                 style={{
@@ -335,47 +436,56 @@ export const AshtakavargaView: React.FC<Props> = ({ ashtakavarga }) => {
                 }}
               >
                 <div style={{ fontSize: "var(--type-label)", color: "var(--text-mid)", fontWeight: 600 }}>
-                  {signLabel}
+                  {signLabel(sign)}
                 </div>
                 <div className="data-mono" style={{ fontSize: "1.4rem", fontWeight: 700, color: "var(--accent)", marginTop: "4px" }}>
                   {num(score)}
                 </div>
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        </>
       )}
 
       {/* Tab 4: Natal Kakshya */}
       {activeTab === "kakshya" && Object.keys(kakshyaMap).length > 0 && (
-        <div className="data-table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>{t.transits.tablePlanet}</th>
-                <th>{lang === "ne" ? "राशि" : "Sign"}</th>
-                <th>{lang === "ne" ? "कक्ष्या स्वामी (बिन्दु)" : "Kakshya Lords (Bindus)"}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(kakshyaMap).map(([planet, entries]) => {
-                const first = Array.isArray(entries) ? entries[0] : undefined;
-                if (!first) return null;
-                return (
+        <>
+          <TableToolsBar countLabel={countText(sortedKakshya.length, sortedKakshya.length)} hint={sortHint} />
+          <div className="data-table-wrap table-tools-wrap">
+            <table className="data-table table-tools-table is-compact" aria-label={L("Natal Kakshya", "जन्म कक्ष्या")}>
+              <thead>
+                <tr>
+                  <SortableHeader
+                    label={t.transits.tablePlanet}
+                    sortKey="planet"
+                    sort={kakshyaSort}
+                    onSort={(key) => setKakshyaSort((prev) => nextSortState(prev, key))}
+                  />
+                  <SortableHeader
+                    label={lang === "ne" ? "राशि" : "Sign"}
+                    sortKey="sign"
+                    sort={kakshyaSort}
+                    onSort={(key) => setKakshyaSort((prev) => nextSortState(prev, key))}
+                  />
+                  <th scope="col">{lang === "ne" ? "कक्ष्या स्वामी (बिन्दु)" : "Kakshya Lords (Bindus)"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedKakshya.map(({ planet, first }) => (
                   <tr key={planet}>
-                    <td style={{ fontWeight: 600, color: "var(--text-high)" }}>{planet}</td>
-                    <td>{first.sign}</td>
+                    <td style={{ fontWeight: 600, color: "var(--text-high)" }}>{planetLabel(planet)}</td>
+                    <td>{signLabel(first?.sign ?? "")}</td>
                     <td className="data-mono">
-                      {Array.isArray(first.kakshyas)
+                      {Array.isArray(first?.kakshyas)
                         ? first.kakshyas.map((k) => `${k.lord.slice(0, 2)}:${num(k.bindus)}`).join(" · ")
                         : "-"}
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

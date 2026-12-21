@@ -8,14 +8,15 @@ import { DoshaCenterReport, fetchDoshas, fetchSadeSatiScan } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { houseLabels } from "@/lib/houseLabels";
 import { formatSadeSatiPhase } from "@/lib/i18n/formatters";
-import { EmptyState } from "./EmptyState";
+import { ChartRequiredState } from "./EmptyState";
 
 interface Props {
   birth?: BirthDataInput;
   onOpenKalsarp?: () => void;
+  onCreateChart?: () => void;
 }
 
-export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp }) => {
+export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp, onCreateChart }) => {
   const { t, lang, num } = useLanguage();
   const isNe = lang === "ne";
   const [report, setReport] = useState<DoshaCenterReport | null>(null);
@@ -63,7 +64,7 @@ export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp }) => {
   }, [birth, retryNonce]);
 
   if (!birth) {
-    return <EmptyState icon={ShieldAlert} title={t.doshas.title} description={t.doshas.subtitle} />;
+    return <ChartRequiredState onCreateChart={onCreateChart} />;
   }
 
   const translateSign = (s: string) =>

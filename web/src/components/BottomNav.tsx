@@ -18,12 +18,15 @@ export const BottomNav: React.FC<Props> = ({ activeWorkspace, onWorkspaceChange 
     { id: "today", label: isNe ? "पात्रो" : "Today", Icon: TodayIcon },
     { id: "kundali", label: isNe ? "कुण्डली" : "Kundali", Icon: KundaliIcon },
     { id: "timing", label: isNe ? "दशा" : "Timing", Icon: DashaIcon },
-    { id: "milan", label: isNe ? "मिलान" : "Milan", Icon: MatchingIcon },
+    { id: "milan", label: isNe ? "मिलान" : "Match", Icon: MatchingIcon },
     { id: "consult", label: isNe ? "परामर्श" : "Consult", Icon: ConsultationIcon },
   ];
 
   return (
-    <nav className="mobile-bottom-nav" aria-label="Mobile bottom navigation">
+    <nav
+      className="mobile-bottom-nav"
+      aria-label={isNe ? "तल्लो नेभिगेसन" : "Mobile bottom navigation"}
+    >
       {items.map(({ id, label, Icon }) => {
         const isActive = activeWorkspace === id;
         return (

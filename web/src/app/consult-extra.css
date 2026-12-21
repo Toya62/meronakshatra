@@ -1,0 +1,421 @@
+/* Consultation polish: language note, session/alerts state, starter chips,
+   explicit AI-unavailable notices, and the citations side panel. */
+
+.consult-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding: 0 var(--space-1);
+  font-size: var(--type-micro);
+  color: var(--text-mid);
+}
+
+.consult-language-note {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  line-height: 1.45;
+  min-width: 0;
+}
+
+.consult-language-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--gold-vivid);
+}
+
+.consult-session-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-mid);
+  line-height: 1.4;
+}
+
+.consult-session-chip svg {
+  color: var(--cyan-vivid);
+  flex-shrink: 0;
+}
+
+.consult-session-chip code {
+  font-family: var(--font-mono);
+  color: var(--text-low);
+  font-size: 0.92em;
+}
+
+/* Proactive alerts strip */
+.consult-alert-strip {
+  padding: var(--space-3) var(--space-4);
+  border-color: var(--gold-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.consult-alert-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.consult-alert-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-weight: 700;
+  font-size: var(--type-small);
+  color: var(--text-high);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.consult-alert-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.consult-alert-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.consult-alert-item {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: var(--type-micro);
+  line-height: 1.5;
+}
+
+.consult-alert-item-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 2px;
+  color: var(--text-high);
+}
+
+.consult-alert-item p {
+  margin: 0;
+  color: var(--text-mid);
+  overflow-wrap: anywhere;
+}
+
+.consult-alert-meta {
+  margin: 0;
+  font-size: var(--type-micro);
+  color: var(--text-low);
+}
+
+.consult-alert-error-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-micro);
+  color: var(--text-mid);
+}
+
+/* Starter question chips */
+.consult-starters {
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.consult-starters-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.consult-starters-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--type-body);
+  font-weight: 700;
+  color: var(--text-high);
+}
+
+.consult-starters-hint {
+  margin: 0;
+  font-size: var(--type-micro);
+  color: var(--text-mid);
+}
+
+.consult-starters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-2);
+}
+
+.consult-starter-chip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-high);
+  font-size: var(--type-small);
+  line-height: 1.45;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  min-width: 0;
+}
+
+.consult-starter-chip svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--gold-vivid);
+}
+
+.consult-starter-chip span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.consult-starter-chip:hover:not(:disabled) {
+  border-color: var(--gold-border);
+  background: var(--gold-dim);
+}
+
+.consult-starter-chip:focus-visible {
+  outline: 2px solid var(--gold-vivid);
+  outline-offset: 2px;
+}
+
+.consult-starter-chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Explicit AI-unavailable notice */
+.consult-service-notice {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gold-border);
+  background: var(--amber-dim, var(--bg-subtle));
+  color: var(--text-high);
+  font-size: var(--type-micro);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  line-height: 1.5;
+}
+
+.consult-service-notice > svg {
+  flex-shrink: 0;
+}
+
+.consult-service-notice-copy {
+  flex: 1;
+  min-width: min(200px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.consult-service-notice-copy strong {
+  color: var(--text-high);
+  font-size: var(--type-small);
+}
+
+/* Chat + citations panel */
+.consult-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+
+.consult-thread-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.consult-sources-col {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .consult-layout {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+
+  .consult-sources-col {
+    position: sticky;
+    top: 84px;
+  }
+}
+
+.consult-sources {
+  padding: 0;
+  overflow: hidden;
+}
+
+.consult-sources-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: transparent;
+  border: none;
+  color: var(--text-high);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--type-small);
+  font-weight: 700;
+  text-align: left;
+}
+
+.consult-sources-toggle:hover {
+  background: var(--bg-subtle);
+}
+
+.consult-sources-toggle:focus-visible {
+  outline: 2px solid var(--gold-vivid);
+  outline-offset: -2px;
+}
+
+.consult-sources-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.consult-sources-chevron {
+  flex-shrink: 0;
+  color: var(--text-mid);
+  transition: transform 0.18s ease;
+}
+
+.consult-sources-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.consult-sources-body {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--type-micro);
+  color: var(--text-mid);
+}
+
+.consult-sources-empty {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.consult-sources-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.consult-sources-list li {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.consult-source-ref {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 3px;
+}
+
+.consult-source-ref strong {
+  color: var(--gold-vivid);
+  font-size: var(--type-micro);
+}
+
+.consult-source-ref span {
+  color: var(--text-low);
+}
+
+.consult-source-text {
+  margin: 0;
+  color: var(--text-mid);
+  font-style: italic;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.consult-sources-warn {
+  margin: 0;
+  color: var(--amber);
+  line-height: 1.45;
+}
+
+.consult-sources-validation {
+  margin: 0;
+  color: var(--text-low);
+  line-height: 1.45;
+}
+
+.consult-sources-open {
+  align-self: flex-start;
+  gap: 5px;
+  font-size: var(--type-micro);
+}
+
+@media (max-width: 640px) {
+  .consult-starters {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .consult-alert-strip {
+    padding: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .consult-starter-chip,
+  .consult-sources-chevron {
+    transition: none !important;
+  }
+}

@@ -3,11 +3,17 @@ import { IBM_Plex_Sans, Marcellus, JetBrains_Mono, Noto_Sans_Devanagari } from "
 import { LanguageProvider } from "@/context/LanguageContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { ChartProvider } from "@/context/ChartContext";
+import { DateModeProvider } from "@/context/DateModeContext";
 import { AuthModal } from "@/components/AuthModal";
 import { PricingModal } from "@/components/PricingModal";
 import { Starfield } from "@/components/Starfield";
 import "./globals.css";
 import "./patrika.css";
+import "./shell-extra.css";
+import "./timing-extra.css";
+import "./tables-extra.css";
+import "./birth-extra.css";
+import "./consult-extra.css";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -115,13 +121,15 @@ export default function RootLayout({
       <body suppressHydrationWarning>
         <Starfield />
         <LanguageProvider>
-          <AuthProvider>
-            <ChartProvider>
-              {children}
-              <AuthModal />
-              <PricingModal />
-            </ChartProvider>
-          </AuthProvider>
+          <DateModeProvider>
+            <AuthProvider>
+              <ChartProvider>
+                {children}
+                <AuthModal />
+                <PricingModal />
+              </ChartProvider>
+            </AuthProvider>
+          </DateModeProvider>
         </LanguageProvider>
       </body>
     </html>

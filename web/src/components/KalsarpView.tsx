@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Sun, ShieldAlert, Clock, Award, Activity } from "lucide-react";
+import { ShieldAlert, Clock, Award, Activity } from "lucide-react";
 import {
   BirthDataInput,
   KalsarpInput,
@@ -10,9 +10,11 @@ import {
 } from "@/lib/types";
 import { fetchKalsarp } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
+import { ChartRequiredState } from "@/components/EmptyState";
 
 interface Props {
   birth?: BirthDataInput;
+  onCreateChart?: () => void;
 }
 
 const CLASSIFICATION_STYLE: Record<string, { color: string; bg: string; border: string }> = {
@@ -33,7 +35,7 @@ const CLASSIFICATION_STYLE: Record<string, { color: string; bg: string; border: 
   },
 };
 
-export const KalsarpView: React.FC<Props> = ({ birth }: Props) => {
+export const KalsarpView: React.FC<Props> = ({ birth, onCreateChart }: Props) => {
   const { t, lang, num } = useLanguage();
   const [report, setReport] = useState<KalsarpReport | null>(null);
   const [loading, setLoading] = useState(false);
@@ -82,17 +84,7 @@ export const KalsarpView: React.FC<Props> = ({ birth }: Props) => {
   if (!birth) {
     return (
       <div style={{ maxWidth: "var(--size-container)", margin: "0 auto", width: "100%" }}>
-        <div className="card" style={{ padding: "var(--space-8)", textAlign: "center" }}>
-          <Sun size={32} color="var(--gold-vivid)" style={{ margin: "0 auto var(--space-3)" }} />
-          <h3 style={{ fontSize: "var(--type-heading)", color: "var(--gold-vivid)", marginBottom: "var(--space-1)" }}>
-            Kalsarp Dosha Analyzer
-          </h3>
-          <p style={{ color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
-            Enter your birth parameters to detect whether classical planets are hemmed between Rahu and Ketu,
-            and identify the Kalsarp type (Anant, Kulik, Vasuki, Shankhpal, Padma, Mahapadma, Takshak,
-            Karkotak, Shankhachur, Ghatak, Vishdhar, Sheshnag).
-          </p>
-        </div>
+        <ChartRequiredState onCreateChart={onCreateChart} />
       </div>
     );
   }

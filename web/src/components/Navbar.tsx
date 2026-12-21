@@ -5,6 +5,7 @@ import { Activity, Calendar, Compass, Crown, Eye, Heart, LayoutGrid, LogIn, LogO
 import type { WorkspaceId } from "@/lib/workspaceRouting";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageToggle } from "@/components/LanguageToggle";
+import { DateModeToggle } from "@/components/DateModeToggle";
 import { NakshatraLogo } from "@/components/NakshatraLogo";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
@@ -96,6 +97,7 @@ export const Navbar: React.FC<Props> = ({
 
       {/* Utility controls */}
       <div className="header-actions">
+        <DateModeToggle />
         <LanguageToggle />
         <ThemeToggle />
         <span className="header-divider" aria-hidden="true" />
@@ -105,7 +107,8 @@ export const Navbar: React.FC<Props> = ({
               type="button"
               onClick={openPricingModal}
               className="native-btn header-btn"
-              title="Subscription plan"
+              aria-label={user.tier === "pro" ? (isNe ? "प्रो योजना" : "Pro plan") : (isNe ? "प्रो लिनुहोस्" : "Go Pro")}
+              title={isNe ? "सदस्यता योजना" : "Subscription plan"}
             >
               <Crown size={13} aria-hidden="true" />
               <span>{user.tier === "pro" ? (isNe ? "प्रो" : "Pro") : (isNe ? "प्रो लिनुहोस्" : "Go Pro")}</span>
@@ -118,15 +121,21 @@ export const Navbar: React.FC<Props> = ({
               type="button"
               onClick={logout}
               className="native-btn header-icon-btn"
-              aria-label="Sign out"
-              title="Sign out"
+              aria-label={isNe ? "साइन आउट" : "Sign out"}
+              title={isNe ? "साइन आउट" : "Sign out"}
             >
               <LogOut size={14} aria-hidden="true" />
             </button>
           </>
         ) : (
           <>
-            <button type="button" onClick={openAuthModal} className="native-btn header-btn">
+            <button
+              type="button"
+              onClick={openAuthModal}
+              className="native-btn header-btn header-signin-btn"
+              aria-label={isNe ? "साइन इन" : "Sign in"}
+              title={isNe ? "साइन इन" : "Sign in"}
+            >
               <LogIn size={13} aria-hidden="true" />
               <span>{isNe ? "साइन इन" : "Sign in"}</span>
             </button>

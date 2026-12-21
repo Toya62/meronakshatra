@@ -1,0 +1,549 @@
+/* Styles for the birth form wizard, place picker, saved-chart compare,
+   compact native bar and small chart labels (UI polish round). */
+
+/* ─── Birth form: 3-step wizard ─────────────────────────────────────────── */
+.birth-stepper {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.birth-stepper-item {
+  min-width: 0;
+}
+.birth-stepper-btn {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-mid);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.birth-stepper-btn:disabled {
+  cursor: default;
+  opacity: 0.68;
+}
+.birth-stepper-item.is-active .birth-stepper-btn {
+  border-color: var(--gold-vivid);
+  background: var(--gold-dim);
+  color: var(--text-high);
+  opacity: 1;
+}
+.birth-stepper-item.is-done .birth-stepper-btn {
+  color: var(--text-high);
+}
+.birth-stepper-btn:focus-visible {
+  outline: 2px solid var(--gold-vivid);
+  outline-offset: 2px;
+}
+.birth-stepper-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-mid);
+}
+.birth-stepper-item.is-active .birth-stepper-num {
+  background: var(--gold-vivid);
+  border-color: var(--gold-vivid);
+  color: #1a1408;
+}
+.birth-stepper-item.is-done .birth-stepper-num {
+  background: var(--emerald-dim, rgba(16, 185, 129, 0.15));
+  border-color: var(--emerald, #10b981);
+  color: var(--emerald, #10b981);
+}
+.birth-stepper-label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+}
+.birth-stepper-kicker {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-low);
+}
+.birth-stepper-text {
+  font-size: 0.84rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.birth-form-step {
+  grid-template-columns: minmax(0, 1fr);
+}
+.birth-step-panel {
+  min-width: 0;
+}
+
+/* Visible "I do not know my birth time" option */
+.birth-form-card label.birth-unknown-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  font-size: 0.84rem !important;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-high) !important;
+  cursor: pointer;
+}
+.birth-form-grid .birth-unknown-toggle input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  margin: 1px 0 0;
+  flex: 0 0 auto;
+  accent-color: var(--gold-vivid);
+}
+.birth-unknown-toggle:focus-within {
+  outline: 2px solid var(--gold-vivid);
+  outline-offset: 2px;
+}
+
+.birth-form-buttons-spacer {
+  flex: 1 1 auto;
+}
+.birth-next-btn,
+.birth-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.birth-back-btn {
+  border: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 640px) {
+  .birth-form-buttons-spacer {
+    display: none;
+  }
+  .birth-form-buttons .birth-back-btn {
+    order: 0;
+  }
+}
+@media (max-width: 360px) {
+  .birth-stepper-btn {
+    padding: 6px;
+    gap: 5px;
+  }
+  .birth-stepper-kicker {
+    display: none;
+  }
+  .birth-stepper-text {
+    font-size: 0.78rem;
+  }
+}
+
+/* ─── Place picker: recents, spinner, retry ─────────────────────────────── */
+.place-picker-input-wrap > .place-picker-spinner {
+  position: absolute;
+  top: calc(50% - 7px);
+  right: 38px;
+  pointer-events: none;
+}
+.place-picker-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 2px solid var(--border-subtle);
+  border-top-color: var(--gold-vivid);
+  animation: place-picker-spin 0.8s linear infinite;
+}
+.place-picker-spinner-inline {
+  position: static;
+}
+@keyframes place-picker-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.place-picker-status-loading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.place-picker-status.is-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.place-picker-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gold-border);
+  background: var(--gold-dim);
+  color: var(--gold-bright);
+  font-size: var(--type-micro);
+  font-weight: 600;
+  cursor: pointer;
+}
+.place-picker-retry:hover {
+  border-color: var(--gold-vivid);
+}
+.place-picker-retry:focus-visible,
+.place-picker-recent-clear:focus-visible,
+.place-picker-recent-remove:focus-visible {
+  outline: 2px solid var(--gold-vivid);
+  outline-offset: 1px;
+}
+.place-picker-recent {
+  display: flex;
+  flex-direction: column;
+}
+.place-picker-recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--type-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-low);
+}
+.place-picker-recent-clear {
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  color: var(--gold-bright);
+  font-size: var(--type-micro);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.place-picker-recent-row {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.place-picker-recent-row:last-child {
+  border-bottom: none;
+}
+.place-picker-recent-option {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-bottom: none;
+}
+.place-picker-recent-remove {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--border-subtle);
+  color: var(--text-low);
+  cursor: pointer;
+}
+.place-picker-recent-remove:hover {
+  color: var(--rose);
+  background: var(--bg-subtle);
+}
+
+/* ─── Saved chart comparison modal ──────────────────────────────────────── */
+.saved-compare-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--bg-overlay, rgba(0, 0, 0, 0.62));
+  backdrop-filter: blur(6px);
+}
+.saved-compare-dialog {
+  width: min(860px, 100%);
+  max-height: min(88vh, 880px);
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.saved-compare-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.saved-compare-head .modal-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.saved-compare-title {
+  margin: 4px 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text-high);
+}
+.saved-compare-pickers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.saved-compare-pickers label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: var(--type-micro);
+  font-weight: 600;
+  color: var(--text-mid);
+}
+.saved-compare-pickers select {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 7px 9px;
+  background: var(--bg-input, var(--bg-subtle));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-high);
+  font-size: var(--type-small);
+}
+.saved-compare-pickers select:focus-visible {
+  outline: 2px solid var(--gold-vivid);
+  outline-offset: 1px;
+}
+.saved-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.saved-compare-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+.saved-compare-col-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.saved-compare-col-head h3 {
+  margin: 0;
+  font-size: var(--type-body);
+  font-weight: 700;
+  color: var(--text-high);
+  overflow-wrap: anywhere;
+}
+.saved-compare-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.saved-compare-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.saved-compare-fact dt {
+  font-size: var(--type-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-low);
+}
+.saved-compare-fact dd {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-size: var(--type-small);
+  line-height: 1.4;
+  color: var(--text-high);
+  overflow-wrap: anywhere;
+}
+.saved-compare-fact-sub {
+  font-size: var(--type-micro);
+  color: var(--text-mid);
+}
+.saved-compare-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--rose);
+  border-radius: var(--radius-sm);
+  color: var(--rose);
+  font-size: var(--type-small);
+  line-height: 1.4;
+}
+.saved-compare-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 6px;
+  color: var(--text-mid);
+  font-size: var(--type-small);
+}
+.saved-compare-message,
+.saved-compare-col-missing {
+  margin: 4px 0;
+  color: var(--text-mid);
+  font-size: var(--type-small);
+}
+@media (max-width: 640px) {
+  .saved-compare-backdrop {
+    padding: 10px;
+    align-items: flex-end;
+  }
+  .saved-compare-dialog {
+    padding: 16px;
+    max-height: 90vh;
+  }
+  .saved-compare-pickers,
+  .saved-compare-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .saved-compare-title {
+    font-size: 1.15rem;
+  }
+}
+
+/* ─── Compact native bar on phones after scroll ─────────────────────────── */
+@media (max-width: 768px) {
+  .active-native-bar.is-compact {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    transition: padding 0.2s ease;
+  }
+  .active-native-bar.is-compact::-webkit-scrollbar {
+    display: none;
+  }
+  .active-native-bar.is-compact .active-native-facts {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+    gap: 4px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .active-native-bar.is-compact .active-native-facts > * {
+    flex: 0 0 auto;
+  }
+  .active-native-bar.is-compact .active-native-facts > *:not(.native-place):not(.tabular-nums) {
+    display: none;
+  }
+  .active-native-bar.is-compact .native-place {
+    max-width: 40vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .active-native-bar.is-compact .active-native-actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 4px;
+    width: auto;
+  }
+  .active-native-bar.is-compact .active-native-actions .native-btn {
+    flex: 0 0 auto;
+    width: auto;
+    height: 34px;
+    min-height: 34px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    grid-column: auto;
+  }
+  .active-native-bar.is-compact .active-native-actions .native-btn-accent {
+    min-height: 34px;
+    font-size: 0.75rem;
+    grid-column: auto;
+  }
+  .active-native-bar.is-compact .active-native-actions .native-btn-label {
+    display: none;
+  }
+  .active-native-bar.is-compact .active-native-actions select.native-btn {
+    max-width: 84px !important;
+    padding-right: 14px !important;
+  }
+}
+
+/* ─── Small chart labels at 320px ───────────────────────────────────────── */
+@media (max-width: 380px) {
+  .north-indian-svg .chart-sign-num {
+    font-size: 20px;
+  }
+  .north-indian-svg .chart-lagna-label {
+    font-size: 15.5px;
+    letter-spacing: 0.8px;
+  }
+  .north-indian-svg .chart-lagna-degree {
+    font-size: 13.5px;
+  }
+}
+
+/* ─── Reduced motion ────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .place-picker-spinner {
+    animation: none;
+  }
+  .active-native-bar,
+  .birth-stepper-btn,
+  .saved-compare-dialog,
+  .saved-compare-backdrop {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -7,11 +7,14 @@ import {
   type RawChartData,
 } from "./chartData.ts";
 import {
+  attachLazySubs,
   buildSookshmaPeriods,
   buildVimshottariRows,
+  canExpandSookshma,
   currentDashaPath,
   firstPratyantardashaKey,
   hasPratyantardashas,
+  pickCurrentPathRows,
   toggleExpandedKey,
 } from "./dashaTree.ts";
 import type { VimshottariData } from "./types.ts";
@@ -251,4 +254,74 @@ test("currentDashaPath returns null keys when the running AD is missing", () => 
   assert.equal(path?.adKey, null);
   assert.equal(path?.pdKey, null);
   assert.equal(currentDashaPath(null), null);
+});
+
+test("Sookshma children are built lazily, cached, and only on first read", () => {
+  let builds = 0;
+  const holder: { subs?: string[] } = {};
+  attachLazySubs(holder, () => {
+    builds += 1;
+    return ["child"];
+  });
+  assert.equal(builds, 0, "attachLazySubs must not build children up front");
+  assert.deepEqual(holder.subs, ["child"]);
+  assert.deepEqual(holder.subs, ["child"]);
+  assert.equal(builds, 1, "children must be cached after the first read");
+
+  const dashas = normalizeChartData(freshRawChart()).dashas as VimshottariData;
+  const rows = buildVimshottariRows(dashas, (lord) => lord);
+  let checked = 0;
+  for (const md of rows) {
+    for (const ad of md.subs ?? []) {
+      for (const pd of ad.subs ?? []) {
+        checked += 1;
+        assert.equal(typeof Object.getOwnPropertyDescriptor(pd, "subs")?.get, "function");
+        assert.equal(pd.hasChildren, true);
+        const first = pd.subs!;
+        // The fixture sends one Sookshma child under the running PD; the other
+        // PDs derive the full nine-lord cycle.
+        assert.ok(first.length > 0);
+        assert.equal(pd.subs, first, "Sookshma rows must be cached per PD row");
+      }
+    }
+  }
+  assert.ok(checked > 0);
+});
+
+test("canExpandSookshma rejects unknown lords and empty spans", () => {
+  assert.equal(
+    canExpandSookshma({ lord: "Rahu", start: "2026-12-01 06:30:00", end: "2027-01-24 12:00:00" }),
+    true,
+  );
+  assert.equal(
+    canExpandSookshma({ lord: "North Node", start: "2026-12-01", end: "2027-01-24" }),
+    true,
+  );
+  assert.equal(canExpandSookshma({ lord: "Unknown", start: "2026-01-01", end: "2026-02-01" }), false);
+  assert.equal(canExpandSookshma({ lord: "Sun", start: "2026-02-01", end: "2026-01-01" }), false);
+  assert.equal(canExpandSookshma({ lord: "Moon", start: "2026-01-01", end: "2026-02-01" }, "yogini"), true);
+});
+
+test("pickCurrentPathRows returns only the running MD -> AD -> PD -> Sookshma chain", () => {
+  const dashas = normalizeChartData(freshRawChart()).dashas as VimshottariData;
+  const rows = buildVimshottariRows(dashas, (lord) => lord);
+  const path = currentDashaPath(dashas);
+  assert.ok(path?.mdKey && path.adKey && path.pdKey);
+
+  const picked = pickCurrentPathRows(rows, path);
+  assert.equal(picked.length, 1);
+  assert.equal(picked[0].key, path.mdKey);
+  const md = picked[0];
+  assert.equal(md.subs?.length, 1);
+  assert.equal(md.subs?.[0].key, path.adKey);
+  assert.equal(md.subs?.[0].subs?.length, 1);
+  const pd = md.subs?.[0].subs?.[0];
+  assert.equal(pd?.key, path.pdKey);
+  // The fixture sends one Sookshma child for the running PD, so it is reused.
+  assert.equal(pd?.subs?.length, 1, "the running PD still shows its Sookshma children");
+  // The picked copies must not share the AD array with the full tree.
+  assert.notEqual(md.subs, rows.find((row) => row.key === path.mdKey)?.subs);
+
+  assert.deepEqual(pickCurrentPathRows(rows, null), []);
+  assert.deepEqual(pickCurrentPathRows(rows, { mdKey: "missing", adKey: null, pdKey: null }), []);
 });

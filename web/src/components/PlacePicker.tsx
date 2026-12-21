@@ -1,12 +1,52 @@
 "use client";
 
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { MapPin, Search, X } from "lucide-react";
 import type { PlaceResult } from "@/lib/types";
 import { searchPlaces } from "@/lib/api";
 import { formatCoordinates } from "@/lib/place";
 
 type SearchStatus = "idle" | "searching" | "done" | "empty" | "error";
+
+const RECENT_PLACES_KEY = "nakshatra_recent_places";
+const MAX_RECENT_PLACES = 5;
+const SLOW_SEARCH_MS = 6000;
+
+function isValidPlace(value: unknown): value is PlaceResult {
+  if (!value || typeof value !== "object") return false;
+  const p = value as Record<string, unknown>;
+  return (
+    typeof p.name === "string" &&
+    p.name.trim().length > 0 &&
+    typeof p.latitude === "number" &&
+    Number.isFinite(p.latitude) &&
+    typeof p.longitude === "number" &&
+    Number.isFinite(p.longitude) &&
+    typeof p.timezone === "string" &&
+    p.timezone.trim().length > 0
+  );
+}
+
+function readRecentPlaces(): PlaceResult[] {
+  try {
+    const raw = localStorage.getItem(RECENT_PLACES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isValidPlace).slice(0, MAX_RECENT_PLACES);
+  } catch {
+    return [];
+  }
+}
+
+function samePlace(a: PlaceResult, b: PlaceResult): boolean {
+  return (
+    a.name === b.name &&
+    Math.abs(a.latitude - b.latitude) < 1e-6 &&
+    Math.abs(a.longitude - b.longitude) < 1e-6 &&
+    a.timezone === b.timezone
+  );
+}
 
 interface Props {
   value: PlaceResult | null;
@@ -45,15 +85,23 @@ export const PlacePicker: React.FC<Props> = ({
   const [suggestions, setSuggestions] = useState<PlaceResult[]>([]);
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<SearchStatus>("idle");
+  const [slow, setSlow] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [recentPlaces, setRecentPlaces] = useState<PlaceResult[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const slowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seqRef = useRef(0);
+  const lastQueryRef = useRef("");
   const lastValueRef = useRef<PlaceResult | null>(value);
   const listId = useId();
   const generatedId = useId();
   const fieldId = inputId || `place-search-${generatedId.replace(/:/g, "")}`;
+
+  useEffect(() => {
+    setRecentPlaces(readRecentPlaces());
+  }, []);
 
   // Reflect an externally supplied place (for example a saved chart) in the
   // input, and clear the text when the parent clears a previously set place.
@@ -78,39 +126,109 @@ export const PlacePicker: React.FC<Props> = ({
     return () => {
       document.removeEventListener("mousedown", onDocMouseDown);
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
     };
   }, []);
+
+  const clearSearchTimers = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (slowTimerRef.current) {
+      clearTimeout(slowTimerRef.current);
+      slowTimerRef.current = null;
+    }
+  }, []);
+
+  const rememberPlace = useCallback((place: PlaceResult) => {
+    setRecentPlaces((prev) => {
+      const next = [place, ...prev.filter((item) => !samePlace(item, place))].slice(0, MAX_RECENT_PLACES);
+      try {
+        localStorage.setItem(RECENT_PLACES_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const removeRecentPlace = (place: PlaceResult) => {
+    setRecentPlaces((prev) => {
+      const next = prev.filter((item) => !samePlace(item, place));
+      try {
+        if (next.length === 0) localStorage.removeItem(RECENT_PLACES_KEY);
+        else localStorage.setItem(RECENT_PLACES_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const clearRecentPlaces = () => {
+    setRecentPlaces([]);
+    try {
+      localStorage.removeItem(RECENT_PLACES_KEY);
+    } catch {}
+    inputRef.current?.focus();
+  };
+
+  const scheduleSearch = useCallback(
+    (trimmed: string, delayMs: number) => {
+      clearSearchTimers();
+      const seq = ++seqRef.current;
+      lastQueryRef.current = trimmed;
+      setStatus("searching");
+      setSlow(false);
+      setOpen(true);
+      setActiveIndex(-1);
+      slowTimerRef.current = setTimeout(() => {
+        if (seq === seqRef.current) setSlow(true);
+      }, SLOW_SEARCH_MS);
+      timerRef.current = setTimeout(async () => {
+        try {
+          const results = await searchPlaces(trimmed, 6);
+          if (seq !== seqRef.current) return;
+          setSuggestions(results);
+          setStatus(results.length > 0 ? "done" : "empty");
+          setOpen(true);
+        } catch {
+          if (seq !== seqRef.current) return;
+          setSuggestions([]);
+          setStatus("error");
+          setOpen(true);
+        } finally {
+          if (seq === seqRef.current) {
+            setSlow(false);
+            if (slowTimerRef.current) {
+              clearTimeout(slowTimerRef.current);
+              slowTimerRef.current = null;
+            }
+          }
+        }
+      }, delayMs);
+    },
+    [clearSearchTimers]
+  );
+
+  const retrySearch = () => {
+    const trimmed = (lastQueryRef.current || query).trim();
+    if (trimmed.length < 2) return;
+    scheduleSearch(trimmed, 0);
+  };
 
   const updateQuery = (next: string) => {
     setQuery(next);
     onQueryChange?.(next);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    const seq = ++seqRef.current;
+    clearSearchTimers();
+    setSlow(false);
     const trimmed = next.trim();
     if (trimmed.length < 2) {
+      seqRef.current += 1;
       setSuggestions([]);
       setStatus("idle");
-      setOpen(false);
       setActiveIndex(-1);
+      setOpen(recentPlaces.length > 0);
       return;
     }
-    setStatus("searching");
-    setOpen(true);
-    setActiveIndex(-1);
-    timerRef.current = setTimeout(async () => {
-      try {
-        const results = await searchPlaces(trimmed, 6);
-        if (seq !== seqRef.current) return;
-        setSuggestions(results);
-        setStatus(results.length > 0 ? "done" : "empty");
-        setOpen(true);
-      } catch {
-        if (seq !== seqRef.current) return;
-        setSuggestions([]);
-        setStatus("error");
-        setOpen(true);
-      }
-    }, 220);
+    scheduleSearch(trimmed, 220);
   };
 
   const handleInput = (next: string) => {
@@ -122,7 +240,7 @@ export const PlacePicker: React.FC<Props> = ({
   };
 
   const handleClear = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
+    clearSearchTimers();
     seqRef.current += 1;
     lastValueRef.current = null;
     setQuery("");
@@ -130,20 +248,23 @@ export const PlacePicker: React.FC<Props> = ({
     onChange(null);
     setSuggestions([]);
     setStatus("idle");
-    setOpen(false);
+    setSlow(false);
+    setOpen(recentPlaces.length > 0);
     setActiveIndex(-1);
     inputRef.current?.focus();
   };
 
   const selectPlace = (place: PlaceResult) => {
-    if (timerRef.current) clearTimeout(timerRef.current);
+    clearSearchTimers();
     seqRef.current += 1;
     lastValueRef.current = place;
     setQuery(place.name);
     onQueryChange?.(place.name);
     onChange(place);
+    rememberPlace(place);
     setSuggestions([]);
     setStatus("idle");
+    setSlow(false);
     setOpen(false);
     setActiveIndex(-1);
   };
@@ -178,9 +299,12 @@ export const PlacePicker: React.FC<Props> = ({
     }
   };
 
-  const showMenu = open && query.trim().length >= 2;
+  const queryReady = query.trim().length >= 2;
+  const showRecentMenu = open && !queryReady && recentPlaces.length > 0;
+  const showSearchMenu = open && queryReady;
+  const showMenu = showSearchMenu || showRecentMenu;
   const activeOptionId =
-    showMenu && activeIndex >= 0 ? `${listId}-option-${activeIndex}` : undefined;
+    showSearchMenu && activeIndex >= 0 ? `${listId}-option-${activeIndex}` : undefined;
 
   return (
     <div className={`place-picker${compact ? " is-compact" : ""}`} ref={rootRef}>
@@ -201,17 +325,22 @@ export const PlacePicker: React.FC<Props> = ({
           aria-activedescendant={activeOptionId}
           aria-label={label}
           aria-invalid={error ? true : undefined}
+          aria-busy={status === "searching"}
           autoComplete="off"
           spellCheck={false}
           value={query}
           onChange={(event) => handleInput(event.target.value)}
           onFocus={() => {
             if (suggestions.length > 0 || status === "error") setOpen(true);
+            else if (!queryReady && recentPlaces.length > 0) setOpen(true);
           }}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           className="place-picker-input"
         />
+        {status === "searching" && (
+          <span className="place-picker-spinner" aria-hidden="true" />
+        )}
         {query ? (
           <button
             type="button"
@@ -226,27 +355,98 @@ export const PlacePicker: React.FC<Props> = ({
       </div>
 
       {showMenu && (
-        <div className="place-picker-menu" id={listId} role="listbox" aria-label={isNe ? "स्थान सुझावहरू" : "Place suggestions"}>
-          {status === "searching" && (
-            <div className="place-picker-status" role="status">
-              {isNe ? "स्थान खोजिँदैछ..." : "Searching places..."}
+        <div
+          className="place-picker-menu"
+          id={listId}
+          role={showSearchMenu ? "listbox" : "group"}
+          aria-label={isNe ? "स्थान सुझावहरू" : "Place suggestions"}
+          aria-busy={status === "searching"}
+        >
+          {showRecentMenu && (
+            <div className="place-picker-recent">
+              <div className="place-picker-recent-head">
+                <span>{isNe ? "हालै छानिएका स्थानहरू" : "Recent places"}</span>
+                <button
+                  type="button"
+                  onClick={clearRecentPlaces}
+                  className="place-picker-recent-clear"
+                >
+                  {isNe ? "सबै हटाउनुहोस्" : "Clear all"}
+                </button>
+              </div>
+              {recentPlaces.map((place) => (
+                <div
+                  key={`${place.name}-${place.latitude}-${place.longitude}`}
+                  className="place-picker-recent-row"
+                >
+                  <button
+                    type="button"
+                    className="place-picker-option place-picker-recent-option"
+                    onClick={() => selectPlace(place)}
+                  >
+                    <span className="place-picker-option-name">{place.name}</span>
+                    <span className="place-picker-option-meta">
+                      {formatCoordinates(place.latitude, place.longitude)} · {place.timezone}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="place-picker-recent-remove"
+                    onClick={() => removeRecentPlace(place)}
+                    aria-label={
+                      isNe
+                        ? `${place.name} हालैका स्थानबाट हटाउनुहोस्`
+                        : `Remove ${place.name} from recent places`
+                    }
+                    title={isNe ? "हटाउनुहोस्" : "Remove"}
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
             </div>
           )}
-          {status === "empty" && (
+
+          {showSearchMenu && status === "searching" && (
+            <div className="place-picker-status place-picker-status-loading" role="status">
+              <span className="place-picker-spinner place-picker-spinner-inline" aria-hidden="true" />
+              <span>
+                {slow
+                  ? isNe
+                    ? "स्थान खोज सामान्यभन्दा ढिलो भइरहेको छ..."
+                    : "Place search is taking longer than usual..."
+                  : isNe
+                    ? "स्थान खोजिँदैछ..."
+                    : "Searching places..."}
+              </span>
+              {slow && (
+                <button type="button" onClick={retrySearch} className="place-picker-retry">
+                  {isNe ? "फेरि प्रयास गर्नुहोस्" : "Try again"}
+                </button>
+              )}
+            </div>
+          )}
+          {showSearchMenu && status === "empty" && (
             <div className="place-picker-status" role="status">
               {isNe
                 ? "यो नामको स्थान भेटिएन। हिज्जे जाँच्नुहोस् वा अक्षांश/देशान्तर आफैँ भर्नुहोस्।"
                 : "No place found. Check the spelling, or enter coordinates manually."}
             </div>
           )}
-          {status === "error" && (
+          {showSearchMenu && status === "error" && (
             <div className="place-picker-status is-error" role="alert">
-              {isNe
-                ? "स्थान खोज उपलब्ध छैन। सम्पर्क जाँच्नुहोस् वा अक्षांश/देशान्तर आफैँ भर्नुहोस्।"
-                : "Place search is unavailable. Check your connection, or enter coordinates manually."}
+              <span>
+                {isNe
+                  ? "स्थान खोज उपलब्ध छैन। सम्पर्क जाँच्नुहोस् वा अक्षांश/देशान्तर आफैँ भर्नुहोस्।"
+                  : "Place search is unavailable. Check your connection, or enter coordinates manually."}
+              </span>
+              <button type="button" onClick={retrySearch} className="place-picker-retry">
+                {isNe ? "फेरि प्रयास गर्नुहोस्" : "Try again"}
+              </button>
             </div>
           )}
-          {status === "done" &&
+          {showSearchMenu &&
+            status === "done" &&
             suggestions.map((place, index) => (
               <button
                 key={`${place.name}-${place.latitude}-${place.longitude}-${index}`}

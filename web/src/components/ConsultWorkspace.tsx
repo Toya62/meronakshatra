@@ -13,6 +13,7 @@ interface Props {
   onSubTabChange: (tab: string) => void;
   birthData: BirthDataInput;
   hasChart: boolean;
+  onCreateChart?: () => void;
 }
 
 export const ConsultWorkspace: React.FC<Props> = ({
@@ -20,6 +21,7 @@ export const ConsultWorkspace: React.FC<Props> = ({
   onSubTabChange,
   birthData,
   hasChart,
+  onCreateChart,
 }) => {
   const { lang } = useLanguage();
   const isNe = lang === "ne";
@@ -56,6 +58,7 @@ export const ConsultWorkspace: React.FC<Props> = ({
       {activeSub === "remedies" && (
         <RemediesView
           birth={hasChart ? birthData : undefined}
+          onCreateChart={onCreateChart}
           onConsultClick={(prompt) => {
             setPendingQuestion(prompt);
             onSubTabChange("ask");

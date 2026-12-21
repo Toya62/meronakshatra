@@ -7,12 +7,14 @@ import { WorkspaceTabs, WorkspaceTabItem } from "@/components/WorkspaceTabs";
 import { CompatibilityView } from "@/components/CompatibilityView";
 import { DoshasView } from "@/components/DoshasView";
 import { KalsarpView } from "@/components/KalsarpView";
+import { ChartRequiredState } from "@/components/EmptyState";
 
 interface Props {
   subTab: string;
   onSubTabChange: (tab: string) => void;
   birthData: BirthDataInput;
   hasChart: boolean;
+  onCreateChart?: () => void;
 }
 
 export const MilanWorkspace: React.FC<Props> = ({
@@ -20,6 +22,7 @@ export const MilanWorkspace: React.FC<Props> = ({
   onSubTabChange,
   birthData,
   hasChart,
+  onCreateChart,
 }) => {
   const { lang } = useLanguage();
   const isNe = lang === "ne";
@@ -46,13 +49,23 @@ export const MilanWorkspace: React.FC<Props> = ({
       {activeSub === "compatibility" && <CompatibilityView defaultBride={birthData} />}
 
       {activeSub === "doshas" && (
-        <DoshasView
-          birth={hasChart ? birthData : undefined}
-          onOpenKalsarp={() => onSubTabChange("kalsarp")}
-        />
+        hasChart ? (
+          <DoshasView
+            birth={birthData}
+            onOpenKalsarp={() => onSubTabChange("kalsarp")}
+          />
+        ) : (
+          <ChartRequiredState onCreateChart={onCreateChart} />
+        )
       )}
 
-      {activeSub === "kalsarp" && <KalsarpView birth={hasChart ? birthData : undefined} />}
+      {activeSub === "kalsarp" && (
+        hasChart ? (
+          <KalsarpView birth={birthData} />
+        ) : (
+          <ChartRequiredState onCreateChart={onCreateChart} />
+        )
+      )}
     </div>
   );
 };

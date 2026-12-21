@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/Skeleton";
 import { Compass, ShieldCheck, CheckCircle2, Calendar } from "lucide-react";
 import { houseLabels } from "@/lib/houseLabels";
 import { useLanguage } from "@/context/LanguageContext";
+import { useDateMode } from "@/context/DateModeContext";
 import { formatSadeSatiPhase } from "@/lib/i18n/formatters";
 
 interface Props {
@@ -37,6 +38,7 @@ const HOUSE_CENTRES: [number, number][] = [
 
 export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialScan, transitDate: controlledDate, onTransitDateChange }) => {
   const { t, lang, num, deg } = useLanguage();
+  const { fmtDate } = useDateMode();
   const [internalDate, setInternalDate] = useState(() => new Date().toISOString().split("T")[0]);
   const transitDate = controlledDate ?? internalDate;
   const setTransitDate = (next: string) => { setInternalDate(next); onTransitDateChange?.(next); };
@@ -164,6 +166,9 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
           <label className="timing-toolbar-start" htmlFor="transit-date">
             <Calendar size={13} aria-hidden="true" /> {t.transits.transitDate}
           </label>
+          <span className="transit-date-active" aria-live="polite" title={t.transits.evaluationDate}>
+            {fmtDate(transitDate)}
+          </span>
           <button type="button" className="chip" onClick={() => stepMonth(-1)} aria-label={t.transits.monthBack}>
             {t.transits.monthBackShort}
           </button>
@@ -284,7 +289,7 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
               )}
               {sadePeriod && (
                 <p className="timing-date sade-period">
-                  {t.transits.period}: {num(sadePeriod.start)} → {num(sadePeriod.end)}
+                  {t.transits.period}: {fmtDate(sadePeriod.start)} → {fmtDate(sadePeriod.end)}
                 </p>
               )}
 
@@ -324,8 +329,8 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                 return (
                   <p className="timing-small">
                     {running
-                      ? t.transits.runningUntil.replace("{date}", num(next.end))
-                      : t.transits.nextWindow.replace("{start}", num(next.start)).replace("{end}", num(next.end))}
+                      ? t.transits.runningUntil.replace("{date}", fmtDate(next.end))
+                      : t.transits.nextWindow.replace("{start}", fmtDate(next.start)).replace("{end}", fmtDate(next.end))}
                   </p>
                 );
               })()}
@@ -552,14 +557,14 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                           ) : null}
                         </span>
                         <span className="timing-date">
-                          {num(e.date.slice(0, 10))}
+                          {fmtDate(e.date)}
                         </span>
                       </div>
                     ))}
                   </div>
                   {nextChandra && (
                     <p className="timing-small">
-                      {t.transits.chandrashtama.replace("{start}", num(nextChandra.start_date.slice(0, 10))).replace("{end}", num(nextChandra.end_date.slice(0, 10)))}
+                      {t.transits.chandrashtama.replace("{start}", fmtDate(nextChandra.start_date)).replace("{end}", fmtDate(nextChandra.end_date))}
                     </p>
                   )}
                 </>
@@ -603,7 +608,7 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                           {isCurrent && <span className="badge badge-gold">{t.transits.now}</span>}
                         </span>
                         <span className="timing-date">
-                          {num(p.start)} → {num(p.end)}
+                          {fmtDate(p.start)} → {fmtDate(p.end)}
                         </span>
                       </div>
                     );
@@ -626,7 +631,7 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                             {isCurrent && <span className="badge badge-gold">{t.transits.now}</span>}
                           </span>
                           <span className="timing-date">
-                            {num(w.start)} → {num(w.end)}
+                            {fmtDate(w.start)} → {fmtDate(w.end)}
                           </span>
                         </div>
                       );

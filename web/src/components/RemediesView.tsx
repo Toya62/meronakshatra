@@ -6,7 +6,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { BirthDataInput, RemediesReport } from "@/lib/types";
 import { fetchRemedies, fetchRemedyPlan, fetchSavedRemedyPlan, type RemedyPlan } from "@/lib/api";
-import { EmptyState } from "./EmptyState";
+import { ChartRequiredState } from "./EmptyState";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   ShieldCheck,
@@ -21,9 +21,10 @@ import {
 interface Props {
   birth?: BirthDataInput;
   onConsultClick?: (prompt: string) => void;
+  onCreateChart?: () => void;
 }
 
-export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
+export const RemediesView: React.FC<Props> = ({ birth, onConsultClick, onCreateChart }) => {
   const { t, lang, num } = useLanguage();
   const [report, setReport] = useState<RemediesReport | null>(null);
   const [loading, setLoading] = useState(false);
@@ -99,11 +100,7 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick }) => {
   if (!birth) {
     return (
       <div style={{ maxWidth: "var(--size-container)", margin: "0 auto", width: "100%" }}>
-        <EmptyState
-          title={t.remedies.emptyTitle}
-          description={t.remedies.emptyDesc}
-          icon={ShieldCheck}
-        />
+        <ChartRequiredState onCreateChart={onCreateChart} description={t.remedies.emptyDesc} />
       </div>
     );
   }

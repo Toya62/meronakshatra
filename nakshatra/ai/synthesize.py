@@ -63,6 +63,13 @@ from nakshatra.ai.validate import ValidationResult, validate_answer
 
 logger = logging.getLogger(__name__)
 
+# User-facing, non-fatal notice shown when every configured AI provider failed
+# and the answer fell back to the deterministic classical-reference list.
+AI_UNAVAILABLE_NOTICE = (
+    "The AI service is busy or unavailable. Showing classical references instead. "
+    "Please retry shortly."
+)
+
 _ROUTER_STATE_LOCK = threading.Lock()
 _MODEL_COOLDOWN_UNTIL: dict[str, float] = {}
 _DISCOVERED_MODELS_CACHE: dict[str, tuple[float, list[str]]] = {}
@@ -182,10 +189,35 @@ class Answer(BaseModel):
     # that do not match the chart context and for dropped citations.
     # None for answers that were not LLM-validated (e.g. fallback).
     validation: ValidationResult | None = None
+    # Why the deterministic classical-reference fallback was used instead of an
+    # LLM answer (provider error such as 429/503/invalid key). None when an LLM
+    # produced the answer or no provider was configured.
+    fallback_reason: str | None = None
 
 
 class BaseSynthesizer(ABC):
-    """Interface for answer synthesizers."""
+    """Interface for answer synthesizers.
+
+    Fallback visibility contract (read by the API layer after each call):
+
+    - ``last_notice``: user-facing notice when the last call fell back because
+      an AI provider failed, else ``None``. Use ``pop_fallback_notice()`` to
+      read and clear it.
+    - ``last_fallback_reason``: diagnostic reason for the fallback (provider
+      label + error), else ``None``.
+    - ``fallback_used``: ``True`` when the last call returned fallback output
+      because the AI provider failed.
+    """
+
+    last_notice: str | None = None
+    last_fallback_reason: str | None = None
+    fallback_used: bool = False
+
+    def pop_fallback_notice(self) -> str | None:
+        """Return and clear the notice for the last AI-provider fallback."""
+        notice = getattr(self, "last_notice", None)
+        self.last_notice = None
+        return notice
 
     @abstractmethod
     def synthesize(
@@ -732,6 +764,9 @@ class LLMSynthesizer(BaseSynthesizer):
         self._api_key = api_key
         self._base_url = base_url
         self._client: Any = None
+        self.last_notice = None
+        self.last_fallback_reason = None
+        self.fallback_used = False
 
     def synthesize(
         self,
@@ -747,6 +782,9 @@ class LLMSynthesizer(BaseSynthesizer):
             question, results, birth_context, language=language, intent=intent, chat_history=chat_history
         )
         sys_prompt = get_system_prompt(language, intent=intent, ui_mode=ui_mode)
+        self.last_notice = None
+        self.last_fallback_reason = None
+        self.fallback_used = False
         try:
             try:
                 text = self._complete(prompt, system_prompt=sys_prompt)
@@ -796,12 +834,15 @@ class LLMSynthesizer(BaseSynthesizer):
                     else ("OpenAI" if self.provider == "openai" else "Gemini")
                 )
             )
+            self.last_notice = AI_UNAVAILABLE_NOTICE
+            self.last_fallback_reason = f"{notice_prefix} ({self.model}): {e}"
+            self.fallback_used = True
             if ui_mode == "openui":
                 notice_str = (
                     f"{notice_prefix} service temporarily unavailable ({e}). "
                     "Retrieved classical scriptural citations."
                 )
-                return fb.synthesize(
+                ans = fb.synthesize(
                     question,
                     results,
                     birth_context,
@@ -809,11 +850,14 @@ class LLMSynthesizer(BaseSynthesizer):
                     ui_mode="openui",
                     notice=notice_str,
                 )
+                ans.fallback_reason = self.last_fallback_reason
+                return ans
             ans = fb.synthesize(question, results, birth_context, language=language, ui_mode=ui_mode)
             ans.answer = (
                 f"*[Notice: {notice_prefix} service temporarily unavailable ({e}). "
                 "Retrieved classical scriptural citations:]*\n\n" + ans.answer
             )
+            ans.fallback_reason = self.last_fallback_reason
             return ans
 
     def _complete(self, prompt: str, system_prompt: str = SYSTEM_PROMPT) -> str:
@@ -1079,6 +1123,9 @@ class LLMSynthesizer(BaseSynthesizer):
         # partial LLM tokens. Buffer the count: the fallback may only be
         # yielded when ZERO tokens were produced; otherwise end the stream
         # with a short interruption notice and no second answer.
+        self.last_notice = None
+        self.last_fallback_reason = None
+        self.fallback_used = False
         yielded = 0
         try:
             if self.provider == "google":
@@ -1094,6 +1141,7 @@ class LLMSynthesizer(BaseSynthesizer):
                 yielded += 1
                 yield token
         except Exception as e:
+            self.last_fallback_reason = f"{notice_prefix} ({self.model}): {e}"
             if yielded > 0:
                 yield (
                     "\n\n*[Notice: "
@@ -1101,6 +1149,8 @@ class LLMSynthesizer(BaseSynthesizer):
                     "the answer above is incomplete. Please try again.]*"
                 )
                 return
+            self.last_notice = AI_UNAVAILABLE_NOTICE
+            self.fallback_used = True
             fb = FallbackSynthesizer()
             if ui_mode == "openui":
                 notice_str = (

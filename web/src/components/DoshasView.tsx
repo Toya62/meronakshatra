@@ -7,6 +7,7 @@ import { BirthDataInput, SadeSatiScanReport } from "@/lib/types";
 import { DoshaCenterReport, fetchDoshas, fetchSadeSatiScan } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { houseLabels } from "@/lib/houseLabels";
+import { formatSadeSatiPhase } from "@/lib/i18n/formatters";
 import { EmptyState } from "./EmptyState";
 
 interface Props {
@@ -68,6 +69,11 @@ export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp }) => {
   const translateSign = (s: string) =>
     isNe ? t.zodiac.signs[s as keyof typeof t.zodiac.signs] || s : s;
   const labels = houseLabels(isNe);
+  const sadePhaseLabels = {
+    rising: t.transits.phaseRising,
+    peak: t.transits.phasePeak,
+    setting: t.transits.phaseSetting,
+  };
   const todayStr = new Date().toISOString().slice(0, 10);
   const currentSadePeriod = scan?.sade_sati_periods.find((p) => p.start <= todayStr && todayStr <= p.end);
   const nextSadePeriod = scan?.sade_sati_periods.find((p) => p.start > todayStr);
@@ -218,7 +224,7 @@ export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp }) => {
             </div>
 
             <div style={{ fontSize: "var(--type-small)", color: "var(--text-high)", fontWeight: 500 }}>
-              {report.sade_sati.phase}
+              {formatSadeSatiPhase(report.sade_sati.phase, sadePhaseLabels)}
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-2)", borderTop: "1px solid var(--border-subtle)", paddingTop: "var(--space-2)", fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>
@@ -249,7 +255,7 @@ export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp }) => {
                     </div>
                     {shownSadePeriods.map((p, idx) => (
                       <div key={`${p.start}-${idx}`} style={{ display: "flex", justifyContent: "space-between", gap: "var(--space-2)", flexWrap: "wrap" }}>
-                        <span>{p.phase} · {translateSign(p.saturn_sign)}</span>
+                        <span>{formatSadeSatiPhase(p.phase, sadePhaseLabels)} · {translateSign(p.saturn_sign)}</span>
                         <span className="timing-date" style={{ fontVariantNumeric: "tabular-nums" }}>{num(p.start)} → {num(p.end)}</span>
                       </div>
                     ))}

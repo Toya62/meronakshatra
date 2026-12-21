@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import tempfile
 import secrets
 import sys
 from pathlib import Path
@@ -61,7 +62,11 @@ def _assert_safe_target(db_path: Path) -> None:
             "at a local/dev database (never production)."
         )
     resolved = db_path.resolve()
-    allowed_roots = [(ROOT / "data").resolve(), Path("/tmp").resolve()]
+    allowed_roots = [
+        (ROOT / "data").resolve(),
+        Path("/tmp").resolve(),
+        Path(tempfile.gettempdir()).resolve(),
+    ]
     if not any(resolved == r or r in resolved.parents for r in allowed_roots):
         raise SystemExit(
             f"Refusing to seed non-local database path: {resolved}. "

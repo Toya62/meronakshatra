@@ -1,13 +1,18 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { BirthDataInput, BikramSambatDate, PlaceResult, TimezoneOffsetInfo } from "@/lib/types";
+import { BirthDataInput, BirthTimeConfidence, BikramSambatDate, PlaceResult, TimezoneOffsetInfo } from "@/lib/types";
 import { searchPlaces, fetchTimezoneOffset } from "@/lib/api";
-import { MapPin, Calendar, Clock, Settings, Check, Globe, Compass, Sliders, Shuffle } from "lucide-react";
+import { MapPin, Calendar, Clock, Settings, Check, Globe, Compass, Sliders, Shuffle, AlertTriangle, RotateCcw, ShieldCheck } from "lucide-react";
 import { DEFAULT_LOCATION } from "@/config/defaults";
 import { getCalendarSystem, setCalendarSystem, convertAdToBs, convertBsToAd, CalendarSystem } from "@/lib/calendar";
 import { useLanguage } from "@/context/LanguageContext";
 import { getRandomBirthData } from "@/lib/randomBirth";
+import {
+  validateBirthData,
+  checkHistoricalTzWarning,
+  detectCalendarEdgeWarning,
+} from "@/lib/birthValidation";
 
 export const NEPALI_MONTHS = [
   { index: 1, name_en: "Baishakh", name_ne: "वैशाख" },
@@ -83,6 +88,28 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
 
   const [ayanamsa, setAyanamsa] = useState(initialData?.ayanamsa || "jhora_lahiri");
   const [houseSystem, setHouseSystem] = useState(initialData?.house_system || "WholeSign");
+  const [confidence, setConfidence] = useState<BirthTimeConfidence>(initialData?.birth_time_confidence || "exact");
+  const [tzVerified, setTzVerified] = useState(false);
+  const [conversionFailed, setConversionFailed] = useState(false);
+
+  interface FormSnapshot {
+    year: string;
+    month: string;
+    day: string;
+    hour: string;
+    minute: string;
+    second: string;
+    lat: string;
+    lon: string;
+    tz: string;
+    place: string;
+    query: string;
+    ayanamsa: string;
+    houseSystem: string;
+    confidence: BirthTimeConfidence;
+    label: string;
+  }
+  const [undoSnapshot, setUndoSnapshot] = useState<FormSnapshot | null>(null);
 
   // Calendar System state (Gregorian AD or Bikram Sambat BS)
   const [calendarSystem, setCalendarSystemState] = useState<CalendarSystem>("gregorian");
@@ -112,15 +139,21 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
     const d = parseInt(day, 10);
     if (!isNaN(y) && !isNaN(m) && !isNaN(d) && y >= 1900 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
       convertAdToBs(y, m, d).then((res) => {
-        if (active && res) {
+        if (!active) return;
+        if (res) {
           setBsDateInfo(res);
+          setConversionFailed(false);
           if (calendarSystem === "gregorian") {
             setBsYear(String(res.year));
             setBsMonth(String(res.month));
             setBsDay(String(res.day));
           }
+        } else {
+          setConversionFailed(true);
         }
       });
+    } else if (calendarSystem === "gregorian") {
+      setConversionFailed(true);
     }
     return () => {
       active = false;
@@ -134,10 +167,15 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
     if (!isNaN(y) && !isNaN(m) && !isNaN(d) && y >= 1970 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 32) {
       const ad = await convertBsToAd(y, m, d);
       if (ad) {
+        setConversionFailed(false);
         setYear(String(ad.year));
         setMonth(String(ad.month));
         setDay(String(ad.day));
+      } else {
+        setConversionFailed(true);
       }
+    } else {
+      setConversionFailed(true);
     }
   };
 
@@ -218,10 +256,12 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
     setBirthTimeUnknown(initialData.birth_time_known === false);
     if (initialData.ayanamsa) setAyanamsa(initialData.ayanamsa);
     if (initialData.house_system) setHouseSystem(initialData.house_system);
+    if (initialData.birth_time_confidence) setConfidence(initialData.birth_time_confidence);
   }, [initialData]);
 
   // Auto-resolve timezone offset whenever date or timezone changes (debounced)
   useEffect(() => {
+    setTzVerified(false);
     let active = true;
     const y = parseInt(year, 10);
     const m = parseInt(month, 10);
@@ -259,7 +299,47 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
     else if (y > 2100) setYear("2100");
   };
 
+  const saveUndoSnapshot = (label: string) => {
+    setUndoSnapshot({
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      second,
+      lat,
+      lon,
+      tz,
+      place,
+      query,
+      ayanamsa,
+      houseSystem,
+      confidence,
+      label,
+    });
+  };
+
+  const handleUndo = () => {
+    if (!undoSnapshot) return;
+    setYear(undoSnapshot.year);
+    setMonth(undoSnapshot.month);
+    setDay(undoSnapshot.day);
+    setHour(undoSnapshot.hour);
+    setMinute(undoSnapshot.minute);
+    setSecond(undoSnapshot.second);
+    setLat(undoSnapshot.lat);
+    setLon(undoSnapshot.lon);
+    setTz(undoSnapshot.tz);
+    setPlace(undoSnapshot.place);
+    setQuery(undoSnapshot.query);
+    setAyanamsa(undoSnapshot.ayanamsa);
+    setHouseSystem(undoSnapshot.houseSystem);
+    setConfidence(undoSnapshot.confidence);
+    setUndoSnapshot(null);
+  };
+
   const handleRandomize = () => {
+    saveUndoSnapshot("Random");
     const rand = getRandomBirthData();
     setYear(String(rand.year));
     setMonth(String(rand.month));
@@ -410,6 +490,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
   };
 
   const handlePreset = (p: typeof PRESETS[0]) => {
+    saveUndoSnapshot(p.name.split(",")[0]);
     setLat(String(p.lat));
     setLon(String(p.lon));
     setTz(p.tz);
@@ -463,28 +544,6 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
     const y = parseInt(currentY, 10);
     const m = parseInt(currentM, 10);
     const d = parseInt(currentD, 10);
-    const dtCheck = new Date(Date.UTC(y, m - 1, d));
-    if (
-      isNaN(y) ||
-      isNaN(m) ||
-      isNaN(d) ||
-      y < 1000 ||
-      m < 1 ||
-      m > 12 ||
-      d < 1 ||
-      d > 31 ||
-      dtCheck.getUTCFullYear() !== y ||
-      dtCheck.getUTCMonth() !== m - 1 ||
-      dtCheck.getUTCDate() !== d
-    ) {
-      setFormError(
-        lang === "ne"
-          ? `अमान्य मिति: ${currentY}-${currentM}-${currentD}`
-          : `Invalid calendar date: ${currentY}-${currentM}-${currentD}`
-      );
-      return;
-    }
-
     if (!placeResolved) {
       setFormError(
         lang === "ne"
@@ -511,25 +570,34 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
       return;
     }
 
-    const h = birthTimeUnknown ? 12 : Math.min(23, Math.max(0, parseInt(hour, 10) || 0));
-    const min = birthTimeUnknown ? 0 : Math.min(59, Math.max(0, parseInt(minute, 10) || 0));
-    const s = birthTimeUnknown ? 0 : Math.min(59, Math.max(0, parseInt(second, 10) || 0));
+    const isUnknown = birthTimeUnknown || confidence === "unknown";
+    const h = isUnknown ? 12 : parseInt(hour, 10);
+    const min = isUnknown ? 0 : parseInt(minute, 10);
+    const s = isUnknown ? 0 : (second.trim() === "" ? 0 : parseInt(second, 10));
 
-    onSubmit({
+    const validation = validateBirthData({
       year: y,
       month: m,
       day: d,
-      hour: h,
-      minute: min,
-      second: s,
+      hour: isNaN(h) ? -1 : h,
+      minute: isNaN(min) ? -1 : min,
+      second: isNaN(s) ? -1 : s,
       latitude,
       longitude,
       timezone: tz,
       place_name: place,
       ayanamsa,
       house_system: houseSystem,
-      birth_time_known: !birthTimeUnknown,
+      birth_time_known: !isUnknown,
+      birth_time_confidence: isUnknown ? "unknown" : confidence,
     });
+
+    if (!validation.success) {
+      setFormError(validation.error);
+      return;
+    }
+
+    onSubmit(validation.data);
   };
 
   const ayanamsaLabel =
@@ -552,6 +620,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
           <button
             type="button"
             onClick={() => {
+              saveUndoSnapshot(lang === "ne" ? "अहिले" : "Now");
               const now = new Date();
               setYear(String(now.getFullYear()));
               setMonth(String(now.getMonth() + 1));
@@ -602,6 +671,37 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
             </button>
           ))}
       </div>
+
+      {undoSnapshot && (
+        <div
+          role="status"
+          style={{
+            marginBottom: "var(--space-3)",
+            padding: "var(--space-2) var(--space-3)",
+            borderRadius: "var(--radius-sm)",
+            background: "var(--bg-subtle)",
+            border: "1px solid var(--gold-border)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "var(--space-2)",
+            fontSize: "var(--type-small)",
+          }}
+        >
+          <span style={{ color: "var(--text-mid)" }}>
+            Applied preset: <strong style={{ color: "var(--text-high)" }}>{undoSnapshot.label}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={handleUndo}
+            className="native-btn native-btn-accent"
+            style={{ padding: "3px 10px", fontSize: "var(--type-micro)" }}
+          >
+            <RotateCcw size={12} aria-hidden="true" />
+            <span>Undo last parameter change</span>
+          </button>
+        </div>
+      )}
 
       {formError && (
         <div
@@ -657,157 +757,250 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
 
           {calendarSystem === "gregorian" ? (
             <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 1fr", gap: "var(--space-1)" }}>
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                value={year}
-                onChange={(e) => handleYearChange(e.target.value)}
-                onBlur={handleYearBlur}
-                placeholder="YYYY"
-                aria-label="Birth year"
-                required
-              />
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                value={month}
-                onChange={(e) => handleMonthChange(e.target.value)}
-                onBlur={handleMonthBlur}
-                placeholder="MM"
-                aria-label="Birth month"
-                required
-              />
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                value={day}
-                onChange={(e) => handleDayChange(e.target.value)}
-                onBlur={handleDayBlur}
-                placeholder="DD"
-                aria-label="Birth day"
-                required
-              />
+              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>YYYY</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={year}
+                  onChange={(e) => handleYearChange(e.target.value)}
+                  onBlur={handleYearBlur}
+                  placeholder="YYYY"
+                  aria-label="Birth year"
+                  className="tabular-nums"
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                  required
+                />
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>MM</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={month}
+                  onChange={(e) => handleMonthChange(e.target.value)}
+                  onBlur={handleMonthBlur}
+                  placeholder="MM"
+                  aria-label="Birth month"
+                  className="tabular-nums"
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                  required
+                />
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>DD</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={day}
+                  onChange={(e) => handleDayChange(e.target.value)}
+                  onBlur={handleDayBlur}
+                  placeholder="DD"
+                  aria-label="Birth day"
+                  className="tabular-nums"
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                  required
+                />
+              </div>
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "1.2fr 2fr 1fr", gap: "var(--space-1)" }}>
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                value={bsYear}
-                onChange={(e) => handleBsYearChange(e.target.value)}
-                onBlur={handleBsYearBlur}
-                placeholder="वर्ष (YYYY)"
-                aria-label="Bikram Sambat birth year"
-                required
-              />
-              <select
-                value={bsMonth}
-                onChange={(e) => handleBsMonthChange(e.target.value)}
-                style={{ padding: "var(--space-2)", background: "var(--surface-raised)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", color: "var(--text-high)", fontSize: "var(--type-body)" }}
-                aria-label="Bikram Sambat birth month"
-              >
-                {NEPALI_MONTHS.map((m) => (
-                  <option key={m.index} value={String(m.index)}>
-                    {m.index < 10 ? `0${m.index}` : m.index} - {m.name_ne} ({m.name_en})
-                  </option>
-                ))}
-              </select>
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                value={bsDay}
-                onChange={(e) => handleBsDayChange(e.target.value)}
-                onBlur={handleBsDayBlur}
-                placeholder="गते (DD)"
-                aria-label="Bikram Sambat birth gate/day"
-                required
-              />
+              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>YYYY (वर्ष)</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={bsYear}
+                  onChange={(e) => handleBsYearChange(e.target.value)}
+                  onBlur={handleBsYearBlur}
+                  placeholder="YYYY"
+                  aria-label="Bikram Sambat birth year"
+                  className="tabular-nums"
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                  required
+                />
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>MM (महिना)</span>
+                <select
+                  value={bsMonth}
+                  onChange={(e) => handleBsMonthChange(e.target.value)}
+                  style={{ padding: "var(--space-2)", background: "var(--surface-raised)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", color: "var(--text-high)", fontSize: "var(--type-body)" }}
+                  aria-label="Bikram Sambat birth month"
+                >
+                  {NEPALI_MONTHS.map((m) => (
+                    <option key={m.index} value={String(m.index)}>
+                      {m.index < 10 ? `0${m.index}` : m.index} - {m.name_ne} ({m.name_en})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>DD (गते)</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={bsDay}
+                  onChange={(e) => handleBsDayChange(e.target.value)}
+                  onBlur={handleBsDayBlur}
+                  placeholder="DD"
+                  aria-label="Bikram Sambat birth gate/day"
+                  className="tabular-nums"
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                  required
+                />
+              </div>
             </div>
           )}
 
-          {/* Dual Calendar Conversion Indicator Badge */}
-          <div style={{ marginTop: "var(--space-1)", fontSize: "var(--type-micro)", color: "var(--text-mid)", display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
-            {calendarSystem === "bikram" ? (
-              <span>
-                Equivalent AD: <strong style={{ color: "var(--gold-bright)" }}>{year}-{String(month).padStart(2, "0")}-{String(day).padStart(2, "0")}</strong>
-              </span>
-            ) : (
-              bsDateInfo && (
-                <span>
-                  Equivalent BS: <strong style={{ color: "var(--gold-bright)" }}>{bsDateInfo.formatted_ne || bsDateInfo.formatted}</strong>
-                </span>
-              )
-            )}
-          </div>
+          {/* Dual Calendar Conversion Preview + Edge/Leap Warning */}
+          {(() => {
+            const adY = parseInt(year, 10) || 0;
+            const adM = parseInt(month, 10) || 0;
+            const adD = parseInt(day, 10) || 0;
+            const bsY = parseInt(bsYear, 10) || 0;
+            const bsM = parseInt(bsMonth, 10) || 0;
+            const bsD = parseInt(bsDay, 10) || 0;
+            const edgeWarning = detectCalendarEdgeWarning({
+              calendarSystem,
+              adYear: adY,
+              adMonth: adM,
+              adDay: adD,
+              bsYear: bsY,
+              bsMonth: bsM,
+              bsDay: bsD,
+              conversionFailed,
+            });
+            const adFormatted = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")} AD`;
+            const bsFormatted = bsDateInfo?.formatted_ne || bsDateInfo?.formatted || `${bsYear}-${String(bsMonth).padStart(2, "0")}-${String(bsDay).padStart(2, "0")} BS`;
+
+            return (
+              <div style={{ marginTop: "var(--space-1)", display: "flex", flexDirection: "column", gap: "4px" }}>
+                <div style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
+                  {calendarSystem === "bikram" ? (
+                    <span className="tabular-nums">
+                      {bsYear}-{String(bsMonth).padStart(2, "0")}-{String(bsDay).padStart(2, "0")} BS →{" "}
+                      <strong style={{ color: "var(--gold-bright)" }}>{adFormatted}</strong>
+                    </span>
+                  ) : (
+                    bsDateInfo && (
+                      <span className="tabular-nums">
+                        {adFormatted} →{" "}
+                        <strong style={{ color: "var(--gold-bright)" }}>{bsFormatted} BS</strong>
+                      </span>
+                    )
+                  )}
+                </div>
+                {edgeWarning && (
+                  <div
+                    role="alert"
+                    style={{
+                      fontSize: "11px",
+                      color: "#d97706",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      lineHeight: 1.35,
+                    }}
+                  >
+                    <AlertTriangle size={12} aria-hidden="true" style={{ flexShrink: 0 }} />
+                    <span>{edgeWarning}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Time */}
         <div>
-          <label style={{ fontSize: "var(--type-label)", color: "var(--text-mid)", display: "flex", alignItems: "center", gap: "var(--space-1)", marginBottom: "var(--space-1)" }}>
-            <Clock size={13} aria-hidden="true" /> {t.birthForm.tob}
-          </label>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "var(--space-1)" }}>
-            <input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              value={birthTimeUnknown ? "12" : hour}
-              onChange={(e) => handleHourChange(e.target.value)}
-              onBlur={handleHourBlur}
-              placeholder="HH"
-              aria-label="Birth hour"
-              disabled={birthTimeUnknown}
-              required={!birthTimeUnknown}
-            />
-            <input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              value={birthTimeUnknown ? "00" : minute}
-              onChange={(e) => handleMinuteChange(e.target.value)}
-              onBlur={handleMinuteBlur}
-              placeholder="MM"
-              aria-label="Birth minute"
-              disabled={birthTimeUnknown}
-              required={!birthTimeUnknown}
-            />
-            <input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              value={birthTimeUnknown ? "00" : second}
-              onChange={(e) => handleSecondChange(e.target.value)}
-              onBlur={handleSecondBlur}
-              placeholder="SS"
-              aria-label="Birth second"
-              disabled={birthTimeUnknown}
-            />
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "var(--space-1)" }}>
+            <label style={{ fontSize: "var(--type-label)", color: "var(--text-mid)", display: "flex", alignItems: "center", gap: "var(--space-1)", margin: 0 }}>
+              <Clock size={13} aria-hidden="true" /> {t.birthForm.tob}
+            </label>
+            <div
+              role="group"
+              aria-label="Birth time confidence"
+              style={{ display: "flex", gap: "2px", background: "var(--surface-sunken)", padding: "2px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}
+            >
+              {(["exact", "approximate", "unknown"] as const).map((level) => {
+                const active = (birthTimeUnknown ? "unknown" : confidence) === level;
+                return (
+                  <button
+                    key={level}
+                    type="button"
+                    onClick={() => {
+                      setConfidence(level);
+                      handleUnknownTimeToggle(level === "unknown");
+                    }}
+                    className={`chip${active ? " active" : ""}`}
+                    style={{ fontSize: "10px", padding: "1px 6px", height: "auto", lineHeight: "16px", textTransform: "capitalize" }}
+                    aria-pressed={active}
+                  >
+                    {level}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <label
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              marginTop: "var(--space-2)",
-              fontSize: "var(--type-micro)",
-              color: "var(--text-mid)",
-              cursor: "pointer",
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={birthTimeUnknown}
-              onChange={(e) => handleUnknownTimeToggle(e.target.checked)}
-              style={{ width: "auto", accentColor: "var(--gold-primary)" }}
-            />
-            {lang === "ne" ? "मलाई जन्म समय थाहा छैन" : "I don't know my birth time"}
-          </label>
-          {birthTimeUnknown && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "var(--space-1)" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>HH</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={(birthTimeUnknown || confidence === "unknown") ? "12" : hour}
+                onChange={(e) => handleHourChange(e.target.value)}
+                onBlur={handleHourBlur}
+                placeholder="HH"
+                aria-label="Birth hour"
+                className="tabular-nums"
+                style={{ fontVariantNumeric: "tabular-nums" }}
+                disabled={birthTimeUnknown || confidence === "unknown"}
+                required={!birthTimeUnknown && confidence !== "unknown"}
+              />
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>MM</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={(birthTimeUnknown || confidence === "unknown") ? "00" : minute}
+                onChange={(e) => handleMinuteChange(e.target.value)}
+                onBlur={handleMinuteBlur}
+                placeholder="MM"
+                aria-label="Birth minute"
+                className="tabular-nums"
+                style={{ fontVariantNumeric: "tabular-nums" }}
+                disabled={birthTimeUnknown || confidence === "unknown"}
+                required={!birthTimeUnknown && confidence !== "unknown"}
+              />
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>SS</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={(birthTimeUnknown || confidence === "unknown") ? "00" : second}
+                onChange={(e) => handleSecondChange(e.target.value)}
+                onBlur={handleSecondBlur}
+                placeholder="SS"
+                aria-label="Birth second"
+                className="tabular-nums"
+                style={{ fontVariantNumeric: "tabular-nums" }}
+                disabled={birthTimeUnknown || confidence === "unknown"}
+              />
+            </div>
+          </div>
+          {(birthTimeUnknown || confidence === "unknown") && (
             <p
               role="status"
               style={{
@@ -939,10 +1132,44 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
             {tz}
           </span>
           {tzInfo && (
-            <span className={`badge ${tzInfo.is_dst ? "badge-amber" : "badge-cyan"}`} style={{ fontSize: "0.74rem" }}>
-              UTC {tzInfo.utc_offset_str} • {tzInfo.tz_abbreviation} {tzInfo.is_dst ? "(DST)" : ""}
+            <span className={`badge ${tzInfo.is_dst ? "badge-amber" : "badge-cyan"} tabular-nums`} style={{ fontSize: "0.74rem" }}>
+              UTC{tzInfo.utc_offset_str} · {tzInfo.tz_abbreviation} {tzInfo.is_dst ? "(DST)" : ""}
             </span>
           )}
+          {(() => {
+            const hist = checkHistoricalTzWarning(
+              parseInt(year, 10) || 2000,
+              parseInt(month, 10) || 1,
+              tz,
+              tzInfo?.is_dst,
+            );
+            if (!hist.shouldVerify) return null;
+            return tzVerified ? (
+              <span className="badge badge-emerald" style={{ fontSize: "0.72rem", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                <ShieldCheck size={12} aria-hidden="true" />
+                Offset verified
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setTzVerified(true)}
+                className="chip"
+                title={hist.reason}
+                style={{
+                  fontSize: "0.72rem",
+                  padding: "2px 8px",
+                  borderColor: "rgba(217, 119, 6, 0.45)",
+                  color: "#d97706",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                <AlertTriangle size={11} aria-hidden="true" />
+                Verify historical offset
+              </button>
+            );
+          })()}
         </div>
 
         <button

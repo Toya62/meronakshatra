@@ -43,6 +43,24 @@ export const HouseSidebar: React.FC<Props> = ({ chart, house, onClose, onSelectH
   const outgoing = aspects.filter(
     (a) => a.source_house === house && a.target_house !== house
   );
+  const outgoingByPlanet = (name: string) =>
+    Array.from(
+      new Set(
+        aspects
+          .filter((a) => a.source_house === house && a.planet === name)
+          .map((a) => a.target_house),
+      ),
+    );
+  const ruledHousesByPlanet = (name: string) => {
+    const ruled: number[] = [];
+    for (let h = 1; h <= 12; h++) {
+      const s = ZODIAC_ORDER[(ascIdx + h - 1) % 12];
+      if (SIGN_LORDS[s] === name) ruled.push(h);
+    }
+    return ruled;
+  };
+  const nakName = (n: string) =>
+    isNe ? t.nakshatras[n as keyof typeof t.nakshatras] || n : n;
 
   const planetName = (name: string) =>
     isNe ? t.planets.names[name as keyof typeof t.planets.names] || name : name;
@@ -144,30 +162,74 @@ export const HouseSidebar: React.FC<Props> = ({ chart, house, onClose, onSelectH
           </p>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-            {planetsHere.map((p) => (
-              <div
-                key={p.name}
-                style={{
-                  background: "var(--bg-subtle)",
-                  border: "1px solid var(--border-subtle)",
-                  borderRadius: "var(--radius-sm)",
-                  padding: "var(--space-2) var(--space-3)",
-                }}
-              >
-                <div style={{ fontWeight: 700, fontSize: "var(--type-small)", color: "var(--text-high)" }}>
-                  {planetName(p.name)}
-                  <span style={{ color: "var(--text-mid)", fontWeight: 500 }}>
-                    {" · "}
-                    {signName(p.sign)} {num(p.degree_in_sign.toFixed(1))}°
-                    {p.retrograde ? (isNe ? " · वक्री" : " · retrograde") : ""}
-                    {p.combust ? (isNe ? " · अस्त" : " · combust") : ""}
-                  </span>
+            {planetsHere.map((p) => {
+              const signIdx = ZODIAC_ORDER.indexOf(p.sign) + 1;
+              const dignity = getGrahaDignity(p.name, signIdx);
+              const ruled = ruledHousesByPlanet(p.name);
+              const outAspects = outgoingByPlanet(p.name);
+              return (
+                <div
+                  key={p.name}
+                  style={{
+                    background: "var(--bg-subtle)",
+                    border: "1px solid var(--border-subtle)",
+                    borderRadius: "var(--radius-sm)",
+                    padding: "var(--space-2) var(--space-3)",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "4px",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "6px", flexWrap: "wrap" }}>
+                    <div style={{ fontWeight: 700, fontSize: "var(--type-small)", color: "var(--text-high)" }}>
+                      {planetName(p.name)}
+                      <span style={{ color: "var(--text-mid)", fontWeight: 500 }} className="tabular-nums">
+                        {" · "}
+                        {signName(p.sign)} {num(p.degree_in_sign.toFixed(1))}°
+                        {p.retrograde ? (isNe ? " · वक्री" : " · Retro") : ""}
+                        {p.combust ? (isNe ? " · अस्त" : " · Combust") : ""}
+                      </span>
+                    </div>
+                    {dignity.label && (
+                      <span
+                        className={`badge ${dignity.isDebilitated ? "badge-amber" : "badge-emerald"}`}
+                        style={{ fontSize: "10px" }}
+                      >
+                        {dignity.symbol} {dignity.label}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: "11px", color: "var(--text-mid)", display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                    <span>
+                      {nakName(p.nakshatra)} · {isNe ? `पाद ${num(p.pada)}` : `Pada ${p.pada}`} ({planetName(p.nakshatra_lord)})
+                    </span>
+                    {ruled.length > 0 && (
+                      <>
+                        <span>·</span>
+                        <span>
+                          {isNe
+                            ? `स्वामित्व: ${ruled.map((h) => `H${num(h)}`).join(", ")}`
+                            : `Rules: ${ruled.map((h) => `H${h}`).join(", ")}`}
+                        </span>
+                      </>
+                    )}
+                    {outAspects.length > 0 && (
+                      <>
+                        <span>·</span>
+                        <span style={{ color: "var(--cyan-vivid)" }}>
+                          {isNe
+                            ? `दृष्टि → ${outAspects.map((h) => `H${num(h)}`).join(", ")}`
+                            : `Aspects → ${outAspects.map((h) => `H${h}`).join(", ")}`}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", lineHeight: 1.5, margin: 0 }}>
+                    {isNe ? PLANET_GUIDE[p.name]?.ne : PLANET_GUIDE[p.name]?.en}
+                  </p>
                 </div>
-                <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", lineHeight: 1.55, margin: "2px 0 0" }}>
-                  {isNe ? PLANET_GUIDE[p.name]?.ne : PLANET_GUIDE[p.name]?.en}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

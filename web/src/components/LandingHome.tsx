@@ -31,10 +31,11 @@ export const LandingHome: React.FC<Props> = ({
   onNavigateWorkspace,
   onOpenLegal,
 }) => {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const { openPricingModal } = useAuth();
   const isNe = lang === "ne";
   const [panchanga, setPanchanga] = useState<PanchangaData | null>(null);
+  const [panchangaError, setPanchangaError] = useState(false);
   const [selectedHouse, setSelectedHouse] = useState<number | null>(null);
   const [sampleOffline, setSampleOffline] = useState(false);
 
@@ -85,6 +86,7 @@ export const LandingHome: React.FC<Props> = ({
     const now = new Date();
     const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    setPanchangaError(false);
     fetchPanchanga(
       dateStr,
       timeStr,
@@ -95,7 +97,12 @@ export const LandingHome: React.FC<Props> = ({
       .then((data) => {
         if (active) setPanchanga(data);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) {
+          setPanchanga(null);
+          setPanchangaError(true);
+        }
+      });
     return () => {
       active = false;
     };
@@ -303,14 +310,29 @@ export const LandingHome: React.FC<Props> = ({
             </button>
           </div>
 
-          <dl className="panchanga-preview">
-            {panchangaCells.map((cell) => (
-              <div key={cell.label} className="panchanga-cell">
-                <dt>{cell.label}</dt>
-                <dd>{cell.value || "—"}</dd>
-              </div>
-            ))}
-          </dl>
+          {panchangaError && !panchanga ? (
+            <p
+              role="status"
+              style={{
+                margin: "var(--space-3) 0",
+                fontSize: "var(--type-small)",
+                color: "var(--text-mid)",
+              }}
+            >
+              {isNe
+                ? "पञ्चाङ्ग अहिले उपलब्ध छैन। पछि फेरि प्रयास गर्नुहोस्।"
+                : "Panchanga is unavailable right now. Try again in a moment."}
+            </p>
+          ) : (
+            <dl className="panchanga-preview">
+              {panchangaCells.map((cell) => (
+                <div key={cell.label} className="panchanga-cell">
+                  <dt>{cell.label}</dt>
+                  <dd>{cell.value || "—"}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
 
           <div className="landing-trust">
             <ul>
@@ -405,6 +427,23 @@ export const LandingHome: React.FC<Props> = ({
         </div>
         <FaqAccordion items={faqItems} />
       </section>
+
+      <p
+        role="note"
+        style={{
+          margin: "var(--space-6) auto 0",
+          maxWidth: "var(--size-container-lg)",
+          padding: "var(--space-4) var(--space-5) 0",
+          borderTop: "1px solid var(--border-subtle)",
+          fontSize: "var(--type-micro)",
+          lineHeight: 1.55,
+          color: "var(--text-low)",
+        }}
+      >
+        {isNe
+          ? "ज्योतिष मार्गदर्शन र आत्मचिन्तनका लागि हो। यो चिकित्सा, कानुनी, वित्तीय वा मानसिक स्वास्थ्य सल्लाहको विकल्प होइन।"
+          : `${t.consultation.disclaimer} Astrology is for guidance and reflection only. It is not a substitute for medical, legal, financial, or mental-health advice.`}
+      </p>
     </div>
   );
 };

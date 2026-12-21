@@ -42,6 +42,7 @@ export const CompatibilityView: React.FC<Props> = ({ defaultBride, defaultGroom 
   const [showExtended, setShowExtended] = useState(false);
   const [explanation, setExplanation] = useState<CompatibilityExplanation | null>(null);
   const [explanationLoading, setExplanationLoading] = useState(false);
+  const [explanationError, setExplanationError] = useState(false);
 
   const handleCalculate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,10 +51,18 @@ export const CompatibilityView: React.FC<Props> = ({ defaultBride, defaultGroom 
     try {
       const res = await fetchCompatibility(brideData, groomData, brideName, groomName);
       setReport(res);
+      setExplanation(null);
+      setExplanationError(false);
       setExplanationLoading(true);
       fetchCompatibilityExplain(brideData, groomData, brideName, groomName)
-        .then((exp) => setExplanation(exp))
-        .catch(() => setExplanation(null))
+        .then((exp) => {
+          setExplanation(exp);
+          setExplanationError(false);
+        })
+        .catch(() => {
+          setExplanation(null);
+          setExplanationError(true);
+        })
         .finally(() => setExplanationLoading(false));
     } catch (err: unknown) {
       setError((err as Error).message);
@@ -444,7 +453,7 @@ Recommendation: ${report.recommendation}
           </div>
 
           {/* ── AI Explanation (Phase 7, M8) ── */}
-          {(explanation || explanationLoading) && (
+          {(explanation || explanationLoading || explanationError) && (
             <div className="card" style={{ padding: "var(--space-5)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
                 <Sparkles size={17} color="var(--gold-vivid)" />
@@ -460,6 +469,13 @@ Recommendation: ${report.recommendation}
               {explanationLoading && !explanation && (
                 <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
                   {lang === "ne" ? "व्याख्या तयार हुँदैछ..." : "Writing the explanation..."}
+                </p>
+              )}
+              {explanationError && !explanation && !explanationLoading && (
+                <p role="status" style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", margin: 0 }}>
+                  {lang === "ne"
+                    ? "AI व्याख्या अहिले उपलब्ध छैन। माथिको अंक गणना इन्जिनबाट आएको हो।"
+                    : "The AI explanation is unavailable right now. The score above comes from the calculation engine."}
                 </p>
               )}
               {explanation && (

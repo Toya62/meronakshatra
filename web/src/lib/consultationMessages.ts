@@ -4,6 +4,11 @@
 
 import type { RAGAnswer, SearchReference, ValidationResult } from "@/lib/types";
 
+export interface ConsultationNotice {
+  code?: string;
+  message: string;
+}
+
 export interface ConsultationMessage {
   role: "user" | "assistant";
   text: string;
@@ -12,6 +17,7 @@ export interface ConsultationMessage {
   validation?: ValidationResult | null;
   model?: string;
   isStreaming?: boolean;
+  notice?: ConsultationNotice;
 }
 
 function updateLastAssistant(
@@ -34,6 +40,13 @@ export function applyConsultInit(
     model: initData.model,
     references: initData.references,
   });
+}
+
+export function applyConsultNotice(
+  messages: ConsultationMessage[],
+  notice: ConsultationNotice
+): ConsultationMessage[] {
+  return updateLastAssistant(messages, { notice });
 }
 
 export function applyConsultToken(

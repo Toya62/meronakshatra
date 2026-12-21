@@ -41,6 +41,7 @@ export const ActiveNativeBar: React.FC<Props> = ({
   const [addingSave, setAddingSave] = useState(false);
   const [saveLabel, setSaveLabel] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const autoLoadedUserRef = useRef<string | null>(null);
 
   const loadSaved = useCallback(async () => {
@@ -50,14 +51,21 @@ export const ActiveNativeBar: React.FC<Props> = ({
       autoLoadedUserRef.current = null;
       return;
     }
-    const items = await fetchSavedCharts();
-    setSavedCharts(items);
+    let items: SavedChartItem[];
+    try {
+      items = await fetchSavedCharts();
+      setSavedCharts(items);
+      setSaveError(null);
+    } catch {
+      setSaveError(isNe ? "सुरक्षित कुण्डलीहरू लोड हुन सकेनन्।" : "Saved charts could not be loaded.");
+      return;
+    }
     if (items.length > 0 && autoLoadedUserRef.current !== user.id && onSelectChart) {
       autoLoadedUserRef.current = user.id;
       setSelectedSavedId(items[0].id);
       onSelectChart(items[0].birth);
     }
-  }, [user, onSelectChart]);
+  }, [user, onSelectChart, isNe]);
 
   useEffect(() => {
     loadSaved();
@@ -77,14 +85,20 @@ export const ActiveNativeBar: React.FC<Props> = ({
     const finalLabel =
       saveLabel.trim() || birthData.place_name || `${birthData.year}-${birthData.month}-${birthData.day}`;
     setSaving(true);
+    setSaveError(null);
     try {
       const created = await saveUserChart(finalLabel, birthData);
       setSavedCharts((prev) => [created, ...prev]);
       setSelectedSavedId(created.id);
       setAddingSave(false);
       setSaveLabel("");
-    } catch {
-      // Silently ignore transient save error
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : "";
+      setSaveError(
+        isNe
+          ? `कुण्डली सुरक्षित हुन सकेन${detail}। फेरि प्रयास गर्नुहोस्।`
+          : `Could not save the chart${detail}. Please try again.`
+      );
     } finally {
       setSaving(false);
     }
@@ -92,12 +106,18 @@ export const ActiveNativeBar: React.FC<Props> = ({
 
   const handleDeleteSelected = async () => {
     if (!selectedSavedId) return;
+    setSaveError(null);
     try {
       await deleteUserChart(selectedSavedId);
       setSavedCharts((prev) => prev.filter((c) => c.id !== selectedSavedId));
       setSelectedSavedId("");
-    } catch {
-      // Ignore transient error
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : "";
+      setSaveError(
+        isNe
+          ? `कुण्डली मेटाउन सकेन${detail}। फेरि प्रयास गर्नुहोस्।`
+          : `Could not delete the chart${detail}. Please try again.`
+      );
     }
   };
 
@@ -157,6 +177,14 @@ export const ActiveNativeBar: React.FC<Props> = ({
       </div>
 
       <div className="active-native-actions">
+        {saveError && (
+          <span
+            role="alert"
+            style={{ fontSize: "var(--type-micro)", color: "var(--rose)", maxWidth: "260px", lineHeight: 1.3 }}
+          >
+            {saveError}
+          </span>
+        )}
         {user && savedCharts.length > 0 && onSelectChart && (
           <>
             <select

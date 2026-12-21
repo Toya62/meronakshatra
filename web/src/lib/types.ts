@@ -11,6 +11,8 @@ export interface BirthDataInput {
   place_name?: string;
   ayanamsa?: string;
   house_system?: string;
+  /** False when the user does not know the birth time (12:00 is used as a neutral placeholder). */
+  birth_time_known?: boolean;
 }
 
 export function getBirthKey(b?: BirthDataInput | null): string {

@@ -2,12 +2,12 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { BirthDataInput, DomainPrediction, RAGAnswer, SearchReference, ValidationResult, getBirthKey } from "@/lib/types";
-import { askConsultationStream, fetchPredictions } from "@/lib/api";
-import { applyConsultDone, applyConsultInit, applyConsultToken } from "@/lib/consultationMessages";
+import { askConsultationStream, fetchPredictions, type AINotice } from "@/lib/api";
+import { applyConsultDone, applyConsultInit, applyConsultNotice, applyConsultToken } from "@/lib/consultationMessages";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { formatUsageLabel } from "@/lib/authHelpers";
-import { BookOpen, Send, Sparkles, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity, Copy, Check, RotateCcw, ThumbsUp, ThumbsDown } from "lucide-react";
+import { BookOpen, Send, Sparkles, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity, Copy, Check, RotateCcw, ThumbsUp, ThumbsDown, AlertTriangle, GraduationCap, Baby, Plane } from "lucide-react";
 import { OpenUIMessageRenderer } from "@/components/OpenUIMessageRenderer";
 
 interface Message {
@@ -20,6 +20,7 @@ interface Message {
   isStreaming?: boolean;
   feedback?: "up" | "down";
   thoughtSeconds?: number;
+  notice?: AINotice;
 }
 
 interface Props {
@@ -93,21 +94,32 @@ export const ConsultationView: React.FC<Props> = ({
   const [selectedDomain, setSelectedDomain] = useState<string | null>(null);
   const [predictions, setPredictions] = useState<Record<string, DomainPrediction> | null>(null);
   const [predictLoading, setPredictLoading] = useState(false);
+  const [predictionsError, setPredictionsError] = useState<string | null>(null);
+  const [predictionReloadKey, setPredictionReloadKey] = useState(0);
+  const isNe = lang === "ne";
 
   useEffect(() => {
     setSelectedDomain(null);
     if (!birth) {
       setPredictions(null);
+      setPredictionsError(null);
       return;
     }
     let cancelled = false;
     setPredictLoading(true);
+    setPredictionsError(null);
     fetchPredictions(birth)
       .then((data) => {
-        if (!cancelled) setPredictions(data);
+        if (!cancelled) {
+          setPredictions(data);
+          setPredictionsError(null);
+        }
       })
-      .catch((err) => {
-        console.warn("Predictions fetch failed:", err);
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setPredictions(null);
+          setPredictionsError(err instanceof Error ? err.message : "Could not load life-area predictions.");
+        }
       })
       .finally(() => {
         if (!cancelled) setPredictLoading(false);
@@ -115,7 +127,7 @@ export const ConsultationView: React.FC<Props> = ({
     return () => {
       cancelled = true;
     };
-  }, [birth]);
+  }, [birth, predictionReloadKey]);
 
   // Explainable "Why" Inspection Modal State
   const [inspectingMessage, setInspectingMessage] = useState<Message | null>(null);
@@ -327,6 +339,9 @@ export const ConsultationView: React.FC<Props> = ({
             firstTokenRef.current = true;
             setMessages((prev) => applyConsultToken(prev, token));
           },
+          onNotice: (notice) => {
+            setMessages((prev) => applyConsultNotice(prev, notice));
+          },
           onDone: (doneData) => {
             setMessages((prev) => applyConsultDone(prev, doneData));
             const secs = Math.round((Date.now() - thinkingStartRef.current) / 1000);
@@ -358,13 +373,16 @@ export const ConsultationView: React.FC<Props> = ({
         appendError("Consultation timed out");
       }
     } catch (e: unknown) {
-      const err = e as Error & { status?: number };
+      const err = e as Error & { status?: number; code?: string };
       if (err.status === 429) {
         appendError(err.message);
-        if (user) {
-          openPricingModal();
-        } else {
-          openAuthModal();
+        // A throttle (rate limit) is not a quota problem: show the message only.
+        if (err.code !== "rate_limited") {
+          if (user) {
+            openPricingModal();
+          } else {
+            openAuthModal();
+          }
         }
       } else if (err.name !== "AbortError" && !controller.signal.aborted) {
         appendError(err.message);
@@ -401,6 +419,12 @@ export const ConsultationView: React.FC<Props> = ({
           </h2>
           <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
             {t.consultation.subtitle}
+          </p>
+          <p style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", marginTop: "4px", maxWidth: "62ch", lineHeight: 1.5 }}>
+            {t.consultation.disclaimer}{" "}
+            {isNe
+              ? "यो चिकित्सकीय, कानुनी वा आर्थिक सल्लाहको विकल्प होइन।"
+              : "This is not a substitute for medical, legal, or financial advice."}
           </p>
         </div>
 
@@ -473,6 +497,9 @@ export const ConsultationView: React.FC<Props> = ({
               { id: "career", label: lang === "ne" ? "करियर तथा पदप्रतिष्ठा" : "Career & Status", icon: <Crown size={13} aria-hidden="true" /> },
               { id: "relationship", label: lang === "ne" ? "विवाह तथा सम्बन्ध" : "Marriage & Love", icon: <Heart size={13} aria-hidden="true" /> },
               { id: "wealth", label: lang === "ne" ? "धन तथा आर्थिक स्थिति" : "Wealth & Dhana", icon: <Gem size={13} aria-hidden="true" /> },
+              { id: "education", label: lang === "ne" ? "शिक्षा तथा विद्या" : "Education & Learning", icon: <GraduationCap size={13} aria-hidden="true" /> },
+              { id: "children", label: lang === "ne" ? "सन्तान तथा सृजन" : "Children & Creativity", icon: <Baby size={13} aria-hidden="true" /> },
+              { id: "foreign_travel", label: lang === "ne" ? "विदेश यात्रा तथा बसाइँ" : "Foreign Travel & Settlement", icon: <Plane size={13} aria-hidden="true" /> },
               { id: "spiritual_dharma", label: lang === "ne" ? "आध्यात्म तथा धर्म" : "Spiritual Dharma", icon: <Sun size={13} aria-hidden="true" /> },
               { id: "health", label: lang === "ne" ? "आरोग्य तथा आयु" : "Vitality & Ayur", icon: <Activity size={13} aria-hidden="true" /> },
             ].map((d) => {
@@ -522,6 +549,100 @@ export const ConsultationView: React.FC<Props> = ({
               );
             })}
           </div>
+
+          {predictionsError && (
+            <div
+              role="alert"
+              style={{
+                marginTop: "var(--space-3)",
+                padding: "var(--space-3)",
+                borderRadius: "var(--radius-sm)",
+                border: "1px solid var(--rose)",
+                background: "var(--rose-dim, var(--bg-subtle))",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "var(--space-3)",
+                flexWrap: "wrap",
+                fontSize: "var(--type-micro)",
+                color: "var(--text-high)",
+              }}
+            >
+              <span>
+                {isNe ? "जीवन क्षेत्रको फलादेश लोड हुन सकेन: " : "Life-area predictions could not be loaded: "}
+                {predictionsError}
+              </span>
+              <button
+                type="button"
+                className="native-btn"
+                onClick={() => setPredictionReloadKey((k) => k + 1)}
+              >
+                {isNe ? "पुनः प्रयास" : "Retry"}
+              </button>
+            </div>
+          )}
+
+          {!selectedDomain && predictions && !predictLoading && (
+            <div
+              style={{
+                marginTop: "var(--space-3)",
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+                gap: "var(--space-2)",
+              }}
+            >
+              {Object.entries(predictions).map(([domainKey, pred]) => {
+                const favorable = pred.promise_tier === "Exceptional" || pred.promise_tier === "Favorable";
+                return (
+                  <button
+                    key={domainKey}
+                    type="button"
+                    onClick={() => setSelectedDomain(domainKey)}
+                    style={{
+                      textAlign: "left",
+                      cursor: "pointer",
+                      padding: "var(--space-3)",
+                      borderRadius: "var(--radius-sm)",
+                      border: "1px solid var(--border-subtle)",
+                      background: "var(--bg-input)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "4px",
+                    }}
+                  >
+                    <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", width: "100%" }}>
+                      <strong style={{ fontSize: "var(--type-micro)", color: "var(--text-high)", textTransform: "capitalize" }}>
+                        {(pred.domain || domainKey).replace("_", " ")}
+                      </strong>
+                      <span
+                        style={{
+                          fontSize: "var(--type-micro)",
+                          padding: "1px 6px",
+                          borderRadius: "8px",
+                          fontWeight: 600,
+                          background: favorable ? "var(--emerald-dim)" : pred.promise_tier === "Mixed" ? "var(--amber-dim)" : "var(--rose-dim)",
+                          color: favorable ? "var(--emerald)" : pred.promise_tier === "Mixed" ? "var(--amber)" : "var(--rose)",
+                        }}
+                      >
+                        {pred.promise_tier}
+                      </span>
+                    </span>
+                    <span style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", lineHeight: 1.45 }}>
+                      {pred.key_verdict}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {!selectedDomain && !predictions && !predictLoading && !predictionsError && (
+            <p style={{ marginTop: "var(--space-3)", fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>
+              {isNe
+                ? "कुनै क्षेत्र छान्नुहोस् वा माथिको समग्र सारांशमा फर्कनुहोस्।"
+                : "Choose a life area above to see its verdict, or ask a question below."}
+            </p>
+          )}
 
           {/* Active Domain Detailed Prediction Card */}
           {selectedDomain && predictions && predictions[selectedDomain] && (
@@ -604,6 +725,47 @@ export const ConsultationView: React.FC<Props> = ({
                 </div>
               </div>
 
+              {/* Basis row: lets an astrologer verify which chart factors produced the verdict */}
+              <div
+                aria-label={isNe ? "फलादेशको आधार" : "Prediction basis"}
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "var(--space-2) var(--space-4)",
+                  padding: "var(--space-2) var(--space-3)",
+                  borderRadius: "var(--radius-sm)",
+                  border: "1px dashed var(--border-subtle)",
+                  background: "var(--bg-subtle)",
+                  fontSize: "var(--type-micro)",
+                  color: "var(--text-mid)",
+                }}
+              >
+                <span>
+                  <strong style={{ color: "var(--text-low)", textTransform: "uppercase" }}>{isNe ? "भाव: " : "Houses: "}</strong>
+                  {(predictions[selectedDomain].primary_houses || []).length > 0
+                    ? predictions[selectedDomain].primary_houses.map((h) => `H${h}`).join(", ")
+                    : "—"}
+                </span>
+                <span>
+                  <strong style={{ color: "var(--text-low)", textTransform: "uppercase" }}>{isNe ? "भावेश: " : "Lords: "}</strong>
+                  {(predictions[selectedDomain].primary_lords || []).join(", ") || "—"}
+                </span>
+                <span>
+                  <strong style={{ color: "var(--text-low)", textTransform: "uppercase" }}>{isNe ? "कारक: " : "Karakas: "}</strong>
+                  {(predictions[selectedDomain].karakas || []).join(", ") || "—"}
+                </span>
+                <span>
+                  <strong style={{ color: "var(--text-low)", textTransform: "uppercase" }}>{isNe ? "अंक: " : "Score: "}</strong>
+                  {typeof predictions[selectedDomain].score === "number" ? predictions[selectedDomain].score : "—"}
+                </span>
+                {(predictions[selectedDomain].active_yogas || []).length > 0 && (
+                  <span>
+                    <strong style={{ color: "var(--text-low)", textTransform: "uppercase" }}>{isNe ? "सक्रिय योग: " : "Active yogas: "}</strong>
+                    {(predictions[selectedDomain].active_yogas || []).join(", ")}
+                  </span>
+                )}
+              </div>
+
               {/* Citations & Remedies strip */}
               <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "var(--space-2)", borderTop: "1px solid var(--border-subtle)", paddingTop: "var(--space-2)", fontSize: "var(--type-micro)" }}>
                 <div>
@@ -615,6 +777,26 @@ export const ConsultationView: React.FC<Props> = ({
                   <span style={{ color: "var(--text-mid)" }}>{predictions[selectedDomain].remedies.join(" • ")}</span>
                 </div>
               </div>
+
+              {(selectedDomain === "health" || selectedDomain === "wealth") && (
+                <div
+                  style={{
+                    fontSize: "var(--type-micro)",
+                    color: "var(--text-mid)",
+                    borderTop: "1px solid var(--border-subtle)",
+                    paddingTop: "var(--space-2)",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  {selectedDomain === "health"
+                    ? (isNe
+                        ? "सूचना: यो ज्योतिषीय मार्गदर्शन मात्र हो, चिकित्सकीय सल्लाह वा निदान होइन। स्वास्थ्य समस्याका लागि योग्य चिकित्सकसँग परामर्श लिनुहोस्।"
+                        : "Note: this is astrological guidance only, not medical advice or a diagnosis. For any health concern, consult a qualified doctor.")
+                    : (isNe
+                        ? "सूचना: यो ज्योतिषीय मार्गदर्शन मात्र हो, आर्थिक सल्लाह होइन। लगानी वा ठूला आर्थिक निर्णयअघि योग्य सल्लाहकारसँग परामर्श लिनुहोस्।"
+                        : "Note: this is astrological guidance only, not financial advice. Consult a qualified financial adviser before investment or money decisions.")}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -718,8 +900,12 @@ export const ConsultationView: React.FC<Props> = ({
             }}
           >
             {!birth
-              ? "Enter your birth details above to get personalized chart, dasha, and transit readings."
-              : "Chart Context is currently off. Enable 'Chart Context: Active' above to ground answers in your natal chart."}
+              ? (isNe
+                  ? "व्यक्तिगत कुण्डली, दशा र गोचर फलादेशका लागि माथि जन्म विवरण भर्नुहोस्।"
+                  : "Enter your birth details above to get personalized chart, dasha, and transit readings.")
+              : (isNe
+                  ? "कुण्डली सन्दर्भ हाल बन्द छ। उत्तर आफ्नो जन्म कुण्डलीमा आधारित बनाउन माथि 'कुण्डली सन्दर्भ: सक्रिय' छान्नुहोस्।"
+                  : "Chart Context is currently off. Enable 'Chart Context: Active' above to ground answers in your natal chart.")}
           </div>
         )}
         {messages.map((m, idx) => {
@@ -821,6 +1007,45 @@ export const ConsultationView: React.FC<Props> = ({
                   </div>
                 )}
 
+                {/* AI service notice (e.g. provider 429/503 fallback): never fail silently */}
+                {!isUser && m.notice && (
+                  <div
+                    role="status"
+                    style={{
+                      marginTop: "var(--space-3)",
+                      padding: "var(--space-2) var(--space-3)",
+                      borderRadius: "var(--radius-sm)",
+                      border: "1px solid var(--gold-border)",
+                      background: "var(--amber-dim, var(--bg-subtle))",
+                      color: "var(--text-high)",
+                      fontSize: "var(--type-micro)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "var(--space-2)",
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <AlertTriangle size={14} color="var(--amber)" aria-hidden="true" />
+                    <span style={{ flex: 1, minWidth: "180px", lineHeight: 1.5 }}>
+                      {isNe
+                        ? "AI सेवा अहिले व्यस्त वा उपलब्ध छैन। यो उत्तर शास्त्रीय सन्दर्भमा आधारित छ। कृपया केही बेरमा फेरि प्रयास गर्नुहोस्।"
+                        : m.notice.message}
+                    </span>
+                    {idx === messages.length - 1 && !loading && !m.isStreaming && (
+                      <button
+                        type="button"
+                        className="native-btn"
+                        onClick={() => {
+                          const lastUserMsg = [...messages].reverse().find((msg) => msg.role === "user");
+                          if (lastUserMsg) handleSend(lastUserMsg.text);
+                        }}
+                      >
+                        {isNe ? "पुनः प्रयास" : "Retry"}
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 {/* Compact Citation Source List */}
                 {!isUser && !m.isStreaming && m.citations && m.citations.length > 0 && (
                   <div
@@ -862,8 +1087,8 @@ export const ConsultationView: React.FC<Props> = ({
                     }}
                   >
                     <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", fontFamily: "var(--font-mono)" }}>
-                      Model: {m.model || "fallback"} | Swiss Ephemeris C-Core
-                      {m.thoughtSeconds != null && ` | Thought for ${m.thoughtSeconds}s`}
+                      {isNe ? "मोडेल" : "Model"}: {m.model || "fallback"} | Swiss Ephemeris C-Core
+                      {m.thoughtSeconds != null && (isNe ? ` | ${m.thoughtSeconds} सेकेन्डमा तयार` : ` | Thought for ${m.thoughtSeconds}s`)}
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: "4px", flexWrap: "wrap" }}>
                       <button
@@ -877,10 +1102,10 @@ export const ConsultationView: React.FC<Props> = ({
                         }}
                         className="chip"
                         style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "var(--type-micro)", padding: "3px 8px" }}
-                        aria-label="Copy answer"
+                        aria-label={isNe ? "उत्तर कपी गर्नुहोस्" : "Copy answer"}
                       >
                         {copiedIdx === idx ? <Check size={12} color="var(--emerald)" aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
-                        <span>{copiedIdx === idx ? "Copied" : "Copy"}</span>
+                        <span>{copiedIdx === idx ? (isNe ? "कपी भयो" : "Copied") : (isNe ? "कपी" : "Copy")}</span>
                       </button>
                       {idx === messages.length - 1 && (
                         <button
@@ -891,10 +1116,10 @@ export const ConsultationView: React.FC<Props> = ({
                           }}
                           className="chip"
                           style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "var(--type-micro)", padding: "3px 8px" }}
-                          aria-label="Regenerate answer"
+                          aria-label={isNe ? "उत्तर पुनः तयार गर्नुहोस्" : "Regenerate answer"}
                         >
                           <RotateCcw size={12} aria-hidden="true" />
-                          <span>Regenerate</span>
+                          <span>{isNe ? "पुनः तयार" : "Regenerate"}</span>
                         </button>
                       )}
                       <button
@@ -902,7 +1127,7 @@ export const ConsultationView: React.FC<Props> = ({
                         onClick={() => setMessages((prev) => prev.map((msg, i) => (i === idx ? { ...msg, feedback: msg.feedback === "up" ? undefined : "up" } : msg)))}
                         className="chip"
                         style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "3px 8px", color: m.feedback === "up" ? "var(--emerald)" : undefined }}
-                        aria-label="Good answer"
+                        aria-label={isNe ? "राम्रो उत्तर" : "Good answer"}
                         aria-pressed={m.feedback === "up"}
                       >
                         <ThumbsUp size={12} aria-hidden="true" />
@@ -912,7 +1137,7 @@ export const ConsultationView: React.FC<Props> = ({
                         onClick={() => setMessages((prev) => prev.map((msg, i) => (i === idx ? { ...msg, feedback: msg.feedback === "down" ? undefined : "down" } : msg)))}
                         className="chip"
                         style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "3px 8px", color: m.feedback === "down" ? "var(--rose)" : undefined }}
-                        aria-label="Bad answer"
+                        aria-label={isNe ? "कमजोर उत्तर" : "Bad answer"}
                         aria-pressed={m.feedback === "down"}
                       >
                         <ThumbsDown size={12} aria-hidden="true" />
@@ -929,10 +1154,10 @@ export const ConsultationView: React.FC<Props> = ({
                           fontSize: "var(--type-micro)",
                           padding: "3px 9px",
                         }}
-                        aria-label="Inspect scriptural basis and validation"
+                        aria-label={isNe ? "शास्त्रीय आधार र जाँच हेर्नुहोस्" : "Inspect scriptural basis and validation"}
                       >
                         <HelpCircle size={12} color="var(--gold-vivid)" aria-hidden="true" />
-                        <span>Why? Inspect this answer</span>
+                        <span>{isNe ? "किन? यो उत्तरको आधार हेर्नुहोस्" : "Why? Inspect this answer"}</span>
                       </button>
                     </div>
                   </div>
@@ -992,7 +1217,7 @@ export const ConsultationView: React.FC<Props> = ({
 
         {error && (
           <div className="card" style={{ padding: "var(--space-3)", color: "var(--rose)", borderColor: "var(--rose)" }} role="alert">
-            Error: {error}
+            {isNe ? "त्रुटि: " : "Error: "}{error}
           </div>
         )}
 
@@ -1091,8 +1316,10 @@ export const ConsultationView: React.FC<Props> = ({
           </button>
         )}
         </div>
-        <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>
-          Consultation answers are provided in English.
+        <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", lineHeight: 1.5 }}>
+          {isNe
+            ? "परामर्शका उत्तर अंग्रेजीमा मात्र उपलब्ध छन्। ज्योतिषीय मार्गदर्शन आत्मचिन्तनका लागि हो; यो चिकित्सकीय, कानुनी वा आर्थिक सल्लाह होइन।"
+            : "Consultation answers are provided in English only. Astrological guidance is for reflection; it is not medical, legal, or financial advice."}
         </div>
       </form>
 
@@ -1131,17 +1358,17 @@ export const ConsultationView: React.FC<Props> = ({
               <div>
                 <h3 id="inspector-modal-title" style={{ fontSize: "var(--type-heading)", fontWeight: 700, display: "flex", alignItems: "center", gap: "var(--space-2)", color: "var(--text-high)" }}>
                   <Compass size={18} color="var(--gold-vivid)" aria-hidden="true" />
-                  Answer Inspection
+                  {isNe ? "उत्तरको जाँच" : "Answer Inspection"}
                 </h3>
                 <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px", fontFamily: "var(--font-mono)" }}>
-                  Model: {inspectingMessage.model || "fallback"}
+                  {isNe ? "मोडेल" : "Model"}: {inspectingMessage.model || "fallback"}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setInspectingMessage(null)}
                 style={{ background: "transparent", border: "none", color: "var(--text-mid)", cursor: "pointer", padding: "4px" }}
-                aria-label="Close inspection panel"
+                aria-label={isNe ? "जाँच प्यानल बन्द गर्नुहोस्" : "Close inspection panel"}
               >
                 <X size={18} />
               </button>
@@ -1150,21 +1377,21 @@ export const ConsultationView: React.FC<Props> = ({
             {inspectingMessage.validation && (
               <div style={{ marginBottom: "var(--space-4)", padding: "var(--space-3)", borderRadius: "var(--radius-sm)", background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}>
                 <div style={{ fontWeight: 600, fontSize: "var(--type-label)", color: inspectingMessage.validation.valid ? "var(--emerald)" : "var(--amber)", marginBottom: "4px" }}>
-                  Validation: {inspectingMessage.validation.valid ? "Valid" : "Flagged"}
+                  {isNe ? "जाँच: " : "Validation: "}{inspectingMessage.validation.valid ? (isNe ? "ठीक" : "Valid") : (isNe ? "चिन्ह लगाइएको" : "Flagged")}
                 </div>
                 {inspectingMessage.validation.flags.length > 0 && (
                   <div style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginBottom: "4px" }}>
-                    Flags: {inspectingMessage.validation.flags.join(" | ")}
+                    {isNe ? "चिन्हहरू: " : "Flags: "}{inspectingMessage.validation.flags.join(" | ")}
                   </div>
                 )}
                 <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>
-                  Dropped citations: {inspectingMessage.validation.citations_dropped.length > 0 ? inspectingMessage.validation.citations_dropped.join(", ") : "None"}
+                  {isNe ? "हटाइएका उद्धरण: " : "Dropped citations: "}{inspectingMessage.validation.citations_dropped.length > 0 ? inspectingMessage.validation.citations_dropped.join(", ") : (isNe ? "छैन" : "None")}
                 </div>
               </div>
             )}
 
             <div style={{ fontWeight: 600, fontSize: "var(--type-label)", color: "var(--text-high)", marginBottom: "var(--space-2)" }}>
-              Retrieved Verses ({inspectingMessage.citations?.length || inspectingMessage.references?.length || 0})
+              {isNe ? "प्राप्त शास्त्रीय श्लोकहरू" : "Retrieved Verses"} ({inspectingMessage.citations?.length || inspectingMessage.references?.length || 0})
             </div>
             {(inspectingMessage.citations && inspectingMessage.citations.length > 0) ? (
               <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
@@ -1175,7 +1402,7 @@ export const ConsultationView: React.FC<Props> = ({
                         [{i + 1}] {c.work}
                       </span>
                       <span className="badge badge-cyan">
-                        Chapter {c.chapter || "N/A"}, Verse {c.verse || "N/A"}
+                        {isNe ? "अध्याय" : "Chapter"} {c.chapter || "N/A"}, {isNe ? "श्लोक" : "Verse"} {c.verse || "N/A"}
                       </span>
                     </div>
                     <div style={{ fontSize: "var(--type-label)", color: "var(--text-high)", fontStyle: "italic", lineHeight: 1.6 }}>
@@ -1193,7 +1420,7 @@ export const ConsultationView: React.FC<Props> = ({
                         [{i + 1}] {r.work}
                       </span>
                       <span className="badge badge-cyan">
-                        Chapter {r.chapter || "N/A"}, Verse {r.verse || "N/A"}
+                        {isNe ? "अध्याय" : "Chapter"} {r.chapter || "N/A"}, {isNe ? "श्लोक" : "Verse"} {r.verse || "N/A"}
                       </span>
                     </div>
                     <div style={{ fontSize: "var(--type-label)", color: "var(--text-high)", fontStyle: "italic", lineHeight: 1.6 }}>
@@ -1204,7 +1431,7 @@ export const ConsultationView: React.FC<Props> = ({
               </div>
             ) : (
               <div style={{ color: "var(--text-mid)", fontSize: "var(--type-body)" }}>
-                No retrieved verses for this response.
+                {isNe ? "यो उत्तरका लागि प्राप्त श्लोक छैनन्।" : "No retrieved verses for this response."}
               </div>
             )}
           </div>

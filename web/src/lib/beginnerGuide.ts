@@ -180,3 +180,42 @@ export const ZODIAC_ORDER = [
   "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
   "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
 ];
+
+/**
+ * One-line plain-language meanings for the technical words an astrologer
+ * or a first-time reader meets in the chart views. English and Nepali.
+ */
+export const KEY_TERMS: Record<string, { en: string; ne: string }> = {
+  Lagna: {
+    en: "Lagna (Ascendant): the zodiac sign rising on the eastern horizon at your birth. It is house 1 and sets the layout of the whole chart.",
+    ne: "लग्न: जन्मको समयमा पूर्वी क्षितिजमा उदाएको राशि। यो पहिलो भाव हो र यसले सारा कुण्डलीको ढाँचा तय गर्छ।",
+  },
+  Dasha: {
+    en: "Dasha: a timeline of planetary periods. Each planet rules a span of years, and the running period shows which themes are active now.",
+    ne: "दशा: ग्रहहरूले पालैपालो शासन गर्ने वर्षहरूको समयरेखा। अहिले चलेको दशाले कुन विषय सक्रिय छ भनेर देखाउँछ।",
+  },
+  Yoga: {
+    en: "Yoga: a named combination of planets or houses that classical texts say brings a particular result.",
+    ne: "योग: शास्त्रमा भएका ग्रह वा भावको विशेष मेल, जसले निश्चित फल दिन्छ भनिन्छ।",
+  },
+  Dosha: {
+    en: "Dosha: a pattern classical texts treat as a caution. Most doshas have cancellation rules and none is a curse.",
+    ne: "दोष: शास्त्रले सतर्कता दिने ग्रह विन्यास। धेरै दोषका रद्द हुने नियम छन् र कुनै पनि श्राप होइन।",
+  },
+  Nakshatra: {
+    en: "Nakshatra: one of 27 lunar mansions. Your birth star, taken from the Moon, sets the starting point of your Dasha.",
+    ne: "नक्षत्र: २७ ताराहरूमध्ये जन्म चन्द्रमाले ओगटेको तारा। यही ताराले दशाको सुरुवात तय गर्छ।",
+  },
+  "Sade Sati": {
+    en: "Sade Sati: the roughly seven-and-a-half-year cycle when Saturn passes the 12th, 1st and 2nd houses from your Moon. A time of change and maturity, not a curse.",
+    ne: "साढे साती: शनि चन्द्रमाबाट १२, १ र २ नम्बर भाव हुँदै जाने करिब साढे सात वर्षको चक्र। परिवर्तन र परिपक्वताको समय, श्राप होइन।",
+  },
+  "Mangal Dosha": {
+    en: "Mangal Dosha: Mars in houses 1, 4, 7, 8 or 10 from Lagna, Moon or Venus. Common, and classical rules can cancel it.",
+    ne: "मङ्गल दोष: लग्न, चन्द्र वा शुक्रबाट मङ्गल १, ४, ७, ८ वा १० नम्बर भावमा हुनु। धेरैमा हुन्छ र शास्त्रीय नियमले रद्द गर्न सक्छ।",
+  },
+  Ashtakoota: {
+    en: "Ashtakoota: the 36-point marriage matching system that compares the Moon and Nakshatra of two charts.",
+    ne: "अष्टकूट: दुई कुण्डलीको चन्द्र र नक्षत्र तुलना गरी मिलान गर्ने ३६ अङ्कको परम्परागत विधि।",
+  },
+};

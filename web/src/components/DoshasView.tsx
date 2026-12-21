@@ -3,9 +3,10 @@
 import React, { useEffect, useState } from "react";
 import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { ShieldAlert, CheckCircle2, Orbit, ArrowRight } from "lucide-react";
-import { BirthDataInput } from "@/lib/types";
-import { DoshaCenterReport, fetchDoshas } from "@/lib/api";
+import { BirthDataInput, SadeSatiScanReport } from "@/lib/types";
+import { DoshaCenterReport, fetchDoshas, fetchSadeSatiScan } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
+import { houseLabels } from "@/lib/houseLabels";
 import { EmptyState } from "./EmptyState";
 
 interface Props {
@@ -19,7 +20,26 @@ export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp }) => {
   const [report, setReport] = useState<DoshaCenterReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scan, setScan] = useState<SadeSatiScanReport | null>(null);
+  const [scanUnavailable, setScanUnavailable] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
+
+  useEffect(() => {
+    if (!birth) return;
+    let active = true;
+    setScan(null);
+    setScanUnavailable(false);
+    fetchSadeSatiScan(birth)
+      .then((data) => {
+        if (active) setScan(data);
+      })
+      .catch(() => {
+        if (active) setScanUnavailable(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [birth, retryNonce]);
 
   useEffect(() => {
     if (!birth) return;
@@ -47,6 +67,18 @@ export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp }) => {
 
   const translateSign = (s: string) =>
     isNe ? t.zodiac.signs[s as keyof typeof t.zodiac.signs] || s : s;
+  const labels = houseLabels(isNe);
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const currentSadePeriod = scan?.sade_sati_periods.find((p) => p.start <= todayStr && todayStr <= p.end);
+  const nextSadePeriod = scan?.sade_sati_periods.find((p) => p.start > todayStr);
+  const shownSadePeriods = [currentSadePeriod ?? nextSadePeriod].filter(
+    (p): p is NonNullable<typeof p> => Boolean(p)
+  );
+  const mangalReferences: { label: string; houses: number[] }[] = [
+    { label: isNe ? "लग्नबाट" : "From Lagna", houses: report?.mangalik.afflicted_houses_lagna ?? [] },
+    { label: isNe ? "चन्द्रमाबाट" : "From Moon", houses: report?.mangalik.afflicted_houses_moon ?? [] },
+    { label: isNe ? "शुक्रबाट" : "From Venus", houses: report?.mangalik.afflicted_houses_venus ?? [] },
+  ];
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-6)" }}>
@@ -114,6 +146,27 @@ export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp }) => {
               <span>
                 {isNe ? "अङ्क" : "Score"}: <strong style={{ color: "var(--gold-bright)" }}>{num(report.mangalik.score)}</strong>
               </span>
+            </div>
+
+            <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: "var(--space-2)", display: "flex", flexDirection: "column", gap: "4px", fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
+              <div style={{ fontSize: "var(--type-micro)", fontWeight: 600, color: "var(--gold-vivid)" }}>
+                {isNe ? "आधार: मङ्गल कहाँ छ" : "Basis: where Mars sits"}
+              </div>
+              {mangalReferences.map((row) => (
+                <div key={row.label} style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                  <span style={{ color: "var(--text-low)", minWidth: "84px" }}>{row.label}</span>
+                  <span style={{ color: row.houses.length ? "var(--text-high)" : "var(--text-mid)", fontWeight: row.houses.length ? 600 : 400 }}>
+                    {row.houses.length
+                      ? row.houses.map((h) => (isNe ? `भाव ${num(h)} (${labels[h - 1] || ""})` : `House ${h} (${labels[h - 1] || ""})`)).join(", ")
+                      : (isNe ? "छैन" : "None")}
+                  </span>
+                </div>
+              ))}
+              <p style={{ margin: "4px 0 0", lineHeight: 1.55 }}>
+                {isNe
+                  ? "मङ्गल लग्न, चन्द्र वा शुक्रबाट १, ४, ७, ८ वा १० नम्बर भावमा भएमा माङ्गलिक दोष बन्छ। शास्त्रीय नियमले यसलाई रद्द गर्न सक्छ। यो धेरै कुण्डलीमा देखिन्छ र खतरा होइन; विवाह मिलानमा हेरिने एक पक्ष मात्र हो।"
+                  : "Mars in house 1, 4, 7, 8 or 10 from Lagna, Moon or Venus triggers Mangal Dosha. Classical rules can cancel it. It is common and not a danger; it is one factor in marriage matching."}
+              </p>
             </div>
 
             {report.mangalik.cancellations.length > 0 && (
@@ -184,6 +237,28 @@ export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp }) => {
                 </strong>
               </div>
             </div>
+
+            {(shownSadePeriods.length > 0 || scanUnavailable) && (
+              <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: "var(--space-2)", fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
+                {shownSadePeriods.length > 0 ? (
+                  <>
+                    <div style={{ fontSize: "var(--type-micro)", fontWeight: 600, color: "var(--gold-vivid)", marginBottom: "4px" }}>
+                      {currentSadePeriod
+                        ? (isNe ? "अहिलेको साढे साती अवधि" : "Current Sade Sati window")
+                        : (isNe ? "आउने साढे साती अवधि" : "Next Sade Sati window")}
+                    </div>
+                    {shownSadePeriods.map((p, idx) => (
+                      <div key={`${p.start}-${idx}`} style={{ display: "flex", justifyContent: "space-between", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                        <span>{p.phase} · {translateSign(p.saturn_sign)}</span>
+                        <span className="timing-date" style={{ fontVariantNumeric: "tabular-nums" }}>{num(p.start)} → {num(p.end)}</span>
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <span>{isNe ? "साढे सातीका मिति लोड हुन सकेनन्।" : "Sade Sati dates could not be loaded."}</span>
+                )}
+              </div>
+            )}
           </section>
 
           {/* 3. Kalsarpa Yoga / Dosha */}

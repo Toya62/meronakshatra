@@ -17,6 +17,8 @@ interface Props {
   onSelectHouse?: (house: number | null) => void;
   aspectTargets?: number[];
   rulerHouse?: number | null;
+  selectedPlanet?: string | null;
+  onSelectPlanet?: (planet: string | null) => void;
 }
 
 const VARGAS = [
@@ -34,6 +36,8 @@ export const KundaliView: React.FC<Props> = ({
   onSelectHouse,
   aspectTargets = [],
   rulerHouse = null,
+  selectedPlanet = null,
+  onSelectPlanet,
 }) => {
   const { lang } = useLanguage();
   const [exporting, setExporting] = useState<"png" | "svg" | null>(null);
@@ -160,6 +164,8 @@ export const KundaliView: React.FC<Props> = ({
         onSelectHouse={onSelectHouse}
         aspectTargets={aspectTargets}
         rulerHouse={rulerHouse}
+        selectedPlanet={selectedPlanet}
+        onSelectPlanet={onSelectPlanet}
       />
     </div>
   );

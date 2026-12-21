@@ -2,10 +2,10 @@
 
 import React, { useState, useEffect } from "react";
 import { ErrorRetryState } from "@/ui/ErrorRetryState";
-import { BirthDataInput, SadeSatiScanReport, TransitReport, TransitWindowReport } from "@/lib/types";
+import { BirthDataInput, SadeSatiScanReport, TransitPlanet, TransitReport, TransitWindowReport } from "@/lib/types";
 import { fetchSadeSatiScan, fetchTransits, fetchTransitWindow } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
-import { Compass, AlertTriangle, ShieldCheck, Sparkles, Calendar } from "lucide-react";
+import { Compass, ShieldCheck, Sparkles, Calendar } from "lucide-react";
 import { houseLabels } from "@/lib/houseLabels";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -133,6 +133,12 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
     1: t.transits.phasePeakDesc,
     2: t.transits.phaseSettingDesc,
   };
+  const saturnTx = report?.planets.find((p) => p.name === "Saturn");
+  const jupiterTx = report?.planets.find((p) => p.name === "Jupiter");
+  const signLabel = (s: string) =>
+    isNe ? t.zodiac.signs[s as keyof typeof t.zodiac.signs] || s : s;
+  const transitSummary = (p: TransitPlanet) =>
+    `${t.transits.house.replace("{house}", num(p.house_from_lagna))} · ${isNe ? "चन्द्रमाबाट" : "from Moon"} ${t.transits.house.replace("{house}", num(p.house_from_moon))}`;
 
   return (
     <div className="timing-stack">
@@ -217,8 +223,8 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
               <div className="timing-row-between">
                 <span className="timing-muted">{t.transits.saturnTransit}</span>
                 {report.sade_sati.is_active ? (
-                  <span className="badge badge-rose">
-                    <AlertTriangle size={11} aria-hidden="true" /> {t.transits.active}
+                  <span className="badge badge-gold">
+                    <ShieldCheck size={11} aria-hidden="true" /> {t.transits.active}
                   </span>
                 ) : (
                   <span className="badge badge-emerald">
@@ -261,6 +267,13 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                   ? phaseDescriptions[report.sade_sati.house_from_moon] ?? t.transits.phaseInactiveDesc
                   : t.transits.phaseInactiveDesc}
               </p>
+              {report.sade_sati.is_active && (
+                <p className="timing-small">
+                  {isNe
+                    ? "यो परिवर्तन र परिपक्वताको अवधि मानिन्छ, सजाय वा श्राप होइन। धैर्य र नियमित दिनचर्याले काम गर्छ।"
+                    : "Tradition treats this as a period of change and maturity, not a punishment or a curse. Steady habits and patience help most."}
+                </p>
+              )}
               {sadePeriod && (
                 <p className="timing-date sade-period">
                   {t.transits.period}: {num(sadePeriod.start)} → {num(sadePeriod.end)}
@@ -270,10 +283,10 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
               {(report.sade_sati.is_ashtama_shani || report.sade_sati.is_kantaka_shani) && (
                 <div className="timing-badge-row">
                   {report.sade_sati.is_ashtama_shani && (
-                    <span className="badge badge-rose">{t.transits.ashtamaShani}</span>
+                    <span className="badge badge-gold">{t.transits.ashtamaShani}</span>
                   )}
                   {report.sade_sati.is_kantaka_shani && (
-                    <span className="badge badge-rose">{t.transits.kantakaShani}</span>
+                    <span className="badge badge-gold">{t.transits.kantakaShani}</span>
                   )}
                 </div>
               )}
@@ -310,6 +323,59 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
               })()}
             </div>
           </div>
+
+          {/* Saturn and Jupiter transits in plain words */}
+          {(saturnTx || jupiterTx) && (
+            <div className="card timing-card">
+              <div>
+                <h3 className="timing-section-title">
+                  {isNe ? "शनि र बृहस्पतिको गोचर, सजिलो भाषामा" : "Saturn and Jupiter transits in plain words"}
+                </h3>
+                <p className="timing-small">
+                  {isNe
+                    ? "गोचर भनेको अहिले आकाशमा रहेका ग्रह तपाईंको जन्म कुण्डली र जन्म चन्द्रमाबाट कुन भावमा पर्छन् भन्ने हो।"
+                    : "A transit (Gochar) is where a planet is in the sky now, counted from your birth Lagna and from your birth Moon."}
+                </p>
+              </div>
+              <div className="timing-grid-wide">
+                {saturnTx && (
+                  <div style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                      <strong style={{ color: "var(--gold-bright)" }}>
+                        {isNe ? "शनि" : "Saturn"} · {signLabel(saturnTx.sign)} {deg(saturnTx.degree_in_sign)}{saturnTx.retrograde ? " ℞" : ""}
+                      </strong>
+                      <span className="timing-muted">{transitSummary(saturnTx)}</span>
+                    </div>
+                    <p className="timing-small" style={{ margin: "6px 0 0" }}>
+                      {isNe
+                        ? "शनिले धैर्य, मेहनत र कर्तव्यको परीक्षा हुने क्षेत्र देखाउँछ। ऊ ढिलो गराउँछ ताकि बनेको कुरा टिकाउ होस्। चन्द्रमाबाट १२, १ वा २ नम्बर भावमा शनि हुँदा साढे साती भनिन्छ; त्यो परिवर्तन र परिपक्वताको समय हो।"
+                        : "Saturn shows where effort, patience and duty are being tested. It slows things down so that what you build can last. Saturn in the 12th, 1st or 2nd house from the Moon is Sade Sati, a period of change and maturity."}
+                    </p>
+                  </div>
+                )}
+                {jupiterTx && (
+                  <div style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                      <strong style={{ color: "var(--gold-bright)" }}>
+                        {isNe ? "बृहस्पति" : "Jupiter"} · {signLabel(jupiterTx.sign)} {deg(jupiterTx.degree_in_sign)}{jupiterTx.retrograde ? " ℞" : ""}
+                      </strong>
+                      <span className="timing-muted">{transitSummary(jupiterTx)}</span>
+                    </div>
+                    <p className="timing-small" style={{ margin: "6px 0 0" }}>
+                      {isNe
+                        ? "बृहस्पतिले वृद्धि, मार्गदर्शन र सहयोग उपलब्ध हुने क्षेत्र देखाउँछ। लग्न र चन्द्रमाबाट ऊ पर्ने भावले सिक्न, बढ्न वा सहयोग पाउने अवसर कहाँ खुल्छ देखाउँछ।"
+                        : "Jupiter shows where growth, guidance and help are available. The houses it touches from Lagna and from the Moon often show where chances to learn, expand or receive support open up."}
+                    </p>
+                  </div>
+                )}
+              </div>
+              <p className="timing-small">
+                {isNe
+                  ? "साढे साती (Sade Sati) भनेको शनि चन्द्रमाबाट १२, १ र २ नम्बर भाव हुँदै जाने करिब साढे सात वर्षको चक्र हो। यो सजाय वा श्राप होइन।"
+                  : "Sade Sati is the roughly seven-and-a-half-year cycle when Saturn passes the 12th, 1st and 2nd houses from your Moon. It is not a punishment or a curse."}
+              </p>
+            </div>
+          )}
 
           {/* Transit chart over natal houses */}
           <div className="card timing-card">

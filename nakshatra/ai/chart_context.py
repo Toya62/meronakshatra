@@ -6,7 +6,7 @@ structured, token-bounded text + compact JSON sent to the LLM.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TypeVar, overload
 
 _ZODIAC_SIGNS = [
     "Aries",
@@ -124,6 +124,21 @@ def _period_without_subs(period: Any) -> Any:
     if isinstance(period, dict):
         return {k: v for k, v in period.items() if k != "subs"}
     return period
+
+
+_T = TypeVar("_T")
+
+
+@overload
+def clean_node_names(value: dict[str, Any]) -> dict[str, Any]: ...
+
+
+@overload
+def clean_node_names(value: list[Any]) -> list[Any]: ...
+
+
+@overload
+def clean_node_names(value: _T) -> _T: ...
 
 
 def clean_node_names(value: Any) -> Any:

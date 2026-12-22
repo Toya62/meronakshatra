@@ -125,6 +125,8 @@ export async function fetchChart(input: BirthDataInput): Promise<ChartData> {
       place_name: input.place_name,
       ayanamsa: input.ayanamsa || "jhora_lahiri",
       house_system: input.house_system || "WholeSign",
+      birth_time_known: input.birth_time_known,
+      birth_time_confidence: input.birth_time_confidence,
     }),
   });
 

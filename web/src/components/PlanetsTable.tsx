@@ -1,12 +1,18 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ChartData } from "@/lib/types";
+import { BirthDataInput, ChartData } from "@/lib/types";
 import { getVargaPositions, VARGA_SHORT_NAMES } from "@/lib/varga";
 import {
+  fetchChart,
+  fetchChakra,
   fetchDoshas,
   fetchExtendedDashas,
+  fetchPredictions,
+  fetchRashiFal,
+  fetchRemedies,
   fetchSpecialLagnas,
+  fetchTransitWindow,
   fetchVarshaphal,
 } from "@/lib/api";
 import { buildFormattedChartExport } from "@/lib/exportChartJson";
@@ -16,6 +22,8 @@ import { formatNakshatra } from "@/lib/i18n/formatters";
 
 interface Props {
   chart: ChartData;
+  /** Birth details as entered, including birth-time confidence. */
+  birth?: BirthDataInput;
   /** Selected divisional chart, e.g. "D1" or "D9". The table follows it. */
   varga?: string;
 }
@@ -31,10 +39,11 @@ function planetColor(name: string, isAsc: boolean): string {
   return "var(--text-high)";
 }
 
-export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
+export const PlanetsTable: React.FC<Props> = ({ chart, birth, varga = "D1" }) => {
   const { t, lang, num } = useLanguage();
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
   const vKey = varga.toUpperCase();
 
   // Rows follow the selected divisional: sign/house from the backend varga
@@ -59,25 +68,94 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
     if (exporting) return;
     setExporting(true);
     setExportError(null);
+    setExportNotice(null);
     try {
-      const birth = chart.birth;
-      const [extRes, doshasRes, lagnasRes, varshaRes] = await Promise.allSettled([
-        fetchExtendedDashas(birth),
-        fetchDoshas(birth),
-        fetchSpecialLagnas(birth),
-        fetchVarshaphal(birth),
+      // Send the user's chosen settings and birth-time confidence with every
+      // request, so all sections match the chart on screen.
+      const houseSystem = chart.house_system ?? chart.birth.house_system ?? birth?.house_system ?? "WholeSign";
+      const exportBirth: BirthDataInput = {
+        ...chart.birth,
+        ...(birth ?? {}),
+        ayanamsa: chart.ayanamsa.name,
+        house_system: houseSystem,
+      };
+      const currentYear = new Date().getFullYear();
+      const [
+        chartRes,
+        extRes,
+        doshasRes,
+        lagnasRes,
+        varshaRes,
+        varshaNextRes,
+        chakraRes,
+        remediesRes,
+        predictionsRes,
+        rashiFalRes,
+        transitRes,
+      ] = await Promise.allSettled([
+        fetchChart(exportBirth),
+        fetchExtendedDashas(exportBirth),
+        fetchDoshas(exportBirth),
+        fetchSpecialLagnas(exportBirth),
+        fetchVarshaphal({ ...exportBirth, target_year: currentYear }),
+        fetchVarshaphal({ ...exportBirth, target_year: currentYear + 1 }),
+        fetchChakra(exportBirth),
+        fetchRemedies(exportBirth),
+        fetchPredictions(exportBirth),
+        fetchRashiFal({ ...exportBirth, period: "daily" }),
+        fetchTransitWindow(exportBirth, 180),
       ]);
-      const payload = buildFormattedChartExport(chart, {
-        extendedDashas: extRes.status === "fulfilled" ? extRes.value : null,
-        doshas: doshasRes.status === "fulfilled" ? doshasRes.value : null,
-        specialLagnas: lagnasRes.status === "fulfilled" ? lagnasRes.value : null,
-        varshaphal: varshaRes.status === "fulfilled" ? varshaRes.value : null,
+
+      const warnings: string[] = [];
+      const valueOrNull = <T,>(name: string, result: PromiseSettledResult<T>): T | null => {
+        if (result.status === "fulfilled") return result.value;
+        warnings.push(name);
+        return null;
+      };
+
+      const freshChart = valueOrNull("chart (fresh calculation)", chartRes);
+      const extendedDashas = valueOrNull("dashas.extended", extRes);
+      const doshas = valueOrNull("doshas", doshasRes);
+      const specialLagnas = valueOrNull("specialLagnas", lagnasRes);
+      const varshaphal = valueOrNull("varshaphal", varshaRes);
+      const varshaphalNextYear = valueOrNull("varshaphal_next_year", varshaNextRes);
+      const chakra = valueOrNull("chakra", chakraRes);
+      const remedies = valueOrNull("remedies", remediesRes);
+      const predictions = valueOrNull("predictions", predictionsRes);
+      const rashiFal = valueOrNull("rashi_fal", rashiFalRes);
+      const transitWindow = valueOrNull("transits.window", transitRes);
+
+      // Prefer the fresh chart: a chart restored from the browser cache can
+      // hold old transits and old current-dasha pointers.
+      const baseChart = freshChart ?? chart;
+      const exportChart: ChartData = {
+        ...baseChart,
+        birth: {
+          ...baseChart.birth,
+          ...exportBirth,
+        },
+        house_system: baseChart.house_system ?? houseSystem,
+      };
+
+      const payload = buildFormattedChartExport(exportChart, {
+        extendedDashas,
+        doshas,
+        specialLagnas,
+        varshaphal,
+        varshaphalNextYear,
+        chakra,
+        remedies,
+        predictions,
+        rashiFal,
+        transitWindow,
+        warnings,
       });
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      // Minified so the file stays small enough for an AI to read in full.
+      const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      const dateSlug = `${birth.year}-${String(birth.month).padStart(2, "0")}-${String(birth.day).padStart(2, "0")}`;
+      const dateSlug = `${exportBirth.year}-${String(exportBirth.month).padStart(2, "0")}-${String(exportBirth.day).padStart(2, "0")}`;
       a.download = `nakshatra_chart_${dateSlug}.json`;
       // The anchor must be in the document for the download to start in
       // Safari/WebKit; a detached anchor click is silently ignored there.
@@ -85,6 +163,13 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      if (warnings.length > 0) {
+        setExportNotice(
+          lang === "ne"
+            ? `केही भाग लोड हुन सकेनन्: ${warnings.join(", ")}`
+            : `Some sections could not load: ${warnings.join(", ")}`
+        );
+      }
     } catch (err) {
       console.error("Failed to download chart JSON:", err);
       setExportError(
@@ -124,7 +209,7 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
           disabled={exporting}
           className="btn-ghost"
           style={{ fontSize: "var(--type-label)", padding: "5px 10px" }}
-          title="Download complete formatted chart as JSON"
+          title="Download chart as a compact JSON file for AI reading"
         >
           <Download size={13} aria-hidden="true" />
           {exporting ? (lang === "ne" ? "निर्यात..." : "Exporting...") : "JSON"}
@@ -134,6 +219,11 @@ export const PlanetsTable: React.FC<Props> = ({ chart, varga = "D1" }) => {
       {exportError && (
         <p role="alert" style={{ margin: "0 0 var(--space-2)", fontSize: "var(--type-micro)", color: "var(--rose)" }}>
           {exportError}
+        </p>
+      )}
+      {exportNotice && (
+        <p role="status" style={{ margin: "0 0 var(--space-2)", fontSize: "var(--type-micro)", color: "var(--gold-bright)" }}>
+          {exportNotice}
         </p>
       )}
 

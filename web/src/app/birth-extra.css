@@ -98,30 +98,60 @@
   min-width: 0;
 }
 
-/* Visible "I do not know my birth time" option */
+/* Visible "I do not know my birth time" option (styled as a switch) */
 .birth-form-card label.birth-unknown-toggle {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   margin-top: 10px;
-  padding: 9px 11px;
-  border: 1px dashed var(--border-subtle);
-  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
   background: var(--bg-subtle);
-  font-size: 0.84rem !important;
+  font-size: 0.86rem !important;
   font-weight: 600;
   line-height: 1.35;
   color: var(--text-high) !important;
   cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.birth-form-card label.birth-unknown-toggle:hover {
+  border-color: var(--gold-border);
 }
 .birth-form-grid .birth-unknown-toggle input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 38px;
+  height: 22px;
   min-height: 0;
   padding: 0;
-  margin: 1px 0 0;
+  margin: 0;
   flex: 0 0 auto;
-  accent-color: var(--gold-vivid);
+  position: relative;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-input);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.birth-form-grid .birth-unknown-toggle input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text-low);
+  transition: transform 0.18s var(--motion-ease, cubic-bezier(0.22, 1, 0.36, 1)), background 0.18s ease;
+}
+.birth-form-grid .birth-unknown-toggle input[type="checkbox"]:checked {
+  background: var(--accent-dim);
+  border-color: var(--accent-border);
+}
+.birth-form-grid .birth-unknown-toggle input[type="checkbox"]:checked::after {
+  transform: translateX(16px);
+  background: var(--accent);
 }
 .birth-unknown-toggle:focus-within {
   outline: 2px solid var(--gold-vivid);
@@ -545,5 +575,757 @@
   .saved-compare-backdrop {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Premium edit-chart sheet + birth detail steps
+   Desktop: centred dialog with a fixed header and an internal scroll area.
+   Phones:  bottom sheet sized with dvh, so it always sits inside the visible
+            screen. The header and chart summary stay put, only the form
+            scrolls, and the primary action stays pinned at the bottom.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.birth-editor-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 3vw, 28px);
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(197, 160, 89, 0.16), transparent 58%),
+    var(--bg-overlay, rgba(9, 8, 7, 0.72));
+  backdrop-filter: blur(14px) saturate(1.05);
+  -webkit-backdrop-filter: blur(14px) saturate(1.05);
+  animation: backdropIn var(--motion-micro, 180ms) ease both;
+  overscroll-behavior: contain;
+}
+.birth-editor-sheet {
+  position: relative;
+  width: min(680px, 100%);
+  max-height: min(90vh, 900px);
+  max-height: min(90dvh, 900px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--gold-border);
+  border-radius: 24px;
+  background:
+    linear-gradient(180deg, var(--gold-dim), transparent 170px),
+    var(--bg-card);
+  box-shadow:
+    0 32px 80px -24px rgba(0, 0, 0, 0.6),
+    0 2px 10px rgba(0, 0, 0, 0.18);
+  outline: none;
+  animation: birthSheetIn 320ms var(--motion-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+[data-theme="light"] .birth-editor-sheet {
+  border-color: #e6d2ba;
+  box-shadow:
+    0 28px 70px -24px rgba(80, 48, 20, 0.35),
+    0 2px 10px rgba(80, 48, 20, 0.08);
+}
+.birth-editor-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--gold-vivid), transparent);
+  opacity: 0.6;
+}
+.birth-editor-grab {
+  display: none;
+}
+.birth-editor-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 22px 24px 12px;
+  background: linear-gradient(180deg, rgba(197, 160, 89, 0.1), transparent);
+}
+.birth-editor-head-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.birth-editor-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 11px 4px 8px;
+  border: 1px solid var(--gold-border);
+  border-radius: 999px;
+  background: var(--gold-dim);
+  color: var(--gold-bright);
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+}
+.birth-editor-eyebrow svg {
+  color: var(--gold-vivid);
+}
+.birth-editor-sheet .modal-title {
+  margin: 0;
+  font-size: clamp(1.45rem, 3.4vw, 1.9rem);
+}
+.birth-editor-sheet .modal-sub {
+  margin: 0;
+  max-width: 48ch;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.birth-editor-close {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-subtle);
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  color: var(--text-mid);
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+.birth-editor-close:hover {
+  background: var(--bg-elevated);
+  border-color: var(--gold-border);
+  color: var(--text-high);
+}
+.birth-editor-close:active {
+  transform: scale(0.94);
+}
+.birth-editor-close:focus-visible {
+  outline: 2px solid var(--gold-vivid);
+  outline-offset: 2px;
+}
+
+/* Row of chips that shows which chart is being edited. */
+.birth-editor-current {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 24px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, #000 93%, transparent);
+}
+.birth-editor-current::-webkit-scrollbar {
+  display: none;
+}
+.birth-current-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 230px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-mid);
+  font-size: 0.78rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.birth-current-chip svg {
+  flex: 0 0 auto;
+  color: var(--gold-vivid);
+}
+.birth-current-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Only this middle area scrolls; the header, chips and action bar stay put. */
+.birth-editor-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 24px 0;
+}
+.birth-editor-body::-webkit-scrollbar {
+  width: 8px;
+}
+.birth-editor-body::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--gold-border);
+  background-clip: padding-box;
+}
+
+/* Flatten the shared birth form card inside the sheet. It fills the scroll
+   area, so the action bar can rest at the bottom on short steps. */
+.birth-editor-sheet .birth-form-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0 0 2px !important;
+  gap: 14px;
+  animation: none;
+}
+.birth-editor-sheet .birth-form-head h3 {
+  font-size: 1.14rem;
+}
+.birth-editor-sheet .birth-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: auto -24px 0;
+  padding: 12px 24px calc(14px + var(--safe-bottom, 0px));
+  border-top: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, transparent 0, var(--bg-card) 16px);
+}
+.birth-editor-sheet .birth-form-buttons .btn-primary {
+  min-height: 46px;
+  padding: 11px 20px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+  box-shadow: 0 12px 24px -14px var(--accent);
+}
+[data-theme="light"] .birth-editor-sheet .birth-form-buttons .btn-primary {
+  background: linear-gradient(180deg, #d24a0f, var(--accent));
+}
+.birth-editor-sheet .birth-form-buttons .btn-primary:hover {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+.birth-editor-sheet .birth-back-btn {
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--bg-subtle);
+}
+.birth-editor-sheet .birth-form-buttons .btn-secondary,
+.birth-editor-sheet .birth-form-buttons .btn-ghost:not(.birth-back-btn) {
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 11px;
+  font-size: 0.82rem;
+}
+.birth-editor-sheet .birth-form-buttons .btn-secondary {
+  font-size: 0.82rem;
+}
+
+/* ─── Birth detail steps (shared by the edit sheet and landing form) ─────── */
+.birth-form-card .birth-form-head {
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+.birth-form-card .birth-form-head h3 {
+  font-size: 1.2rem;
+  letter-spacing: 0.005em;
+}
+.birth-form-card .birth-now-btn {
+  border: 1px solid var(--gold-border);
+  border-radius: 999px;
+  background: var(--gold-dim);
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+.birth-form-card .birth-now-btn:hover {
+  border-color: var(--gold-vivid);
+  background: var(--gold-dim);
+  color: var(--text-high);
+}
+
+/* Stepper: pill cards plus a thin progress line underneath. */
+.birth-stepper {
+  gap: 8px;
+}
+.birth-stepper-btn {
+  min-height: 48px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.birth-stepper-item.is-active .birth-stepper-btn {
+  background: linear-gradient(180deg, var(--gold-dim), transparent), var(--bg-card);
+  box-shadow: 0 10px 22px -16px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transform: translateY(-1px);
+}
+.birth-stepper-item.is-done .birth-stepper-btn {
+  border-color: var(--border-subtle);
+  background: linear-gradient(180deg, var(--emerald-dim), transparent), var(--bg-subtle);
+}
+.birth-stepper-num {
+  width: 26px;
+  height: 26px;
+  border-color: var(--border-subtle);
+  background: var(--bg-card);
+  font-size: 12px;
+}
+.birth-stepper-item.is-active .birth-stepper-num {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-fg);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.birth-stepper-item.is-done .birth-stepper-num {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: var(--emerald-dim);
+  color: var(--emerald);
+}
+.birth-stepper-kicker {
+  font-size: 0.6rem;
+  letter-spacing: 0.09em;
+}
+.birth-stepper-text {
+  font-size: 0.86rem;
+}
+.birth-stepper-track {
+  height: 3px;
+  margin: -8px 2px 0;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+.birth-stepper-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--gold-primary), var(--gold-vivid));
+  transition: width 0.32s var(--motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* Fields: larger touch targets, clear labels, soft gold focus. */
+.birth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.birth-mini-label {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--text-low);
+}
+.birth-date-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 8px;
+}
+.birth-date-grid-bs {
+  grid-template-columns: 1.25fr 1.9fr 1fr;
+}
+.birth-time-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.birth-form-card .birth-step-panel input:not([type="checkbox"]):not(.place-picker-input),
+.birth-form-card .birth-step-panel select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 9px 12px;
+  font-family: var(--font-mono);
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--text-high);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+.birth-form-card .birth-step-panel input:not([type="checkbox"]):not(.place-picker-input):hover,
+.birth-form-card .birth-step-panel select:hover {
+  border-color: var(--gold-border);
+}
+.birth-form-card .birth-step-panel input:not([type="checkbox"]):not(.place-picker-input):focus-visible,
+.birth-form-card .birth-step-panel select:focus-visible {
+  outline: none;
+  border-color: var(--gold-vivid);
+  background: var(--bg-card);
+  box-shadow: 0 0 0 3px var(--gold-dim);
+}
+.birth-form-card .birth-step-panel input:disabled {
+  opacity: 0.5;
+}
+.birth-form-card .birth-step-panel select.birth-select {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 500;
+  padding: 9px 8px;
+}
+.birth-form-card .birth-step-panel .place-picker-input {
+  min-height: 46px;
+  padding: 9px 40px 9px 36px !important;
+  border-radius: 12px;
+  font-size: 1rem !important;
+}
+
+/* Compact segmented controls (AD / BS and time confidence). */
+.birth-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+}
+.birth-segment .chip {
+  min-height: 28px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-mid);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.birth-segment .chip:hover {
+  border-color: var(--gold-border);
+  color: var(--text-high);
+}
+.birth-segment .chip.active {
+  border-color: var(--gold-border);
+  background: var(--bg-card);
+  color: var(--text-high);
+  box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.25);
+}
+
+/* Dual-calendar preview as a soft gold strip. */
+.birth-conversion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.birth-conversion-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 9px 12px;
+  border: 1px dashed var(--gold-border);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--gold-dim), transparent);
+  color: var(--text-mid);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  text-align: center;
+}
+.birth-conversion-line strong {
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
+.birth-form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: var(--space-2);
+  padding: 10px 12px;
+  border: 1px solid var(--rose);
+  border-radius: 12px;
+  background: var(--rose-dim);
+  color: var(--rose);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.birth-unknown-note {
+  margin: 8px 0 0;
+  padding: 9px 12px;
+  border-left: 2px solid var(--gold-vivid);
+  border-radius: 0 10px 10px 0;
+  background: var(--gold-dim);
+  color: var(--text-mid);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* Place step: refined summary card, hints and manual drawer. */
+.birth-place-summary {
+  align-items: center;
+  padding: 13px 14px;
+  border: 1px solid var(--gold-border);
+  border-radius: 16px;
+  background:
+    linear-gradient(135deg, var(--gold-dim), transparent 62%),
+    var(--bg-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+[data-theme="light"] .birth-place-summary {
+  border-color: #e6d2ba;
+  background: linear-gradient(135deg, rgba(140, 107, 50, 0.09), transparent 62%), #fffaf3;
+}
+.birth-place-summary-title {
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+}
+.birth-place-name {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+.birth-place-meta {
+  gap: 5px 8px;
+  font-size: 0.76rem;
+}
+.birth-place-hint {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  font-size: 0.82rem;
+}
+.birth-form-card .birth-place-panel {
+  min-width: 0;
+}
+.birth-manual {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--gold-border);
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, var(--gold-dim), transparent 70%),
+    var(--bg-subtle);
+}
+.birth-manual input,
+.birth-manual select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: var(--text-high);
+  font-size: 1rem;
+}
+.birth-manual input:focus-visible,
+.birth-manual select:focus-visible {
+  outline: none;
+  border-color: var(--gold-vivid);
+  box-shadow: 0 0 0 3px var(--gold-dim);
+}
+
+/* Calculation settings accordion. */
+.birth-advanced {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.birth-advanced[open] {
+  border-color: var(--gold-border);
+  background: var(--bg-card);
+}
+.birth-advanced summary {
+  padding: 11px 13px;
+  font-size: 0.84rem;
+}
+.birth-advanced summary:focus-visible {
+  outline: 2px solid var(--gold-vivid);
+  outline-offset: -2px;
+  border-radius: 14px;
+}
+.birth-advanced-label svg {
+  color: var(--gold-vivid);
+}
+.birth-advanced-current {
+  max-width: 55%;
+  padding: 2px 8px;
+  overflow: hidden;
+  border: 1px solid var(--gold-border);
+  border-radius: 999px;
+  background: var(--gold-dim);
+  font-size: 0.66rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.birth-advanced-body {
+  gap: 10px 12px;
+  padding: 12px 13px 14px;
+}
+.birth-form-card .birth-advanced-body label {
+  color: var(--text-mid) !important;
+  font-size: 0.74rem !important;
+  font-weight: 600;
+}
+.birth-form-card .birth-advanced-body select {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: var(--text-high);
+  font-size: 1rem !important;
+}
+.birth-form-card .birth-advanced-body select:focus-visible {
+  outline: none;
+  border-color: var(--gold-vivid);
+  box-shadow: 0 0 0 3px var(--gold-dim);
+}
+
+/* Phone bottom sheet. */
+@media (max-width: 768px) {
+  .birth-editor-backdrop {
+    align-items: flex-end;
+    padding: 0;
+    height: 100vh;
+    height: 100dvh;
+  }
+  .birth-editor-sheet {
+    width: 100%;
+    max-width: none;
+    height: calc(100vh - env(safe-area-inset-top, 0px) - 24px);
+    height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px);
+    max-height: 880px;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -22px 60px -18px rgba(0, 0, 0, 0.55);
+    animation: birthSheetUp 340ms var(--motion-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  }
+  [data-theme="light"] .birth-editor-sheet {
+    box-shadow: 0 -22px 60px -18px rgba(80, 48, 20, 0.3);
+  }
+  .birth-editor-grab {
+    display: block;
+    flex: 0 0 auto;
+    width: 42px;
+    height: 4px;
+    margin: 9px auto 0;
+    border-radius: 999px;
+    background: var(--text-low);
+    opacity: 0.4;
+  }
+  .birth-editor-head {
+    gap: 10px;
+    padding: 10px 16px;
+  }
+  .birth-editor-head-copy {
+    gap: 5px;
+  }
+  .birth-editor-sheet .modal-title {
+    font-size: clamp(1.32rem, 5.6vw, 1.6rem);
+    line-height: 1.1;
+  }
+  .birth-editor-sheet .modal-sub {
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+  .birth-editor-close {
+    width: 38px;
+    height: 38px;
+    margin-top: 2px;
+  }
+  .birth-editor-current {
+    padding: 0 16px 10px;
+  }
+  .birth-editor-body {
+    padding: 6px 16px 0;
+  }
+  .birth-editor-sheet .birth-form-actions {
+    margin: auto -16px 0;
+    padding: 10px 16px calc(12px + var(--safe-bottom, 0px));
+  }
+}
+@media (max-width: 640px) {
+  .birth-editor-sheet .birth-form-buttons-spacer {
+    display: none;
+  }
+  .birth-editor-sheet .birth-form-buttons {
+    justify-content: stretch;
+    gap: 8px;
+  }
+  .birth-editor-sheet .birth-form-buttons .birth-back-btn {
+    order: 1;
+    flex: 0 0 auto;
+  }
+  .birth-editor-sheet .birth-form-buttons .btn-primary {
+    order: 2;
+    flex: 1 1 calc(100% - 104px);
+    min-width: 0;
+    width: auto;
+  }
+  .birth-editor-sheet .birth-form-buttons .btn-secondary {
+    order: 3;
+    flex: 1 1 calc(50% - 8px);
+  }
+  .birth-editor-sheet .birth-form-buttons .btn-ghost:not(.birth-back-btn) {
+    order: 4;
+    flex: 1 1 calc(50% - 8px);
+  }
+}
+@media (max-width: 360px) {
+  .birth-stepper-btn {
+    gap: 5px;
+    padding: 6px;
+  }
+  .birth-stepper-num {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+  }
+  .birth-editor-sheet .modal-sub {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+@keyframes birthSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes birthSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .birth-editor-backdrop,
+  .birth-editor-sheet {
+    animation: none !important;
+  }
+  .birth-stepper-btn,
+  .birth-stepper-track > span,
+  .birth-editor-close {
+    transition: none !important;
   }
 }

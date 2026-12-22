@@ -119,7 +119,7 @@ const ServiceNoticeBanner: React.FC<{
   const serviceDown = noticeCode === "service_unavailable";
   const heading = serviceDown
     ? isNe ? "AI सेवा उपलब्ध छैन" : "AI service is unavailable"
-    : isNe ? "AI सेवा उपलब्ध छैन — नमुना उत्तर" : "AI service is unavailable — this is a template answer";
+    : isNe ? "AI सेवा उपलब्ध छैन: नमुना उत्तर" : "AI service is unavailable: this is a template answer";
   const body = serviceDown
     ? isPartial
       ? isNe
@@ -1674,8 +1674,8 @@ export const ConsultationView: React.FC<Props> = ({
                           <div className="consult-source-ref">
                             <strong>[{i + 1}] {c.work}</strong>
                             <span>
-                              {isNe ? "अध्याय" : "Ch."} {c.chapter || "—"} ·{" "}
-                              {isNe ? "श्लोक" : "v."} {c.verse || "—"}
+                              {isNe ? "अध्याय" : "Ch."} {c.chapter || "-"} ·{" "}
+                              {isNe ? "श्लोक" : "v."} {c.verse || "-"}
                             </span>
                           </div>
                           {c.text && <p className="consult-source-text">{c.text}</p>}

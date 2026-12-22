@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { BirthDataInput, BirthTimeConfidence, BikramSambatDate, PlaceResult, TimezoneOffsetInfo } from "@/lib/types";
 import { fetchTimezoneOffset } from "@/lib/api";
 import { MapPin, Calendar, Clock, Settings, Compass, Sliders, AlertTriangle, ShieldCheck, Check, ChevronLeft, ChevronRight } from "lucide-react";
@@ -91,6 +91,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
   const { t, lang, num } = useLanguage();
   const isNe = lang === "ne";
   const L = (en: string, ne: string) => (isNe ? ne : en);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const initialPlace = placeFromBirthData(initialData);
   // Store values as editable strings so users can clear inputs without getting trapped on "0"
@@ -124,6 +125,12 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
     initialData?.birth_time_confidence || "exact"
   );
   const [conversionFailed, setConversionFailed] = useState(false);
+
+  // Inside the edit sheet, bring each new step or error message into view.
+  useEffect(() => {
+    const scroller = formRef.current?.closest(".birth-editor-body");
+    if (scroller) scroller.scrollTop = 0;
+  }, [step, formError]);
 
   // Calendar System state (Gregorian AD or Bikram Sambat BS)
   const [calendarSystem, setCalendarSystemState] = useState<CalendarSystem>("gregorian");
@@ -752,7 +759,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
   })();
 
   return (
-    <form onSubmit={handleFormSubmit} className="card birth-form-card" noValidate>
+    <form ref={formRef} onSubmit={handleFormSubmit} className="card birth-form-card" noValidate>
       <div className="birth-form-head">
         <h3>{t.birthForm.title}</h3>
         <button
@@ -799,18 +806,12 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
         })}
       </ol>
 
+      <div className="birth-stepper-track" aria-hidden="true">
+        <span style={{ width: `${(step / 3) * 100}%` }} />
+      </div>
+
       {formError && (
-        <div
-          role="alert"
-          style={{
-            marginBottom: "var(--space-2)",
-            padding: "var(--space-2) var(--space-3)",
-            borderRadius: "var(--radius-sm)",
-            border: "1px solid var(--rose)",
-            color: "var(--rose)",
-            fontSize: "var(--type-small)",
-          }}
-        >
+        <div role="alert" className="birth-form-error">
           {formError}
         </div>
       )}
@@ -825,7 +826,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               <Calendar size={13} aria-hidden="true" />
               {calendarSystem === "bikram" ? t.birthForm.bsDateLabel : t.birthForm.dob}
             </label>
-            <div style={{ display: "flex", gap: "2px", background: "var(--surface-sunken)", padding: "2px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}>
+            <div className="birth-segment">
               <button
                 type="button"
                 onClick={() => {
@@ -835,7 +836,6 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                 }}
                 className={`chip${calendarSystem === "gregorian" ? " active" : ""}`}
                 aria-pressed={calendarSystem === "gregorian"}
-                style={{ fontSize: "12px", padding: "2px 8px", height: "auto", lineHeight: "18px" }}
               >
                 {L("AD", "ई.सं.")}
               </button>
@@ -848,7 +848,6 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                 }}
                 className={`chip${calendarSystem === "bikram" ? " active" : ""}`}
                 aria-pressed={calendarSystem === "bikram"}
-                style={{ fontSize: "12px", padding: "2px 8px", height: "auto", lineHeight: "18px" }}
               >
                 {L("BS", "वि.सं.")}
               </button>
@@ -856,9 +855,9 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
           </div>
 
           {calendarSystem === "gregorian" ? (
-            <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 1fr", gap: "var(--space-1)" }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>{L("YYYY", "वर्ष")}</span>
+            <div className="birth-date-grid">
+              <div className="birth-field">
+                <span className="birth-mini-label">{L("YYYY", "वर्ष")}</span>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -873,8 +872,8 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                   required
                 />
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>{L("MM", "महिना")}</span>
+              <div className="birth-field">
+                <span className="birth-mini-label">{L("MM", "महिना")}</span>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -889,8 +888,8 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                   required
                 />
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>{L("DD", "गते")}</span>
+              <div className="birth-field">
+                <span className="birth-mini-label">{L("DD", "गते")}</span>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -907,9 +906,9 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               </div>
             </div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "1.2fr 2fr 1fr", gap: "var(--space-1)" }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>{L("YYYY", "वर्ष")}</span>
+            <div className="birth-date-grid birth-date-grid-bs">
+              <div className="birth-field">
+                <span className="birth-mini-label">{L("YYYY", "वर्ष")}</span>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -924,12 +923,12 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                   required
                 />
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>{L("MM", "महिना")}</span>
+              <div className="birth-field">
+                <span className="birth-mini-label">{L("MM", "महिना")}</span>
                 <select
                   value={bsMonth}
                   onChange={(e) => handleBsMonthChange(e.target.value)}
-                  style={{ padding: "var(--space-2)", background: "var(--surface-raised)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)", color: "var(--text-high)", fontSize: "var(--type-body)" }}
+                  className="birth-select"
                   aria-label={L("Bikram Sambat birth month", "विक्रम संवत् जन्म महिना")}
                 >
                   {NEPALI_MONTHS.map((m) => (
@@ -939,8 +938,8 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                   ))}
                 </select>
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>{L("DD", "गते")}</span>
+              <div className="birth-field">
+                <span className="birth-mini-label">{L("DD", "गते")}</span>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -966,8 +965,8 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               : bsDateInfo?.formatted || `${bsYear}-${String(bsMonth).padStart(2, "0")}-${String(bsDay).padStart(2, "0")} BS`;
 
             return (
-              <div style={{ marginTop: "var(--space-1)", display: "flex", flexDirection: "column", gap: "4px" }}>
-                <div style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
+              <div className="birth-conversion">
+                <div className="birth-conversion-line tabular-nums">
                   {calendarSystem === "bikram" ? (
                     <span className="tabular-nums">
                       {bsYear}-{String(bsMonth).padStart(2, "0")}-{String(bsDay).padStart(2, "0")} {L("BS", "वि.सं.")} →{" "}
@@ -1016,7 +1015,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
             <div
               role="group"
               aria-label={L("Birth time confidence", "जन्म समयको निश्चितता")}
-              style={{ display: "flex", gap: "2px", background: "var(--surface-sunken)", padding: "2px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)" }}
+              className="birth-segment"
             >
               {(["exact", "approximate", "unknown"] as const).map((level) => {
                 const active = (birthTimeUnknown ? "unknown" : confidence) === level;
@@ -1029,7 +1028,6 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                       handleUnknownTimeToggle(level === "unknown");
                     }}
                     className={`chip${active ? " active" : ""}`}
-                    style={{ fontSize: "11px", padding: "1px 7px", height: "auto", lineHeight: "18px" }}
                     aria-pressed={active}
                     title={
                       level === "exact"
@@ -1045,9 +1043,9 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               })}
             </div>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "var(--space-1)" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-              <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>{L("HH", "घण्टा")}</span>
+          <div className="birth-time-grid">
+            <div className="birth-field">
+              <span className="birth-mini-label">{L("HH", "घण्टा")}</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -1063,8 +1061,8 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                 required={!birthTimeUnknown && confidence !== "unknown"}
               />
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-              <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>{L("MM", "मिनेट")}</span>
+            <div className="birth-field">
+              <span className="birth-mini-label">{L("MM", "मिनेट")}</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -1080,8 +1078,8 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                 required={!birthTimeUnknown && confidence !== "unknown"}
               />
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-              <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-low)" }}>{L("SS", "सेकेन्ड")}</span>
+            <div className="birth-field">
+              <span className="birth-mini-label">{L("SS", "सेकेन्ड")}</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -1112,16 +1110,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
             <span>{L("I do not know my birth time", "मलाई मेरो जन्म समय थाहा छैन")}</span>
           </label>
           {(birthTimeUnknown || confidence === "unknown") && (
-            <p
-              role="status"
-              style={{
-                marginTop: "var(--space-1-5)",
-                fontSize: "var(--type-micro)",
-                lineHeight: 1.45,
-                color: "var(--gold-bright)",
-                margin: "6px 0 0",
-              }}
-            >
+            <p role="status" className="birth-unknown-note">
               {L(
                 "12:00 noon is used as a neutral time. Your Moon sign, Nakshatra and Dasha stay reliable, but the Lagna and house positions may shift. Check them carefully.",
                 "दिउँसो १२:०० बजे तटस्थ समय प्रयोग गरिन्छ। चन्द्र राशि, नक्षत्र र दशा भरपर्दा रहन्छन्, तर लग्न र भाव सर्न सक्छन्: कृपया ध्यान दिएर जाँच्नुहोस्।"
@@ -1270,20 +1259,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
 
       {/* Manual Coordinates & Timezone Drawer */}
       {manualOpen && (
-        <div
-          id="birth-manual-coords"
-          style={{
-            marginTop: "var(--space-1)",
-            padding: "var(--space-3) var(--space-4)",
-            background: "var(--bg-card)",
-            border: "1px dashed var(--gold-border)",
-            borderRadius: "var(--radius-md)",
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-            gap: "var(--space-3)",
-            alignItems: "flex-end",
-          }}
-        >
+        <div id="birth-manual-coords" className="birth-manual">
           <div>
             <label htmlFor="birth-latitude" style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", display: "block", marginBottom: "4px", fontWeight: 600 }}>
               {L("Latitude (decimal degrees)", "अक्षांश (दशमलव अंश)")}
@@ -1430,8 +1406,14 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
           <span className="birth-form-buttons-spacer" aria-hidden="true" />
           {step < 3 ? (
             <button
+              key="birth-next"
               type="button"
-              onClick={() => { void goNext(); }}
+              onClick={(e) => {
+                // The submit button renders in this same slot on the next step;
+                // stop the browser from treating this click as that submit.
+                e.preventDefault();
+                void goNext();
+              }}
               disabled={loading || advancing}
               className="btn-primary birth-next-btn"
             >
@@ -1440,6 +1422,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
             </button>
           ) : (
             <button
+              key="birth-submit"
               type="submit"
               disabled={loading}
               className="btn-primary"

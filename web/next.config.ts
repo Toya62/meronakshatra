@@ -9,6 +9,9 @@ const allowedDevOrigins = (process.env.NAKSHATRA_ALLOWED_DEV_ORIGINS ?? "")
 
 const nextConfig: NextConfig = {
   /* Route handler handles /api/py/[...path] directly */
+  // Hide the floating dev badge; it sits over the bottom action bar of the
+  // edit-chart sheet and the mobile bottom navigation.
+  devIndicators: false,
   ...(allowedDevOrigins.length > 0 ? { allowedDevOrigins } : {}),
   experimental: {
     agentUpgrade: "security",

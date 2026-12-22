@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { Calendar, Clock, MapPin, Sparkles, X } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { ActiveNativeBar } from "@/components/ActiveNativeBar";
 import { LagnaBoundaryBanner } from "@/components/LagnaBoundaryBanner";
@@ -35,7 +35,7 @@ const VARGAS = [
 ];
 
 export default function Home() {
-  const { lang } = useLanguage();
+  const { lang, num } = useLanguage();
   const isNe = lang === "ne";
   const [route, setRoute] = useState<WorkspaceRoute>({
     workspace: "kundali",
@@ -45,6 +45,30 @@ export default function Home() {
   const [selectedVarga, setSelectedVarga] = useState("D1");
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [showBirthEditor, setShowBirthEditor] = useState(false);
+
+  // Lock the page behind the edit sheet and move focus into it, so Escape and
+  // screen readers land inside the dialog instead of the page below.
+  useEffect(() => {
+    if (!showBirthEditor) return;
+    const previousOverflow = document.body.style.overflow;
+    const previousRootOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    // Also hide the root scrollbar, so the backdrop covers its gutter too.
+    document.documentElement.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowBirthEditor(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    const timer = window.setTimeout(() => {
+      document.getElementById("birth-editor-sheet")?.focus({ preventScroll: true });
+    }, 40);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      document.documentElement.style.overflow = previousRootOverflow;
+    };
+  }, [showBirthEditor]);
 
   const {
     birthData,
@@ -138,6 +162,13 @@ export default function Home() {
   const footerAyanamsa = (birthData.ayanamsa || "jhora_lahiri")
     .replace("jhora_", "JHora ")
     .replace(/_/g, " ");
+  const chartDateLabel = num(
+    `${birthData.year}-${String(birthData.month).padStart(2, "0")}-${String(birthData.day).padStart(2, "0")}`
+  );
+  const chartTimeLabel =
+    birthData.birth_time_known === false
+      ? isNe ? "समय अज्ञात" : "Time not set"
+      : num(`${String(birthData.hour).padStart(2, "0")}:${String(birthData.minute).padStart(2, "0")}`);
   const rawHouseSystem = birthData.house_system || "WholeSign";
   const footerHouseSystem =
     rawHouseSystem === "WholeSign" || rawHouseSystem === "Whole Sign"
@@ -192,55 +223,77 @@ export default function Home() {
 
         {chartData && showBirthEditor && typeof document !== "undefined" && createPortal(
           <div
-            className="calm-modal-backdrop"
+            className="birth-editor-backdrop"
             role="dialog"
             aria-modal="true"
             aria-labelledby="birth-editor-title"
+            aria-describedby="birth-editor-desc"
             onClick={(e) => {
               if (e.target === e.currentTarget) setShowBirthEditor(false);
             }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") setShowBirthEditor(false);
-            }}
           >
-            <div className="calm-modal-card" style={{ maxWidth: "640px" }}>
-              <button
-                type="button"
-                onClick={() => setShowBirthEditor(false)}
-                aria-label={isNe ? "बन्द गर्नुहोस्" : "Close birth details"}
-                title={isNe ? "बन्द गर्नुहोस्" : "Close"}
-                className="native-btn"
-                style={{ position: "absolute", top: "14px", right: "14px", padding: "6px" }}
+            <div className="birth-editor-sheet" id="birth-editor-sheet" tabIndex={-1}>
+              <span className="birth-editor-grab" aria-hidden="true" />
+              <header className="birth-editor-head">
+                <div className="birth-editor-head-copy">
+                  <span className="modal-eyebrow birth-editor-eyebrow">
+                    <Sparkles size={12} aria-hidden="true" />
+                    {isNe ? "तपाईंको जन्म विवरण" : "Your birth details"}
+                  </span>
+                  <h2 id="birth-editor-title" className="modal-title">
+                    {isNe ? (
+                      <>ताराहरूलाई <em>केही विवरण</em> चाहिन्छ।</>
+                    ) : (
+                      <>The stars need <em>a few details.</em></>
+                    )}
+                  </h2>
+                  <p id="birth-editor-desc" className="modal-sub">
+                    {isNe
+                      ? "ठ्याक्कै जन्म समय र स्थानले कुण्डली बदल्छ। विवरण तपाईंको ब्राउजरमै रहन्छ।"
+                      : "Exact birth time and place shape your Kundali. Details stay in your browser."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowBirthEditor(false)}
+                  aria-label={isNe ? "बन्द गर्नुहोस्" : "Close birth details"}
+                  title={isNe ? "बन्द गर्नुहोस्" : "Close"}
+                  className="birth-editor-close"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </header>
+              <div
+                className="birth-editor-current"
+                role="group"
+                aria-label={isNe ? "अहिलेको कुण्डली विवरण" : "Current chart details"}
               >
-                <X size={16} aria-hidden="true" />
-              </button>
-              <div>
-                <span className="modal-eyebrow">
-                  {isNe ? "तपाईंको जन्म विवरण" : "Your birth details"}
+                <span className="birth-current-chip tabular-nums">
+                  <Calendar size={13} aria-hidden="true" />
+                  <span>{chartDateLabel}</span>
                 </span>
-                <h2 id="birth-editor-title" className="modal-title">
-                  {isNe ? (
-                    <>ताराहरूलाई <em>केही विवरण</em> चाहिन्छ।</>
-                  ) : (
-                    <>The stars need <em>a few details.</em></>
-                  )}
-                </h2>
-                <p className="modal-sub">
-                  {isNe
-                    ? "तपाईंको ठ्याक्कै जन्म समय र स्थानले कुण्डली बनाउँछ। विवरण तपाईंको ब्राउजरमै रहन्छ।"
-                    : "Your exact birth time and place shape your Kundali. Guest details stay in your browser."}
-                </p>
+                <span className="birth-current-chip tabular-nums">
+                  <Clock size={13} aria-hidden="true" />
+                  <span>{chartTimeLabel}</span>
+                </span>
+                {birthData.place_name && (
+                  <span className="birth-current-chip">
+                    <MapPin size={13} aria-hidden="true" />
+                    <span>{birthData.place_name}</span>
+                  </span>
+                )}
               </div>
-              <BirthForm
-                initialData={birthData}
-                onSubmit={(data) => {
-                  handleCalculateChart(data);
-                  setShowBirthEditor(false);
-                }}
-                onLoadSample={() => handleCalculateChart(SAMPLE_BIRTH_DATA)}
-                onCancel={() => setShowBirthEditor(false)}
-                loading={loadingChart}
-              />
+              <div className="birth-editor-body">
+                <BirthForm
+                  initialData={birthData}
+                  onSubmit={(data) => {
+                    handleCalculateChart(data);
+                    setShowBirthEditor(false);
+                  }}
+                  onLoadSample={() => handleCalculateChart(SAMPLE_BIRTH_DATA)}
+                  loading={loadingChart}
+                />
+              </div>
             </div>
           </div>,
           document.body

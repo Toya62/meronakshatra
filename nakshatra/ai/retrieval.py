@@ -477,8 +477,69 @@ class ConceptMap:
         return f"{query} {' '.join(dict.fromkeys(expansions))}"
 
 
+_FRONT_MATTER_MARKERS = (
+    "(contents)",
+    "table of contents",
+    "index of volume",
+    "chapter page",
+    "acknowledgments",
+    "acknowledgements",
+    "abbreviations used",
+)
+_PUBLICATION_MARKERS = (
+    "publications",
+    "publishers",
+    "published by",
+    "printed by",
+    "printed at",
+    "all rights reserved",
+    "translator of",
+    "translated by",
+    "edition of",
+)
+
+
+def _looks_like_front_matter(text: str) -> bool:
+    """Detect title pages, tables of contents, and other non-reading chunks.
+
+    Scanned editions (BPHS, Lal Kitab) contribute title pages, chapter
+    contents listings, and OCR symbol fragments. They scored high on
+    keyword matches such as "Lal Kitab remedies" but answer nothing, and
+    used to take top-k slots. Content tables (planet friendships and the
+    like) are kept: they only fail the short-line test together with
+    publication words.
+    """
+    stripped = (text or "").strip()
+    if not stripped:
+        return True
+    letters = sum(1 for ch in stripped if ch.isalpha())
+    if letters / len(stripped) < 0.45:
+        return True
+    lower = stripped.lower()
+    if any(marker in lower for marker in _FRONT_MATTER_MARKERS):
+        return True
+    lines = [ln.strip() for ln in stripped.splitlines() if ln.strip()]
+    if len(lines) < 3:
+        return False
+    short_lines = sum(1 for ln in lines if len(ln) <= 45)
+    if short_lines / len(lines) >= 0.8 and any(m in lower for m in _PUBLICATION_MARKERS):
+        return True
+    # Contents listings: lines that end in a page number, with almost no
+    # sentence-ending punctuation. The last line is excluded because a
+    # wrapped entry can end mid-sentence with a number word.
+    page_lines = sum(1 for ln in lines[:-1] if re.search(r"\d{1,3}\s*$", ln))
+    terminal = len(re.findall(r"[.!?](?:\s|$)", stripped))
+    if (
+        page_lines >= 1
+        and page_lines / len(lines) >= 0.25
+        and terminal <= max(2, len(lines) // 2)
+    ):
+        return True
+    return False
+
+
 def _is_unsuitable_chunk(text: str) -> bool:
-    """Filter out pure mathematical calculation lookup tables, OCR arithmetic, and crude archaic terms."""
+    """Filter out lookup tables, OCR arithmetic, front matter, and crude archaic terms."""
     lower = text.lower()
     # 1. Pure lookup tables & calendar arithmetic
     if "speculum of abbreviated ahargana" in lower or "abbreviated ahargana" in lower:
@@ -487,7 +548,10 @@ def _is_unsuitable_chunk(text: str) -> bool:
         return True
     if "speculum of horas" in lower and text.count("\n\n") > 8:
         return True
-    # 2. Crude, vulgar, or archaic anatomical curse words from uncurated scans
+    # 2. Front matter, title pages, contents pages, and very short fragments
+    if _looks_like_front_matter(text):
+        return True
+    # 3. Crude, vulgar, or archaic anatomical curse words from uncurated scans
     unsuitable_terms = (
         "harlot",
         "harlots",
@@ -501,6 +565,101 @@ def _is_unsuitable_chunk(text: str) -> bool:
     if any(term in lower for term in unsuitable_terms):
         return True
     return False
+
+
+# ---------------------------------------------------------------------------
+# Chart-conditioned rule matching
+# ---------------------------------------------------------------------------
+
+_PLANET_CANON = {
+    planet.lower(): planet
+    for planet in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu")
+}
+_PLANET_CANON.update({"north node": "Rahu", "south node": "Ketu"})
+
+_RULE_HOUSE_PATTERNS = (
+    re.compile(
+        r"\b(Sun|Moon|Mars|Mercury|Jupiter|Venus|Saturn|Rahu|Ketu|North Node|South Node)\b"
+        r"[^.\n]{0,40}?\bin\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\s+house\b"
+        # "7th house from the Moon" is a different reference point, not the Lagna house.
+        r"(?!\s*(?:from|of)\s+(?:the\s+)?(?:Moon|Lagna|Venus))",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(Sun|Moon|Mars|Mercury|Jupiter|Venus|Saturn|Rahu|Ketu|North Node|South Node)\b"
+        r"[^.\n]{0,40}?\bin\s+house\s+(?:no\.?\s*)?(\d{1,2})\b"
+        r"(?!\s*(?:from|of)\s+(?:the\s+)?(?:Moon|Lagna|Venus))",
+        re.IGNORECASE,
+    ),
+)
+
+
+def _rule_house_claims(text: str) -> list[tuple[str, int]]:
+    """Extract (planet, house) claims such as 'Sun in the 10th House' from rule text."""
+    claims: list[tuple[str, int]] = []
+    for pattern in _RULE_HOUSE_PATTERNS:
+        for match in pattern.finditer(text or ""):
+            planet = _PLANET_CANON.get(match.group(1).lower())
+            house = int(match.group(2))
+            if planet and 1 <= house <= 12 and (planet, house) not in claims:
+                claims.append((planet, house))
+    return claims
+
+
+def chart_planet_houses(birth_context: dict[str, Any] | None) -> dict[str, int]:
+    """Return {planet: house} from a chart context (planets + Rahu/Ketu)."""
+    if not isinstance(birth_context, dict):
+        return {}
+    bodies: list[Any] = []
+    planets = birth_context.get("planets")
+    if isinstance(planets, list):
+        bodies.extend(planets)
+    for key in ("rahu", "ketu"):
+        node = birth_context.get(key)
+        if isinstance(node, dict):
+            bodies.append(node)
+    houses: dict[str, int] = {}
+    for body in bodies:
+        if not isinstance(body, dict):
+            continue
+        planet = _PLANET_CANON.get(str(body.get("name", "")).lower())
+        house = body.get("house")
+        if planet and isinstance(house, int):
+            houses[planet] = house
+    return houses
+
+
+def _contradicts_chart(text: str, house_map: dict[str, int]) -> bool:
+    """True when a rule names a planet-in-house placement the native does not have.
+
+    Retrieval used to return rules for placements the native does not have
+    (for example "Rahu in the 10th House" for a chart with Rahu in the
+    6th) because BM25 matched the question's concept terms. Such a rule
+    cannot apply to this chart and must not reach the model.
+    """
+    if not house_map:
+        return False
+    for planet, house in _rule_house_claims(text):
+        native_house = house_map.get(planet)
+        if native_house is not None and native_house != house:
+            return True
+    return False
+
+
+# Question intent -> (houses of interest, karaka planets) for factor retrieval.
+_QUESTION_FACTORS: dict[str, tuple[tuple[int, ...], tuple[str, ...]]] = {
+    "career_finance": ((10, 11), ("Sun", "Saturn", "Mercury", "Jupiter")),
+    "relationship": ((7,), ("Venus", "Jupiter", "Moon")),
+    "health_wellness": ((1, 6, 8), ("Sun", "Moon", "Saturn")),
+    "natal_identity": ((1,), ("Sun", "Moon")),
+    "remedial": ((), ("Saturn", "Rahu", "Ketu")),
+    "event_prediction": ((), ()),
+    "conceptual": ((), ()),
+}
+
+
+def _ordinal(house: int) -> str:
+    return {1: "1st", 2: "2nd", 3: "3rd"}.get(house, f"{house}th")
 
 
 # Backwards compatibility alias
@@ -592,6 +751,21 @@ class HybridRetriever:
             ):
                 expanded = f"{expanded} {' '.join(extra_terms)}"
 
+        # Chart-conditioned filtering: skip rules for placements the native
+        # does not have, and add rules that state the native's placement.
+        # Conceptual questions are not about the native's chart, so neither
+        # filter applies there.
+        house_map = chart_planet_houses(birth_context)
+        intent_value = ""
+        if birth_context:
+            try:
+                from nakshatra.ai.prompts import classify_intent
+
+                intent_value = classify_intent(query).value
+            except Exception:
+                intent_value = ""
+        apply_chart_filter = bool(house_map) and intent_value != "conceptual"
+
         rankings: list[list[int]] = []
 
         # The relevance floor engages only at production scale (see
@@ -636,12 +810,88 @@ class HybridRetriever:
                 fused[index] += 1.0 / (k + rank + 1)
 
         ranked = sorted(fused.items(), key=lambda item: (-item[1], item[0]))
-        results: list[SearchResult] = []
+        base_results: list[tuple[int, SearchResult]] = []
         for index, score in ranked:
             chunk = self._chunks[index]
             if _is_unsuitable_chunk(chunk.text):
                 continue
-            results.append(SearchResult(chunk=chunk, score=score))
+            if floor_on and len(chunk.text.strip()) < 60:
+                continue
+            if apply_chart_filter and _contradicts_chart(chunk.text, house_map):
+                continue
+            base_results.append((index, SearchResult(chunk=chunk, score=score)))
+            if len(base_results) >= top_k:
+                break
+
+        if not apply_chart_filter:
+            return [result for _, result in base_results]
+
+        # Chart-specific rules first: a rule stating the native's actual
+        # placement ("Sun in the 10th House") is more relevant than a generic
+        # concept match. Remaining slots come from the fused ranking above.
+        factor_pairs = self._chart_factor_results(
+            birth_context, house_map, intent_value, min(2, top_k)
+        )
+        if not factor_pairs:
+            return [result for _, result in base_results]
+        results: list[SearchResult] = [result for _, result in factor_pairs]
+        factor_indices = {idx for idx, _ in factor_pairs}
+        for index, result in base_results:
             if len(results) >= top_k:
                 break
-        return results
+            if index in factor_indices:
+                continue
+            results.append(result)
+        return results[:top_k]
+
+    def _chart_factor_results(
+        self,
+        birth_context: dict[str, Any] | None,
+        house_map: dict[str, int],
+        intent_value: str,
+        max_results: int,
+    ) -> list[tuple[int, SearchResult]]:
+        """Retrieve up to max_results rules that state the native's placements."""
+        if max_results <= 0 or not house_map or not isinstance(birth_context, dict):
+            return []
+        _houses, featured = _QUESTION_FACTORS.get(intent_value, ((), ()))
+        targets: list[str] = []
+        dashas = birth_context.get("dashas")
+        if isinstance(dashas, dict):
+            for key in ("current_md", "current_ad"):
+                period = dashas.get(key)
+                if isinstance(period, dict):
+                    lord = _PLANET_CANON.get(str(period.get("lord", "")).lower())
+                    if lord and lord not in targets:
+                        targets.append(lord)
+        for planet in featured:
+            if planet not in targets:
+                targets.append(planet)
+        picks: list[tuple[int, SearchResult]] = []
+        seen: set[int] = set()
+        for planet in targets:
+            house = house_map.get(planet)
+            if house is None:
+                continue
+            scores = self._bm25.scores(f"{planet} in the {_ordinal(house)} house")
+            if scores.size == 0:
+                break
+            for raw_index in np.argsort(-scores)[:30]:
+                idx = int(raw_index)
+                if scores[idx] <= 0:
+                    break
+                if idx in seen:
+                    continue
+                chunk = self._chunks[idx]
+                if _is_unsuitable_chunk(chunk.text):
+                    continue
+                if len(self._chunks) >= MIN_CHUNKS_FOR_FLOOR and len(chunk.text.strip()) < 60:
+                    continue
+                if (planet, house) not in _rule_house_claims(chunk.text):
+                    continue
+                seen.add(idx)
+                picks.append((idx, SearchResult(chunk=chunk, score=float(scores[idx]))))
+                break
+            if len(picks) >= max_results:
+                break
+        return picks

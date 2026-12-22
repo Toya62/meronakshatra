@@ -29,7 +29,7 @@ After validator (see test_eval_after_score):
   detection rate (after) = 1.000 (9/9 incorrect claims flagged)
   dropped citations (after) = 6 (5 unsupported + 1 out of range)
   (raw date/placement match rate is unchanged at 0.919 — the validator
-  flags wrong claims, it does not rewrite them.)
+  flags wrong claims and removes the sentences that contain them.)
 """
 
 from __future__ import annotations
@@ -666,9 +666,10 @@ def build_golden_cases() -> list[GoldenCase]:
 # Independent scoring instrument (does NOT import the validator): the
 # citation-support judge used to score both the before and after runs.
 # Rule: a cited sentence is supported when the chunk shares a distinctive
-# astrological term (planet / sign / nakshatra / yoga / house number) or at
-# least 30% of the sentence's content words. Sentences with fewer than 4
-# content words are too generic to judge and count as supported.
+# astrological term (planet / sign / nakshatra / named yoga / Sade Sati) or at
+# least 30% of the sentence's content words. Generic words (dasha, yoga,
+# remedy, house numbers) alone do not count as support. Sentences with fewer
+# than 4 content words are too generic to judge and count as supported.
 # ---------------------------------------------------------------------------
 _STOPWORDS = {
     "the", "a", "an", "is", "in", "of", "and", "to", "your", "you", "are", "it",
@@ -686,8 +687,7 @@ _DISTINCTIVE_TERMS = [
     "jyeshtha", "mula", "purva ashadha", "uttara ashadha", "shravana",
     "dhanishta", "shatabhisha", "purva bhadrapada", "uttara bhadrapada", "revati",
     "hamsa", "gaja kesari", "budhaditya", "malavya", "bhadra", "ruchiaka",
-    "sasa", "raja yoga", "dhana yoga", "sade sati", "mahadasha", "antardasha",
-    "dasha", "yoga", "upaya", "remedy",
+    "sasa", "raja yoga", "dhana yoga", "sade sati",
 ]
 
 
@@ -712,12 +712,6 @@ def chunk_supports_sentence(chunk_text: str, sentence: str) -> bool:
     chunk_lower = chunk_text.lower()
     for term in _DISTINCTIVE_TERMS:
         if term in sentence.lower() and term in chunk_lower:
-            return True
-    for match in re.finditer(r"(\d{1,2})(?:st|nd|rd|th)\s+house|house\s+(\d{1,2})",
-                             sentence.lower()):
-        n = match.group(1) or match.group(2)
-        if (f"{n}th house" in chunk_lower or f"house {n}" in chunk_lower
-                or re.search(rf"\b{n}(?:st|nd|rd|th)\b", chunk_lower)):
             return True
     chunk_words = _content_words(chunk_text)
     overlap = len(claim_words & chunk_words) / max(len(claim_words), 1)
@@ -1075,11 +1069,68 @@ def test_llm_synthesizer_validates_and_drops_citations():
         birth_context=build_golden_context("user-1997"), language="en",
     )
     assert answer.model == "stub-model"
-    # Wrong house flagged; unsupported [2] dropped from text and citations.
+    # Wrong-house sentence is removed with its [1] marker; the unsupported
+    # [2] marker is dropped but its sentence stays. No citations remain.
     assert answer.validation is not None
     assert any(f.kind == "placement_mismatch" for f in answer.validation.flags)
     assert any(f.kind == "citation_unsupported" for f in answer.validation.flags)
+    assert "3rd house" not in answer.answer
+    assert "Moon" not in answer.answer
+    assert "Saturn in the 12th house in Pisces" in answer.answer
+    assert "[1]" not in answer.answer
     assert "[2]" not in answer.answer
-    assert "[1]" in answer.answer
-    assert len(answer.citations) == 1
-    assert answer.citations[0].work == "BPHS"
+    assert answer.citations == []
+
+
+def test_validate_compound_sentence_attributes_placement_to_subject():
+    from nakshatra.ai.validate import validate_answer
+
+    ctx = _mini_context()
+    ok = validate_answer(
+        "Sun is in the 2nd house in Taurus, while Saturn and Jupiter dashas "
+        "shape career stability [1].",
+        ctx,
+        [_chunk("BPHS", "Saturn and Jupiter dashas shape career stability.")],
+    )
+    assert ok.valid, [f.message for f in ok.flags]
+    assert ok.cleaned_answer == (
+        "Sun is in the 2nd house in Taurus, while Saturn and Jupiter dashas "
+        "shape career stability [1]."
+    )
+
+    bad = validate_answer(
+        "Sun is in the 11th house in Taurus, while Saturn and Jupiter dashas "
+        "shape career stability.",
+        ctx,
+        [],
+    )
+    assert any(
+        f.kind == "placement_mismatch" and "Sun" in f.message for f in bad.flags
+    )
+    assert "11th house" not in bad.cleaned_answer
+    assert "removed" in bad.cleaned_answer.lower()
+
+
+def test_validate_all_wrong_answer_gets_notice_not_blank():
+    from nakshatra.ai.validate import validate_answer
+
+    ctx = _mini_context()
+    en = validate_answer("Moon is in the 3rd house in Scorpio.", ctx, [])
+    assert "3rd house" not in en.cleaned_answer
+    assert "removed" in en.cleaned_answer.lower()
+
+    ne = validate_answer("शनि 8th house मा मीन राशिमा छ।", ctx, [])
+    assert "8th house" not in ne.cleaned_answer
+    assert "हटाइयो" in ne.cleaned_answer
+
+
+def test_vedic_classical_rules_labeled_as_app_compilation():
+    from nakshatra.ai.synthesize import _citation_label, extract_citations
+
+    result = _chunk("Vedic Classical Rules", "Saturn Sade Sati timing rule.", chapter="5", verse="1")
+    label = _citation_label(1, result)
+    assert "Vedic Classical Rules (app compilation)" in label
+    assert "Rule 5.1" in label
+    assert "Verse" not in label
+    cits = extract_citations("Text [1].", [result])
+    assert cits[0].work == "Vedic Classical Rules (app compilation)"

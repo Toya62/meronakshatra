@@ -14,7 +14,7 @@ COPY nakshatra ./nakshatra
 RUN mkdir -p corpus index
 
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
-    pip install --no-cache-dir . openai google-genai
+    pip install --no-cache-dir ".[ai]"
 
 FROM python:3.11-slim
 

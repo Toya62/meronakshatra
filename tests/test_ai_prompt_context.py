@@ -320,3 +320,44 @@ class TestRagAskKeepsTransitWindow:
         kuja = ctx.get("kuja_dosha") or {}
         assert kuja.get("is_manglik") is True
         assert kuja.get("severity") == "Low"
+
+
+class TestPromptCleanup:
+    """Prompt cleanup: enums, node names, BS dates, 365-day transits, vargas."""
+
+    def test_prompt_has_no_raw_enums_or_node_names(self, chart_dict):
+        import re as _re
+
+        from nakshatra.ai.synthesize import build_chart_facts
+        from nakshatra.transits import scan_transit_window
+
+        chart = calculate_chart(birth=BirthData(**BIRTH), target_date=TARGET_DATE)
+        ctx = dict(chart_dict)
+        ctx["transits"] = dict(ctx.get("transits") or {})
+        ctx["transits"]["long_window"] = scan_transit_window(chart, days=365).model_dump()
+        ctx["predictions"] = {
+            k: v.model_dump() for k, v in chart.get_predictions(transits=None).items()
+        }
+
+        prompt = build_prompt("Tell me about my career prospects", [_result()], birth_context=ctx)
+        facts = build_chart_facts(ctx, domain="career_finance")
+
+        for leak in (
+            "Ayanamsa.", "HouseSystem.", "PromiseTier.", "net_timing_verdict", '"subs"',
+            "North Node", "South Node",
+        ):
+            assert leak not in prompt, leak
+        assert "Upcoming Major Transit Triggers" in prompt
+        assert _re.search(r"\d{4}-\d{2}-\d{2} \(BS ", prompt)
+
+        tier = facts["active_timing"].get("domain_prediction_tier")
+        assert isinstance(tier, str) and tier
+        assert "PromiseTier" not in tier
+        assert "domain_prediction_tier" in prompt
+        assert list(facts["vargas"]) == ["D1", "D10"]
+        assert "doshas" not in facts["missing_blocks"]
+
+        empty_facts = build_chart_facts({"planets": []}, domain="career_finance")
+        assert empty_facts["missing_blocks"] == [
+            "ashtakavarga", "transits", "kp", "yogas",
+        ]

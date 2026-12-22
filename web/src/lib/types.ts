@@ -294,9 +294,16 @@ export interface ChatMessage {
   content: string;
 }
 
+export interface ValidationFlag {
+  kind: string;
+  message: string;
+  detail?: string;
+}
+
 export interface ValidationResult {
   valid: boolean;
-  flags: string[];
+  /** Newer servers send flag objects; older cached messages may hold strings. */
+  flags: Array<ValidationFlag | string>;
   citations_dropped: number[];
   cleaned_answer: string;
   date_placement_match_rate: number;

@@ -267,3 +267,121 @@ class TestHybridRetriever:
         results_ne = retriever.search("मेरो बिहे कहिले हुन्छ")
         assert len(results_ne) > 0
         assert results_ne[0].chunk.verse == "1"
+
+
+class TestFrontMatterFilter:
+    def test_title_page_contents_and_toc_are_filtered(self):
+        from nakshatra.ai.retrieval import _is_unsuitable_chunk, _looks_like_front_matter
+
+        title = (
+            "LAL KITAB \n\n(RED BOOK OF ASTROLOGY) \n\nwith remedies \n\n"
+            "based on Lal Kitab edition of 1952 \n\nPt. BENI MADHAV GOSWAMI \n\n"
+            "MA., Jyotish Samrat, Doctor of Astrology \n\nTranslator of Lal Kitab Gutka "
+            "and author of many books \n\n"
+        )
+        assert _looks_like_front_matter(title)
+        assert _is_unsuitable_chunk(title)
+
+        contents = (
+            "(contents) \n\nCHAPTER Page \n\nAcknowledgment xii \n"
+            "Preface xiii \n\nAbbreviations used in the book xix \n"
+        )
+        assert _is_unsuitable_chunk(contents)
+
+        toc = (
+            "Houses and Planets, Fixed houses, Mutual friendship, Enmity 67\n"
+            "of planets, Periods of Planets, Intermediary planets, Effective \n"
+            "Age, Measure of Strength, Secondary State, 35 Year cycle, 83\n"
+            "birth time/birth day planets, companion planets, scapegoats."
+        )
+        assert _looks_like_front_matter(toc)
+        assert _is_unsuitable_chunk(toc)
+
+    def test_content_table_is_not_treated_as_front_matter(self):
+        from nakshatra.ai.retrieval import _looks_like_front_matter
+
+        table = (
+            "Mutual Friendship and Enmity of Planets\n\nPlanet\n\nFriends\n\n"
+            "Enemies\n\nSun\n\nMoon, Mars, Jupiter\n\nVenus, Saturn\n\n"
+            "Moon\n\nSun, Mercury\n\nMars\n"
+        )
+        assert not _looks_like_front_matter(table)
+
+    def test_search_skips_title_page_matches(self):
+        title = (
+            "LAL KITAB \n\n(RED BOOK OF ASTROLOGY) \n\nSade Sati remedies \n\n"
+            "based on Lal Kitab edition of 1952 \n\nPt. BENI MADHAV GOSWAMI \n\n"
+            "Translator of Lal Kitab Gutka \n\nPrinted at New Delhi \n\n"
+        )
+        chunks = [
+            _chunk(verse="1", text=title),
+            _chunk(
+                verse="2",
+                text="Saturn transiting the 12th, 1st, and 2nd houses from the natal "
+                "Moon constitutes Sade Sati and calls for patient remedies.",
+            ),
+        ]
+        store = EmbeddingStore()
+        store.build(chunks, HashingEmbedder(dim=64))
+        retriever = HybridRetriever(store, HashingEmbedder(dim=64))
+        results = retriever.search("Remedies for Sade Sati", top_k=2)
+        assert results
+        assert all("LAL KITAB" not in r.chunk.text for r in results)
+        assert any("Sade Sati" in r.chunk.text for r in results)
+
+
+class TestChartConditionedRetrieval:
+    def test_contradictory_placement_rule_is_dropped(self):
+        chunks = [
+            _chunk(
+                verse="1",
+                text="Rahu in the 10th house gives sudden fame and high position in career.",
+            ),
+            _chunk(
+                verse="2",
+                text="Rahu in the 6th house gives victory over enemies and good health.",
+            ),
+        ]
+        store = EmbeddingStore()
+        store.build(chunks, HashingEmbedder(dim=64))
+        retriever = HybridRetriever(store, HashingEmbedder(dim=64))
+        ctx = {
+            "planets": [{"name": "Sun", "house": 2}],
+            "rahu": {"name": "Rahu", "house": 6},
+        }
+        results = retriever.search(
+            "Rahu in the 10th house career fame", top_k=2, birth_context=ctx
+        )
+        texts = [r.chunk.text for r in results]
+        assert not any("10th house" in t for t in texts)
+        assert any("6th house" in t for t in texts)
+
+    def test_chart_factor_rule_is_preferred_for_native(self):
+        chunks = [
+            _chunk(
+                verse="1",
+                text="Career growth comes from steady effort and discipline over time.",
+            ),
+            _chunk(
+                verse="2",
+                text="Saturn in the 10th house gives steady career growth through "
+                "discipline and hard work.",
+            ),
+            _chunk(
+                verse="3",
+                text="The Moon in the 4th house gives emotional comfort and a peaceful home.",
+            ),
+        ]
+        store = EmbeddingStore()
+        store.build(chunks, HashingEmbedder(dim=64))
+        retriever = HybridRetriever(store, HashingEmbedder(dim=64))
+        ctx = {
+            "planets": [{"name": "Saturn", "house": 10}],
+            "dashas": {"current_md": {"lord": "Saturn"}},
+        }
+        results = retriever.search(
+            "When will my career improve?", top_k=2, birth_context=ctx
+        )
+        assert results
+        assert "Saturn in the 10th house" in results[0].chunk.text
+        assert len(results) <= 2

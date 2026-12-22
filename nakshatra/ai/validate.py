@@ -385,6 +385,31 @@ def _check_claim(flags: list[ValidationFlag], result: ValidationResult,
         flags.append(ValidationFlag(kind=kind, message=message, detail=detail))
 
 
+def _owner_planet(
+    planets: list[tuple[int, str]], q_pos: int, only_planet: bool
+) -> str | None:
+    """Attribute a placement mention to the planet that owns it.
+
+    English puts the subject before its placement: "Sun sits in Taurus in
+    house 11, while Saturn and Jupiter dashas shape career stability" gives
+    house 11 to the last planet before it (Sun), not to the closest planet
+    by raw distance (Saturn, which starts the next clause). The old rule
+    checked every planet within 60 characters and raised false mismatches on
+    such compound sentences. When no planet precedes the mention ("In the
+    10th house, Sun is placed"), the nearest following planet owns it.
+    """
+    if not planets:
+        return None
+    preceding = [item for item in planets if item[0] < q_pos]
+    if preceding:
+        owner_pos, owner_name = max(preceding, key=lambda item: item[0])
+    else:
+        owner_pos, owner_name = min(planets, key=lambda item: abs(item[0] - q_pos))
+    if not only_planet and abs(owner_pos - q_pos) > _PAIR_WINDOW:
+        return None
+    return owner_name
+
+
 def _check_placements(answer: str, facts: _ChartFacts,
                       flags: list[ValidationFlag], result: ValidationResult) -> None:
     seen: set[tuple[str, str, str]] = set()
@@ -399,17 +424,17 @@ def _check_placements(answer: str, facts: _ChartFacts,
         degrees = [(m.start(), float(m.group(1))) for m in _DEGREE_RE.finditer(sentence)]
         retro_m = re.search(r"\bretrograde\b", sentence.lower())
         direct_m = re.search(r"\bdirect\b", sentence.lower())
-        for p_pos, planet in planets:
+        only_planet = len({p for _, p in planets}) == 1
+        for _p_pos, planet in planets:
             truth = facts.planets.get(planet)
             if truth is None:
                 continue
-            only_planet = len({p for _, p in planets}) == 1
 
-            def _near(q_pos: int) -> bool:
-                return only_planet or abs(q_pos - p_pos) <= _PAIR_WINDOW
+            def _owned(q_pos: int, _planet: str = planet) -> bool:
+                return _owner_planet(planets, q_pos, only_planet) == _planet
 
             for q_pos, house in houses:
-                if not _near(q_pos):
+                if not _owned(q_pos):
                     continue
                 key = (planet, "house", str(house))
                 if key in seen:
@@ -422,7 +447,7 @@ def _check_placements(answer: str, facts: _ChartFacts,
                     sentence,
                 )
             for q_pos, sign in signs:
-                if not _near(q_pos):
+                if not _owned(q_pos):
                     continue
                 key = (planet, "sign", sign)
                 if key in seen:
@@ -435,7 +460,7 @@ def _check_placements(answer: str, facts: _ChartFacts,
                     sentence,
                 )
             for q_pos, nak in nakshatras:
-                if not _near(q_pos):
+                if not _owned(q_pos):
                     continue
                 key = (planet, "nakshatra", nak)
                 if key in seen:
@@ -448,7 +473,7 @@ def _check_placements(answer: str, facts: _ChartFacts,
                     sentence,
                 )
             for q_pos, deg in degrees:
-                if not _near(q_pos) or truth.get("degree") is None:
+                if not _owned(q_pos) or truth.get("degree") is None:
                     continue
                 key = (planet, "degree", f"{deg:.1f}")
                 if key in seen:
@@ -460,7 +485,7 @@ def _check_placements(answer: str, facts: _ChartFacts,
                     f"{planet} stated at {deg}° but chart has {truth.get('degree'):.2f}°",
                     sentence,
                 )
-            if retro_m and _near(retro_m.start()):
+            if retro_m and _owned(retro_m.start()):
                 key = (planet, "retrograde", "retrograde")
                 if key not in seen:
                     seen.add(key)
@@ -470,7 +495,7 @@ def _check_placements(answer: str, facts: _ChartFacts,
                         f"{planet} stated retrograde but chart has it direct",
                         sentence,
                     )
-            if direct_m and _near(direct_m.start()):
+            if direct_m and _owned(direct_m.start()):
                 key = (planet, "retrograde", "direct")
                 if key not in seen:
                     seen.add(key)
@@ -701,13 +726,21 @@ def _content_words(text: str) -> set[str]:
     return {w for w in words if w not in _STOPWORDS}
 
 
+# Generic words that appear in almost every Jyotish verse; sharing one of
+# these alone does not show that a verse supports a sentence.
+_GENERIC_DISTINCTIVE_TERMS = {"yoga", "dasha", "mahadasha", "antardasha", "upaya", "remedy"}
+
+
 def chunk_supports_sentence(chunk_text: str, sentence: str) -> bool:
     """Does the chunk text support the citing sentence?
 
-    Supported when the chunk shares a distinctive astrological term with
-    the sentence (planet / sign / nakshatra / yoga / house number) or at
-    least 30% of the sentence's content words. Sentences with fewer than
-    4 content words are too generic to judge and count as supported.
+    Supported when the chunk shares a *specific* distinctive astrological
+    term with the sentence (a planet, sign, nakshatra, named yoga, or Sade
+    Sati) or at least 30% of the sentence's content words. Generic words
+    such as "yoga" or "dasha" do not support a claim on their own, and a
+    matching house number alone is not enough (different planets can share
+    a house number). Sentences with fewer than 4 content words are too
+    generic to judge and count as supported.
     """
     claim_words = _content_words(sentence)
     if len(claim_words) < 4:
@@ -715,13 +748,9 @@ def chunk_supports_sentence(chunk_text: str, sentence: str) -> bool:
     chunk_lower = (chunk_text or "").lower()
     sentence_lower = sentence.lower()
     for term in _DISTINCTIVE_TERMS:
+        if term in _GENERIC_DISTINCTIVE_TERMS:
+            continue
         if term in sentence_lower and term in chunk_lower:
-            return True
-    for match in re.finditer(
-            r"(\d{1,2})(?:st|nd|rd|th)\s+house|house\s+(\d{1,2})", sentence_lower):
-        n = match.group(1) or match.group(2)
-        if (f"{n}th house" in chunk_lower or f"house {n}" in chunk_lower
-                or re.search(rf"\b{n}(?:st|nd|rd|th)\b", chunk_lower)):
             return True
     chunk_words = _content_words(chunk_text or "")
     overlap = len(claim_words & chunk_words) / max(len(claim_words), 1)
@@ -735,6 +764,29 @@ def _normalize_sentence(sentence: str) -> str:
     no_cites = re.sub(r"\[\d+\]", "", sentence)
     no_cites = re.sub(r"\s+([.,!?;:])", r"\1", no_cites)
     return re.sub(r"\s+", " ", no_cites).strip()
+
+
+_CLAIM_FAILURE_KINDS = (
+    "placement_mismatch",
+    "date_mismatch",
+    "date_unverifiable",
+    "yoga_mismatch",
+    "sade_sati_mismatch",
+)
+
+
+def sentence_key(sentence: str) -> str:
+    """Case-folded, citation-free, punctuation-free key for sentence matching."""
+    return _normalize_sentence(sentence).rstrip(" .!?।").strip().lower()
+
+
+def failed_claim_sentence_keys(flags: list[ValidationFlag]) -> set[str]:
+    """Keys of answer sentences that failed a chart-claim check."""
+    return {
+        sentence_key(f.detail)
+        for f in flags
+        if f.kind in _CLAIM_FAILURE_KINDS and f.detail
+    }
 
 
 def _validate_citations(answer: str, results: list[SearchResult],
@@ -827,15 +879,14 @@ def validate_answer(
 
     result.cleaned_answer = _validate_citations(answer, refs, flags, result)
 
-    # M4: invented dates are flagged AND cleaned. A sentence whose date
-    # check failed is removed from the cleaned answer; the removed dates
-    # are recorded so the frontend (and logs) can show what was cut.
-    bad_date_sentences = {
-        _normalize_sentence(f.detail)
-        for f in flags
-        if f.kind in ("date_mismatch", "date_unverifiable") and f.detail
-    }
-    if bad_date_sentences:
+    # M4 extended: sentences with ANY failed chart claim (invented or
+    # unverifiable dates, wrong placements, wrong yoga or Sade Sati claims)
+    # are removed from the cleaned answer. Earlier only dates were removed,
+    # so a wrong "Moon in the 3rd house" sentence still reached the user
+    # (flagged but visible). Citation flags do not remove a sentence; the
+    # unsupported citation marker is dropped in place instead.
+    bad_sentence_keys = failed_claim_sentence_keys(flags)
+    if bad_sentence_keys:
         result.dates_removed = sorted(
             {
                 m
@@ -847,9 +898,19 @@ def validate_answer(
         kept = [
             s
             for s in _sentences(result.cleaned_answer)
-            if _normalize_sentence(s) not in bad_date_sentences
+            if sentence_key(s) not in bad_sentence_keys
         ]
         result.cleaned_answer = " ".join(kept).strip()
+        if answer and answer.strip() and not result.cleaned_answer:
+            # Never leave the client showing the pre-validation streamed
+            # text: the frontend keeps the streamed answer when
+            # cleaned_answer is empty.
+            devanagari = bool(re.search(r"[\u0900-\u097F]", answer))
+            result.cleaned_answer = (
+                "जाँच गर्दा कुण्डलीसँग नमिलेकाले मस्यौदा उत्तर हटाइयो। कृपया फेरि सोध्नुहोस्।"
+                if devanagari
+                else "The draft answer was removed because its chart statements did not match your chart. Please ask again."
+            )
 
     if result.claims_checked:
         result.date_placement_match_rate = (

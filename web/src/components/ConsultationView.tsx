@@ -537,7 +537,7 @@ export const ConsultationView: React.FC<Props> = ({
         includeChart ? birth : undefined,
         4,
         combinedSignal,
-        "en",
+        lang,
         uiMode,
         chatHistory,
         sessionIdRef.current
@@ -1776,7 +1776,10 @@ export const ConsultationView: React.FC<Props> = ({
                 </div>
                 {inspectingMessage.validation.flags.length > 0 && (
                   <div style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginBottom: "4px" }}>
-                    {isNe ? "चिन्हहरू: " : "Flags: "}{inspectingMessage.validation.flags.join(" | ")}
+                    {isNe ? "चिन्हहरू: " : "Flags: "}
+                    {inspectingMessage.validation.flags
+                      .map((flag) => (typeof flag === "string" ? flag : flag.message))
+                      .join(" | ")}
                   </div>
                 )}
                 <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>

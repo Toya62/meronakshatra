@@ -53,8 +53,18 @@ export interface DashaPeriod {
   lord: string;
   start: string;
   end: string;
+  level?: number;
   duration_years?: number;
   subs?: DashaPeriod[];
+}
+
+export interface Aspect {
+  planet1: string;
+  planet2: string;
+  aspect_type: string;
+  orb: number;
+  applying: boolean;
+  exact_degree: number;
 }
 
 export interface VimshottariData {
@@ -138,10 +148,15 @@ export interface KpData {
 
 export interface ChartData {
   ascendant: AscendantData;
+  midheaven?: PlanetPosition;
   planets: PlanetPosition[];
   rahu: PlanetPosition;
   ketu: PlanetPosition;
   houses: { index: number; sign: string; degree: number }[];
+  calculation_time?: string;
+  zodiac?: string;
+  house_system?: string;
+  aspects?: Aspect[];
   vargas?: Record<string, Record<string, string>>;
   d10_chart?: unknown;
   transits?: unknown;

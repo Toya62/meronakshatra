@@ -465,7 +465,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
             </div>
           </details>
 
-          <PlanetsTable chart={chartData} varga={selectedVarga} />
+          <PlanetsTable chart={chartData} birth={birthData} varga={selectedVarga} />
 
           {aspectGroups.length > 0 && (
             <section className="card kundali-drishti">

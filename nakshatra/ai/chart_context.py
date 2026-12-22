@@ -50,6 +50,28 @@ def clean_node_name(name: str | None) -> str:
     return name
 
 
+def enum_value(value: Any) -> Any:
+    """Return the plain value of a str-Enum (pydantic model_dump keeps the member)."""
+    return getattr(value, "value", value)
+
+
+def bs_date_suffix(iso_date: str) -> str:
+    """Return ' (BS <date>)' for an AD ISO date when the conversion is exact.
+
+    nepali_datetime is exact for AD 1918-2043; outside that range ad_to_bs
+    falls back to an approximation, so no BS label is emitted there.
+    """
+    try:
+        year, month, day = int(iso_date[:4]), int(iso_date[5:7]), int(iso_date[8:10])
+        if not 1918 <= year <= 2043:
+            return ""
+        from nakshatra.calendar_bs import ad_to_bs
+
+        return f" (BS {ad_to_bs(year, month, day).formatted})"
+    except Exception:
+        return ""
+
+
 def format_muhurtha_lines(muh: dict[str, Any], reference: str) -> list[str]:
     """Render a MuhurthaReport dict as bounded summary lines."""
     lines = [f"- Muhurtha (Timing, reference moment: {reference}):"]
@@ -97,6 +119,27 @@ def format_muhurtha_lines(muh: dict[str, Any], reference: str) -> list[str]:
     return lines
 
 
+def _period_without_subs(period: Any) -> Any:
+    """Keep only a dasha period's own fields; the formatted summary carries the sub-periods."""
+    if isinstance(period, dict):
+        return {k: v for k, v in period.items() if k != "subs"}
+    return period
+
+
+def clean_node_names(value: Any) -> Any:
+    """Replace the engine's 'North Node'/'South Node' labels with Rahu/Ketu."""
+    if isinstance(value, str):
+        return clean_node_name(value)
+    if isinstance(value, list):
+        return [clean_node_names(item) for item in value]
+    if isinstance(value, dict):
+        return {
+            (clean_node_name(k) if isinstance(k, str) else k): clean_node_names(v)
+            for k, v in value.items()
+        }
+    return value
+
+
 def compact_birth_context(chart: dict[str, Any]) -> dict[str, Any]:
     """Prune massive raw subtrees (e.g. 120kb dasha tree, 16 vargas) to prevent prompt overflow."""
     excluded = {
@@ -110,15 +153,22 @@ def compact_birth_context(chart: dict[str, Any]) -> dict[str, Any]:
         "ashtakavarga",
         "upagrahas",
         "remedies",
+        # KP sub-lord tables are not used by any consultation guidance and
+        # were 4k characters of duplicated prompt context.
+        "kp",
     }
     compact: dict[str, Any] = {k: v for k, v in chart.items() if k not in excluded}
     if "dashas" in chart and isinstance(chart["dashas"], dict):
+        # The raw current_md/ad/pd dumps embed their full nested dasha trees
+        # (~17k chars on the sample chart). The formatted summary already
+        # renders the full MD timeline, current MD's ADs and current AD's PDs,
+        # so the compact JSON keeps only the current period fields.
         compact["current_dasha"] = {
-            "current_md": chart["dashas"].get("current_md"),
-            "current_ad": chart["dashas"].get("current_ad"),
-            "current_pd": chart["dashas"].get("current_pd"),
+            "current_md": _period_without_subs(chart["dashas"].get("current_md")),
+            "current_ad": _period_without_subs(chart["dashas"].get("current_ad")),
+            "current_pd": _period_without_subs(chart["dashas"].get("current_pd")),
         }
-    return compact
+    return clean_node_names(compact)
 
 
 def format_chart_contract(
@@ -436,6 +486,25 @@ def format_chart_contract(
                 lines.append(
                     f"  • Chandrashtama Sensitive Windows (Moon in 8th from Natal Moon): {'; '.join(c_strs)}"
                 )
+        # Slow-planet transit triggers for long-range timing questions.
+        # The 30-day window above is useful for daily guidance; Jupiter and
+        # Saturn ingresses/stations over the next 12 months are what activate
+        # dasha promises over months and years.
+        tr_long = transits.get("long_window")
+        if isinstance(tr_long, dict):
+            major_planets = {"Jupiter", "Saturn", "Rahu", "Ketu", "North Node", "South Node"}
+            l_events = [
+                f"{e.get('date')}: {e.get('description')}"
+                for e in (tr_long.get("events") or [])
+                if isinstance(e, dict)
+                and e.get("description")
+                and str(e.get("planet", "")) in major_planets
+            ]
+            if l_events:
+                lines.append(
+                    f"  • Upcoming Major Transit Triggers (next {tr_long.get('days_scanned', 365)} days, Jupiter and Saturn):\n    - "
+                    + "\n    - ".join(l_events[:12])
+                )
 
     # Full Vimshottari Dasha Tree
     dashas = chart.get("dashas")
@@ -453,9 +522,9 @@ def format_chart_contract(
         pd_s, pd_e = (curr_pd.get("start") or "")[:10], (curr_pd.get("end") or "")[:10]
 
         lines.append("- Operating Vimshottari Dasha Hierarchy (Deterministic Timing Ground Truth):")
-        lines.append(f"  • Current Mahadasha: [{md_lord}] from {md_s} to {md_e}")
-        lines.append(f"  • Current Antardasha: [{ad_lord}] from {ad_s} to {ad_e} [ACTIVE NOW]")
-        lines.append(f"  • Current Pratyantardasha: [{pd_lord}] from {pd_s} to {pd_e} [ACTIVE NOW]")
+        lines.append(f"  • Current Mahadasha: [{md_lord}] from {md_s} to {md_e}{bs_date_suffix(md_e)}")
+        lines.append(f"  • Current Antardasha: [{ad_lord}] from {ad_s} to {ad_e}{bs_date_suffix(ad_e)} [ACTIVE NOW]")
+        lines.append(f"  • Current Pratyantardasha: [{pd_lord}] from {pd_s} to {pd_e}{bs_date_suffix(pd_e)} [ACTIVE NOW]")
 
         all_mds = dashas.get("mahadashas") or []
         if all_mds:
@@ -472,7 +541,7 @@ def format_chart_contract(
                 tag = " [CURRENT]" if lord == md_lord else ""
                 if birth_date_str and s_date <= birth_date_str <= e_date:
                     tag += " [IN EFFECT AT BIRTH]"
-                md_lines.append(f"{lord}: {s_date} to {e_date}{tag}")
+                md_lines.append(f"{lord}: {s_date} to {e_date}{tag}{bs_date_suffix(e_date)}")
             if md_lines:
                 lines.append("  • Full Mahadasha Timeline (Vimshottari, past + future):\n    - " + "\n    - ".join(md_lines))
 
@@ -486,7 +555,7 @@ def format_chart_contract(
                         e_date = (ad.get("end") or "")[:10]
                         lord_name = clean_node_name(ad.get("lord"))
                         tag = " [ACTIVE NOW]" if (lord_name == ad_lord and s_date == ad_s) else ""
-                        ad_lines.append(f"{md_lord}/{lord_name}: {s_date} to {e_date}{tag}")
+                        ad_lines.append(f"{md_lord}/{lord_name}: {s_date} to {e_date}{tag}{bs_date_suffix(e_date)}")
                     lines.append(f"  • Full Antardasha Timeline ({md_lord} Mahadasha):\n    - " + "\n    - ".join(ad_lines))
 
                 for ad in ad_subs:
@@ -497,6 +566,7 @@ def format_chart_contract(
                                 f"{md_lord}/{ad_lord}/{clean_node_name(pd.get('lord'))}: "
                                 f"{(pd.get('start') or '')[:10]} to {(pd.get('end') or '')[:10]}"
                                 + (" [ACTIVE NOW]" if (clean_node_name(pd.get("lord")) == pd_lord and (pd.get("start") or "")[:10] == pd_s) else "")
+                                + bs_date_suffix((pd.get("end") or "")[:10])
                                 for pd in pd_subs
                             ]
                             lines.append(f"  • Active Pratyantardasha Micro-Windows ({md_lord}/{ad_lord}):\n    - " + "\n    - ".join(pd_lines))
@@ -584,9 +654,10 @@ def format_chart_contract(
         lines.append("- Classical Hierarchical Predictions (Deterministic Engine Ground Truth):")
         for dom_key, pred in predictions.items():
             if isinstance(pred, dict):
-                dom_label = str(pred.get("domain", dom_key)).upper()
+                dom_label = str(enum_value(pred.get("domain", dom_key))).upper()
+                tier_label = enum_value(pred.get("promise_tier", "Evaluated"))
                 lines.append(
-                    f"  • {dom_label} [{pred.get('promise_tier', 'Evaluated')}]: {pred.get('key_verdict', '')}\n"
+                    f"  • {dom_label} [{tier_label}]: {pred.get('key_verdict', '')}\n"
                     f"    - Natal Promise: {pred.get('promise_summary', '')}\n"
                     f"    - Dasha Trigger: {pred.get('dasha_timing', '')}\n"
                     f"    - Active Transits: {', '.join(pred.get('active_transits', []))}\n"
@@ -640,4 +711,4 @@ def format_chart_contract(
         else:
             lines.append("- Muhurtha (Timing): no birth place/time in the chart context, so no muhurtha could be calculated; do not invent times.")
 
-    return "\n".join(lines)
+    return "\n".join(lines).replace("North Node", "Rahu").replace("South Node", "Ketu")

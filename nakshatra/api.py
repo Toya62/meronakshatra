@@ -678,7 +678,7 @@ def _attach_chart_derived_context(chart: ChartData, birth_context: dict) -> list
     missing: list[str] = []
     transits = None
     try:
-        from nakshatra.transits import calculate_transits
+        from nakshatra.transits import calculate_transits, scan_transit_window
 
         transits = calculate_transits(chart)
         t_dict = transits.model_dump()
@@ -688,6 +688,14 @@ def _attach_chart_derived_context(chart: ChartData, birth_context: dict) -> list
             if isinstance(window, dict) and "window" not in t_dict:
                 t_dict["window"] = window
         birth_context["transits"] = t_dict
+        # Long-range timing: Jupiter/Saturn ingresses and stations over the
+        # next 12 months activate (or delay) dasha promises. The default
+        # 30-day window only carries day-to-day triggers.
+        try:
+            long_window = scan_transit_window(chart, days=365)
+            t_dict["long_window"] = long_window.model_dump()
+        except Exception:
+            missing.append("long_transit_window")
     except Exception:
         missing.append("transits")
     try:
@@ -2150,7 +2158,7 @@ def rag_ask(
             index_dir=request.index_dir,
             top_k=request.top_k,
             birth_context=birth_context,
-            language="en",
+            language=request.language,
             ui_mode=request.ui_mode,
             chat_history=merged_history,
         )
@@ -2247,7 +2255,7 @@ async def rag_ask_stream(
                     index_dir=request.index_dir,
                     top_k=request.top_k,
                     birth_context=birth_context,
-                    language="en",
+                    language=request.language,
                     ui_mode=request.ui_mode,
                     chat_history=merged_history,
                 )
@@ -2288,11 +2296,19 @@ async def rag_ask_stream(
             full_text = "".join(accumulated_tokens)
             from nakshatra.ai.synthesize import validate_stream_output
 
+            final_model = getattr(synthesizer, "model", model_name)
+            # A single LLMSynthesizer that fell back to the deterministic
+            # reference list keeps its own model name; report it honestly.
+            if getattr(synthesizer, "fallback_used", False):
+                final_model = "fallback"
             cleaned_answer, citations, validation = validate_stream_output(
                 full_text,
                 references,
                 birth_context,
                 ui_mode=request.ui_mode,
+                # Only the deterministic fallback is a reference list; an LLM
+                # answer with no [n] markers cites nothing.
+                fallback_all=(final_model == "fallback"),
             )
             default_session_memory.append_turn(
                 request.session_id,
@@ -2311,7 +2327,6 @@ async def rag_ask_stream(
                 }
                 for c in citations
             ]
-            final_model = getattr(synthesizer, "model", model_name)
             latency_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
             _ai_obs_logger.info(
                 f"rag_ask_stream provider={getattr(synthesizer, 'provider', 'fallback')} "

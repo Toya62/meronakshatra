@@ -25,6 +25,11 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from nakshatra.ai.chart_context import (
+    clean_node_name,
+    clean_node_names,
+    enum_value,
+)
+from nakshatra.ai.chart_context import (
     compact_birth_context as _compact_birth_context,
 )
 from nakshatra.ai.chart_context import (
@@ -34,6 +39,7 @@ from nakshatra.ai.openui import (
     UiMode,
     build_openui_fallback,
     extract_openui_text,
+    strip_bad_sentences_from_openui,
     strip_dropped_citations_from_openui,
     strip_openui_fences,
 )
@@ -59,7 +65,12 @@ from nakshatra.ai.prompts import (  # noqa: F401
     get_system_prompt,
 )
 from nakshatra.ai.retrieval import SearchResult
-from nakshatra.ai.validate import ValidationResult, validate_answer
+from nakshatra.ai.validate import (
+    ValidationResult,
+    failed_claim_sentence_keys,
+    sentence_key,
+    validate_answer,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -250,13 +261,26 @@ class BaseSynthesizer(ABC):
         yield ans.answer
 
 
+# Works that are app compilations, not scripture translations. They must
+# not be presented to the model (or the seeker) as classical verses.
+_REFERENCE_DISPLAY_NAMES = {
+    "Vedic Classical Rules": "Vedic Classical Rules (app compilation)",
+}
+_COMPILATION_WORKS = {"Vedic Classical Rules"}
+
+
 def _citation_label(index: int, result: SearchResult) -> str:
     """Format '[n] Work, Chapter X, Verse Y' for the prompt."""
-    parts = [result.chunk.work]
-    if result.chunk.chapter:
-        parts.append(f"Chapter {result.chunk.chapter}")
-    if result.chunk.verse:
-        parts.append(f"Verse {result.chunk.verse}")
+    chunk = result.chunk
+    parts = [_REFERENCE_DISPLAY_NAMES.get(chunk.work, chunk.work)]
+    if chunk.work in _COMPILATION_WORKS:
+        if chunk.chapter or chunk.verse:
+            parts.append(f"Rule {chunk.chapter or '?'}.{chunk.verse or '?'}")
+    else:
+        if chunk.chapter:
+            parts.append(f"Chapter {chunk.chapter}")
+        if chunk.verse:
+            parts.append(f"Verse {chunk.verse}")
     return f"[{index}] {' '.join(parts)}"
 
 
@@ -328,6 +352,7 @@ def _apply_prompt_token_budget(prompt: str) -> str:
 
 
 _DOMAIN_VARGAS: dict[str, tuple[str, ...]] = {
+    # Legacy domain names
     "career": ("D1", "D10"),
     "marriage": ("D1", "D9"),
     "relationship": ("D1", "D9"),
@@ -336,6 +361,20 @@ _DOMAIN_VARGAS: dict[str, tuple[str, ...]] = {
     "abroad": ("D1", "D4"),
     "education": ("D1", "D24"),
     "children": ("D1", "D7"),
+    # ConsultationIntent values (build_prompt passes intent.value)
+    "career_finance": ("D1", "D10"),
+    "health_wellness": ("D1", "D6", "D30"),
+    "natal_identity": ("D1", "D9"),
+    "event_prediction": ("D1", "D9", "D10"),
+    "remedial": ("D1", "D9"),
+    "conceptual": ("D1", "D9"),
+}
+
+# ConsultationIntent value -> deterministic prediction domain key.
+_INTENT_PREDICTION_DOMAIN: dict[str, str] = {
+    "career_finance": "career",
+    "relationship": "relationship",
+    "health_wellness": "health",
 }
 
 
@@ -344,7 +383,7 @@ def build_chart_facts(
     domain: str = "general",
     today: str | None = None,
 ) -> dict[str, Any]:
-    """Build a compact, pre-computed CHART_FACTS dict (~800-1200 tokens) for zero-hallucination synthesis."""
+    """Build a compact, pre-computed CHART_FACTS dict (~800-1200 tokens) for grounded synthesis."""
     from datetime import date as _date
 
     today_str = today or _date.today().isoformat()
@@ -356,14 +395,9 @@ def build_chart_facts(
     if isinstance(asc_deg, (int, float)) and (asc_deg < 1.5 or asc_deg > 28.5):
         cusp_warning = f"WARNING: Ascendant at {asc_deg:.2f} deg is within 1.5 deg of sign cusp"
 
-    planets = birth_context.get("planets") or []
-    shadbala = birth_context.get("shadbala") or {}
-    planet_houses = {p.get("name"): p.get("house") for p in planets if isinstance(p, dict)}
-
     # Active timing across Vimshottari, Yogini, Tribhagi
     dashas = birth_context.get("dashas") or {}
     active_timing: dict[str, Any] = {"date": today_str}
-    active_lords: list[str] = []
     for sys_key, sys_obj in (
         ("vimshottari", dashas),
         ("yogini", ((dashas.get("extended") or {}).get("yogini")) if isinstance(dashas.get("extended"), dict) else None),
@@ -374,27 +408,20 @@ def build_chart_facts(
             ad = sys_obj.get("current_ad") or {}
             pd = sys_obj.get("current_pd") or {}
             active_timing[sys_key] = (
-                f"{md.get('lord', '?')} MD / {ad.get('lord', '?')} AD / {pd.get('lord', '?')} PD "
-                f"(PD ends {str(pd.get('end', '?'))[:10]})"
+                f"{clean_node_name(md.get('lord'))} MD / {clean_node_name(ad.get('lord'))} AD / "
+                f"{clean_node_name(pd.get('lord'))} PD (PD ends {str(pd.get('end', '?'))[:10]})"
             )
-            for lvl in (md, ad, pd):
-                lord = lvl.get("lord")
-                if lord and lord not in active_lords:
-                    active_lords.append(lord)
 
-    # Deterministic net_timing_verdict
-    friction_count = 0
-    for lord in active_lords:
-        h = planet_houses.get(lord)
-        sb = shadbala.get(lord) if isinstance(shadbala, dict) else None
-        if h in (6, 8, 12) or (isinstance(sb, dict) and sb.get("sufficient") is False):
-            friction_count += 1
-    if active_lords:
-        ratio = friction_count / len(active_lords)
-        verdict = "HIGH_FRICTION" if ratio >= 0.6 else ("MIXED" if ratio >= 0.3 else "FAVORABLE")
-    else:
-        verdict = "MIXED"
-    active_timing["net_timing_verdict"] = verdict
+    # Domain prediction tier from the deterministic engine, when available.
+    # The earlier crude friction counter could contradict the evaluated
+    # domain predictions (e.g. MIXED here while every domain said Favorable),
+    # so it was removed rather than giving the model two timing verdicts.
+    pred_domain = _INTENT_PREDICTION_DOMAIN.get((domain or "").lower().strip())
+    predictions = birth_context.get("predictions")
+    if pred_domain and isinstance(predictions, dict):
+        pred = predictions.get(pred_domain)
+        if isinstance(pred, dict) and pred.get("promise_tier"):
+            active_timing["domain_prediction_tier"] = enum_value(pred.get("promise_tier"))
 
     # Domain-sliced Vargas
     dom_key = (domain or "general").lower().strip()
@@ -402,19 +429,20 @@ def build_chart_facts(
     raw_vargas = birth_context.get("vargas") or {}
     varga_slice = {k: raw_vargas[k] for k in allowed_vargas if k in raw_vargas}
 
-    # Missing blocks disclosure
+    # Missing blocks disclosure (blocks the summary/JSON can actually carry;
+    # "doshas" was never attached and produced a permanent false warning).
     missing_blocks = [
-        k for k in ("ashtakavarga", "transits", "kp", "doshas", "yogas") if not birth_context.get(k)
+        k for k in ("ashtakavarga", "transits", "kp", "yogas") if not birth_context.get(k)
     ]
 
-    return {
+    return clean_node_names({
         "question_domain": dom_key,
         "lagna": f"{asc_sign} {asc_deg:.2f} deg" if isinstance(asc_deg, (int, float)) else asc_sign,
         **({"cusp_warning": cusp_warning} if cusp_warning else {}),
         "active_timing": active_timing,
         "vargas": varga_slice,
         "missing_blocks": missing_blocks,
-    }
+    })
 
 
 def build_prompt(
@@ -437,16 +465,16 @@ def build_prompt(
     is_ne = (language or "").lower().strip() in ("ne", "nepali", "nep")
     lines: list[str] = []
     if results:
-        lines.append("References (cite using [1], [2] markers only for the reference numbers below, in order, and only for claims the verse supports; do not invent citation numbers):")
+        lines.append("References (retrieved sources; cite using [1], [2] markers only for the reference numbers below, in order, and only for claims the source supports; do not invent citation numbers):")
         for index, result in enumerate(results, start=1):
             lines.append(f"{_citation_label(index, result)}: {result.chunk.text}")
         lines.append("")
     if birth_context:
-        ayanamsa = birth_context.get("ayanamsa", "jhora_lahiri")
-        zodiac = birth_context.get("zodiac", "sidereal")
-        house_sys = birth_context.get("house_system", "WholeSign")
+        ayanamsa = enum_value(birth_context.get("ayanamsa", "jhora_lahiri"))
+        zodiac = enum_value(birth_context.get("zodiac", "sidereal"))
+        house_sys = enum_value(birth_context.get("house_system", "WholeSign"))
         lines.append(
-            f"[Lineage: {zodiac.capitalize()} Zodiac | Ayanamsa: {ayanamsa} | "
+            f"[Lineage: {str(zodiac).capitalize()} Zodiac | Ayanamsa: {ayanamsa} | "
             f"Houses: {house_sys} | Engine: Swiss Ephemeris]"
         )
         compact_ctx = _compact_birth_context(birth_context)
@@ -485,9 +513,9 @@ def build_prompt(
             if cur_md.get("lord") or cur_ad.get("lord"):
                 lines.append(
                     "CURRENT RUNNING PERIOD (LEAD WITH THIS): "
-                    f"Mahadasha={cur_md.get('lord', 'Unknown')} "
+                    f"Mahadasha={clean_node_name(cur_md.get('lord'))} "
                     f"({cur_md.get('start', '')} to {cur_md.get('end', '')}), "
-                    f"Antardasha={cur_ad.get('lord', 'Unknown')} "
+                    f"Antardasha={clean_node_name(cur_ad.get('lord'))} "
                     f"({cur_ad.get('start', '')} to {cur_ad.get('end', '')}). "
                     "Begin your answer by centering on this running Mahadasha and Antardasha "
                     "and current transits before general natal placements."
@@ -571,7 +599,7 @@ def build_prompt(
                 "पेशा तथा आर्थिक परामर्श निर्देशन:\n"
                 "दशम भाव, दशमेश, अमात्यकारक र D10 दशमांशबाट कार्यक्षेत्रको स्वाभाविक क्षमता "
                 "बताउनुहोस्, अनि सक्रिय महादशा/अन्तर्दशा, गोचर र SAV बललाई हालको परिस्थिति र "
-                "एडी (YYYY-MM-DD) तथा बि.सं. समय अवधिसँग जोड्नुहोस्। [१], [२] वा सन्दर्भ सूची नराख्नुहोस्।"
+                "एडी (YYYY-MM-DD) समय अवधिसँग जोड्नुहोस् (सन्दर्भमा बि.सं. दिइएको छ भने त्यो पनि लेख्नुहोस्, आफैँ परिवर्तन नगर्नुहोस्)। [१], [२] वा सन्दर्भ सूची नराख्नुहोस्।"
             )
         else:
             lines.append(
@@ -580,14 +608,15 @@ def build_prompt(
                 "markers only for the reference numbers provided. "
                 "Connect the 10th house, 10th lord, Amatyakaraka, D10, active Mahadasha/Antardasha, "
                 "Jupiter/Saturn transits, and SAV strength to their actual career trajectory, with concrete "
-                "preparation, momentum, and caution windows in AD (YYYY-MM-DD) and BS."
+                "preparation, momentum, and caution windows in AD (YYYY-MM-DD); use a BS date only "
+                "when the chart context supplies one, and never convert dates yourself."
             )
     elif intent == ConsultationIntent.RELATIONSHIP:
         if is_ne:
             lines.append(
                 "वैवाहिक तथा सम्बन्ध परामर्श निर्देशन:\n"
                 "सप्तम भाव, सप्तमेश, शुक्र/बृहस्पति, दाराकारक, चन्द्र-चन्द्र तालमेल र D9 नवांशबाट "
-                "साझेदारीको स्वभाव र समय अवधि (YYYY-MM-DD र बि.सं.) सरल, मर्यादित नेपालीमा बुझाउनुहोस्। "
+                "साझेदारीको स्वभाव र समय अवधि (YYYY-MM-DD; सन्दर्भमा बि.सं. छ भने मात्र) सरल, मर्यादित नेपालीमा बुझाउनुहोस्। "
                 "विच्छेद वा निश्चित विवाह मिति भविष्यवाणी नगर्नुहोस् र [१], [२] वा सन्दर्भ सूची नराख्नुहोस्।"
             )
         else:
@@ -596,15 +625,15 @@ def build_prompt(
                 "Speak like a wise, empathetic Jyotishi. Cite retrieved classical verses with [1], [2] "
                 "markers only for the reference numbers provided. "
                 "Synthesize the 7th house, 7th lord, Venus/Jupiter, Darakaraka, Moon temperament, and D9 "
-                "Navamsha with active dasha/transit windows (AD & BS). Never predict divorce or fixed "
-                "marriage dates."
+                "Navamsha with active dasha/transit windows in AD (YYYY-MM-DD); use a BS date only "
+                "when the context supplies one. Never predict divorce or fixed marriage dates."
             )
     elif intent == ConsultationIntent.HEALTH_WELLNESS:
         if is_ne:
             lines.append(
                 "स्वास्थ्य तथा कल्याण परामर्श निर्देशन:\n"
                 "लग्न बल, सूर्यको ऊर्जा, वात/पित्त/कफ प्रकृति, १औं/६औं/८औं/१२औं भाव र सक्रिय दशा-गोचरबाट "
-                "संवेदनशील समय (YYYY-MM-DD र बि.सं.) र दिउँसो मात्र गरिने ४३ दिने स्वास्थ्य दिनचर्या "
+                "संवेदनशील समय (YYYY-MM-DD; सन्दर्भमा बि.सं. छ भने मात्र) र दिउँसो मात्र गरिने ४३ दिने स्वास्थ्य दिनचर्या "
                 "भयमुक्त भाषामा बुझाउनुहोस्। ज्योतिष चिकित्सा निदान होइन, चिकित्सकको सल्लाह लिन स्पष्ट "
                 "भन्नुहोस्। [१], [२] वा सन्दर्भ सूची नराख्नुहोस्।"
             )
@@ -614,8 +643,9 @@ def build_prompt(
                 "Speak like a protective, grounded Medical Jyotishi: never use career wording, and cite "
                 "retrieved classical verses with [1], [2] markers only for the reference numbers provided. "
                 "Ground vitality and Prakriti (Vata/Pitta/Kapha) in "
-                "1st/6th/8th/12th houses, active dashas, and transits with AD/BS wellness windows and a "
-                "daytime-only 43-day regimen. Clearly state astrology is not medical diagnosis."
+                "1st/6th/8th/12th houses, active dashas, and transits with AD wellness windows (BS only "
+                "when the context supplies it) and a daytime-only 43-day regimen. Clearly state "
+                "astrology is not medical diagnosis."
             )
     elif intent == ConsultationIntent.CONCEPTUAL:
         if is_ne:
@@ -637,7 +667,7 @@ def build_prompt(
             lines.append(
                 "\nभाषा निर्देशन: सोधकर्ताको भाषा नेपाली भएकाले सम्पूर्ण परामर्श शुद्ध, स्वाभाविक र सरल "
                 "नेपालीमा एक अनुभवी ज्योतिषाचार्य जस्तै दिनुहोस्। सक्रिय महादशा, अन्तर्दशा, ग्रह स्थिति र "
-                "गोचरका आधारमा यकिन समय (YYYY-MM-DD र बि.सं.) र आवश्यक दिउँसो-मात्र उपाय सहज अनुच्छेदमा "
+                "गोचरका आधारमा यकिन समय (YYYY-MM-DD; सन्दर्भमा बि.सं. छ भने मात्र) र आवश्यक दिउँसो-मात्र उपाय सहज अनुच्छेदमा "
                 "बताउनुहोस्। [१], [२] जस्ता सन्दर्भ अङ्क वा सन्दर्भ सूची कहिल्यै नराख्नुहोस्।"
             )
         else:
@@ -647,8 +677,9 @@ def build_prompt(
                 "no rigid template boilerplate. Cite retrieved classical verses with [1], [2] markers only "
                 "for the reference numbers provided, and do not state uncited classical claims as fact. "
                 "Center your reading on the exact planetary placements, house lordships, active Mahadasha / "
-                "Antardasha / Pratyantardasha dates (AD & BS), and transits from the chart context above, "
-                "translating technical terms into plain human insight."
+                "Antardasha / Pratyantardasha dates in AD (YYYY-MM-DD; BS only when the context supplies "
+                "it; never convert dates yourself), and transits from the chart context above, translating "
+                "technical terms into plain human insight."
             )
     return _apply_prompt_token_budget("\n".join(lines))
 
@@ -662,7 +693,7 @@ def extract_citations(answer: str, results: list[SearchResult]) -> list[Citation
             chunk = results[number - 1].chunk
             citations.append(
                 Citation(
-                    work=chunk.work,
+                    work=_REFERENCE_DISPLAY_NAMES.get(chunk.work, chunk.work),
                     chapter=chunk.chapter,
                     verse=chunk.verse,
                     text=chunk.text,
@@ -681,10 +712,19 @@ def _resolve_citations(
     answer: str,
     results: list[SearchResult],
     dropped: list[int] | None = None,
+    *,
+    fallback_all: bool = False,
 ) -> list[Citation]:
-    """Return explicit [n] citations, falling back to retrieved results when none emitted."""
+    """Return explicit [n] citations from an answer.
+
+    When the model emitted no [n] markers, citations stay empty unless
+    ``fallback_all`` is set (the deterministic fallback answer is a
+    reference list, so listing every retrieved reference there is honest).
+    Earlier every no-marker LLM answer listed all retrieved chunks as
+    citations, even though the answer never cited them.
+    """
     citations = extract_citations(answer, results)
-    if citations or not results:
+    if citations or not results or not fallback_all:
         return citations
     dropped_set = set(dropped or [])
     resolved: list[Citation] = []
@@ -694,7 +734,7 @@ def _resolve_citations(
         chunk = result.chunk
         resolved.append(
             Citation(
-                work=chunk.work,
+                work=_REFERENCE_DISPLAY_NAMES.get(chunk.work, chunk.work),
                 chapter=chunk.chapter,
                 verse=chunk.verse,
                 text=chunk.text,
@@ -708,6 +748,8 @@ def validate_stream_output(
     results: list[SearchResult],
     birth_context: dict[str, Any] | None = None,
     ui_mode: UiMode = "markdown",
+    *,
+    fallback_all: bool = False,
 ) -> tuple[str, list[Citation], ValidationResult]:
     """Validate assembled stream output identically to LLMSynthesizer.synthesize."""
     if ui_mode == "openui":
@@ -718,15 +760,22 @@ def validate_stream_output(
             cleaned_program = strip_dropped_citations_from_openui(
                 stripped, validation.citations_dropped
             )
+            bad_keys = failed_claim_sentence_keys(validation.flags)
+            if bad_keys:
+                cleaned_program = strip_bad_sentences_from_openui(
+                    cleaned_program, bad_keys, sentence_key
+                )
             validation.cleaned_answer = cleaned_program
             citations = _resolve_citations(
-                cleaned_program, results, validation.citations_dropped
+                cleaned_program, results, validation.citations_dropped,
+                fallback_all=fallback_all,
             )
             return cleaned_program, citations, validation
     clean_answer = _clean_answer_text(full_text)
     validation = validate_answer(clean_answer, birth_context, results)
     citations = _resolve_citations(
-        validation.cleaned_answer, results, validation.citations_dropped
+        validation.cleaned_answer, results, validation.citations_dropped,
+        fallback_all=fallback_all,
     )
     return validation.cleaned_answer, citations, validation
 
@@ -798,6 +847,11 @@ class LLMSynthesizer(BaseSynthesizer):
                     cleaned_program = strip_dropped_citations_from_openui(
                         stripped, validation.citations_dropped
                     )
+                    bad_keys = failed_claim_sentence_keys(validation.flags)
+                    if bad_keys:
+                        cleaned_program = strip_bad_sentences_from_openui(
+                            cleaned_program, bad_keys, sentence_key
+                        )
                     validation.cleaned_answer = cleaned_program
                     return Answer(
                         question=question,
@@ -1516,7 +1570,7 @@ class FallbackSynthesizer(BaseSynthesizer):
             answer="\n".join(lines),
             citations=[
                 Citation(
-                    work=result.chunk.work,
+                    work=_REFERENCE_DISPLAY_NAMES.get(result.chunk.work, result.chunk.work),
                     chapter=result.chunk.chapter,
                     verse=result.chunk.verse,
                     text=result.chunk.text,

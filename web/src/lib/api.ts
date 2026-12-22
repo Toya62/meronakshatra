@@ -309,6 +309,9 @@ export async function askConsultation(
       latitude: birth.latitude,
       longitude: birth.longitude,
       timezone: birth.timezone,
+      place_name: birth.place_name,
+      ayanamsa: birth.ayanamsa || "jhora_lahiri",
+      house_system: birth.house_system || "WholeSign",
     };
   }
 
@@ -463,6 +466,9 @@ export async function askConsultationStream(
       latitude: birth.latitude,
       longitude: birth.longitude,
       timezone: birth.timezone,
+      place_name: birth.place_name,
+      ayanamsa: birth.ayanamsa || "jhora_lahiri",
+      house_system: birth.house_system || "WholeSign",
     };
   }
 

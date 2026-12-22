@@ -156,6 +156,38 @@ def strip_dropped_citations_from_openui(program: str, dropped_numbers: list[int]
     return _STRING_LITERAL_RE.sub(_clean_literal, program)
 
 
+def strip_bad_sentences_from_openui(
+    program: str,
+    bad_sentence_keys: set[str],
+    key_fn: Any,
+) -> str:
+    """Remove sentences that failed chart validation from OpenUI string literals.
+
+    Mirrors the markdown path: a sentence whose chart claim was wrong is
+    removed from the user-facing text instead of being shown flagged. The
+    OpenUI program structure stays valid; an emptied prose string is legal.
+    """
+    if not bad_sentence_keys:
+        return program
+
+    def _clean_literal(match: re.Match[str]) -> str:
+        raw_literal = f'"{match.group(1)}"'
+        try:
+            val = json.loads(raw_literal)
+        except json.JSONDecodeError:
+            return match.group(0)
+        if not isinstance(val, str) or not val.strip():
+            return match.group(0)
+        parts = re.split(r"(?<=[.!?।])\s+|\n+", val.strip())
+        non_empty = [s for s in parts if s.strip()]
+        kept = [s for s in non_empty if key_fn(s) not in bad_sentence_keys]
+        if len(kept) == len(non_empty):
+            return match.group(0)
+        return json.dumps(" ".join(kept).strip(), ensure_ascii=False)
+
+    return _STRING_LITERAL_RE.sub(_clean_literal, program)
+
+
 def build_openui_fallback(
     question: str,
     results: list[SearchResult],

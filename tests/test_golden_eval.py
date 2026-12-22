@@ -169,7 +169,7 @@ def test_golden_citations_and_stream_validation_parity(monkeypatch):
     assert len(bad_cits) == 1
 
 
-def test_consultation_english_only_enforced(monkeypatch):
+def test_consultation_language_is_passed_through(monkeypatch):
     from fastapi.testclient import TestClient
 
     from nakshatra import api as api_mod
@@ -181,16 +181,19 @@ def test_consultation_english_only_enforced(monkeypatch):
         from nakshatra.ai.synthesize import Answer
         from nakshatra.ai.validate import ValidationResult
 
+        lang = kwargs.get("language", "en")
+        text = (
+            "तपाईंको करियरको फलादेश 10th house मा आधारित छ [1]।"
+            if lang == "ne"
+            else "Your career outlook is grounded in your 10th house [1]."
+        )
         return (
             Answer(
                 question=question,
-                answer="Your career outlook is grounded in your 10th house [1].",
+                answer=text,
                 citations=[],
                 model="golden-mock",
-                validation=ValidationResult(
-                    valid=True,
-                    cleaned_answer="Your career outlook is grounded in your 10th house [1].",
-                ),
+                validation=ValidationResult(valid=True, cleaned_answer=text),
             ),
             [],
         )
@@ -198,16 +201,18 @@ def test_consultation_english_only_enforced(monkeypatch):
     monkeypatch.setattr(api_mod._rag_service, "ask", fake_ask)
     client = TestClient(api_mod.app)
 
+    # Default language is English.
     r1 = client.post("/rag/ask", json={"question": "मेरो करियर कस्तो छ?"})
     assert r1.status_code == 200, r1.text
     assert captured_languages[-1] == "en"
-    assert not any("\u0900" <= ch <= "\u097F" for ch in r1.json()["data"]["answer"])
 
+    # Explicit Nepali must reach the synthesizer instead of being forced to English.
     r2 = client.post("/rag/ask", json={"question": "Career?", "language": "ne"})
     assert r2.status_code == 200, r2.text
-    assert captured_languages[-1] == "en"
+    assert captured_languages[-1] == "ne"
+    assert any("\u0900" <= ch <= "\u097F" for ch in r2.json()["data"]["answer"])
 
-    # Also verify /rag/ask/stream forces language='en' on Devanagari input
+    # /rag/ask/stream passes the language through the same way.
     def fake_ask_stream(question, **kwargs):
         captured_languages.append(kwargs.get("language", ""))
         from nakshatra.ai.synthesize import FallbackSynthesizer
@@ -222,7 +227,10 @@ def test_consultation_english_only_enforced(monkeypatch):
     r3 = client.post("/rag/ask/stream", json={"question": "मेरो करियर कस्तो छ?"})
     assert r3.status_code == 200
     assert captured_languages[-1] == "en"
-    assert "मेरो" not in r3.text
+
+    r4 = client.post("/rag/ask/stream", json={"question": "Career?", "language": "ne"})
+    assert r4.status_code == 200
+    assert captured_languages[-1] == "ne"
 
 
 def test_phase3_retrieval_floor_and_embedding_config(monkeypatch):

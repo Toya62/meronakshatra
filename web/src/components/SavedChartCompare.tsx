@@ -29,14 +29,14 @@ function ChartFacts({ item, chart }: { item: SavedChartItem; chart: ChartData })
   const L = (en: string, ne: string) => (isNe ? ne : en);
 
   const signName = (sign: string | undefined) =>
-    sign ? (t.zodiac.signs as Record<string, string>)[sign] ?? sign : "—";
+    sign ? (t.zodiac.signs as Record<string, string>)[sign] ?? sign : "-";
   const planetName = (lord: string | undefined) => {
-    if (!lord) return "—";
+    if (!lord) return "-";
     const key = canonicalPlanetName(lord);
     return isNe ? t.planets.names[key as keyof typeof t.planets.names] || key : key;
   };
   const nakName = (name: string | undefined) =>
-    name ? formatNakshatra(name, t.nakshatras.names, lang) : "—";
+    name ? formatNakshatra(name, t.nakshatras.names, lang) : "-";
 
   const b = item.birth;
   const dateText = formatDateByLang(b.year, b.month, b.day, lang);
@@ -67,14 +67,14 @@ function ChartFacts({ item, chart }: { item: SavedChartItem; chart: ChartData })
     },
     {
       label: L("Moon", "चन्द्र"),
-      value: moon ? `${signName(moon.sign)} ${formatDegree(moon.degree_in_sign, lang, 1)}` : "—",
+      value: moon ? `${signName(moon.sign)} ${formatDegree(moon.degree_in_sign, lang, 1)}` : "-",
       sub: moon ? `${nakName(moon.nakshatra)} · ${L("Pada", "चरण")} ${formatNumber(moon.pada, lang)}` : undefined,
     },
     {
       label: L("Current Dasha", "हालको दशा"),
       value: md || ad || pd
         ? [md, ad, pd].filter(Boolean).map((p) => planetName(p!.lord)).join(" / ")
-        : "—",
+        : "-",
       sub: md && ad && pd
         ? L("Mahadasha / Antardasha / Pratyantardasha", "महादशा / अन्तरदशा / प्रत्यन्तरदशा")
         : undefined,

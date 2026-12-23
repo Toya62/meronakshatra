@@ -13,7 +13,10 @@ COPY nakshatra ./nakshatra
 # Ensure runtime data directories exist without requiring uncommitted git assets
 RUN mkdir -p corpus index
 
+# CPU-only torch first, so sentence-transformers does not pull the CUDA
+# build and its multi-GB NVIDIA dependencies onto the small OCI VM.
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch && \
     pip install --no-cache-dir ".[ai]"
 
 FROM python:3.11-slim

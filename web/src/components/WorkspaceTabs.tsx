@@ -1,7 +1,27 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronDown, Check } from "lucide-react";
+import {
+  Activity,
+  Calendar,
+  ChevronDown,
+  Check,
+  CircleDot,
+  Clock,
+  Compass,
+  Eye,
+  Flame,
+  Heart,
+  LayoutGrid,
+  Orbit,
+  Printer,
+  ShieldAlert,
+  Sparkles,
+  Star,
+  Sun,
+  Table2,
+  Target,
+} from "lucide-react";
 
 export interface WorkspaceTabItem {
   id: string;
@@ -14,6 +34,36 @@ interface Props {
   onChange: (tabId: string) => void;
   ariaLabel?: string;
 }
+
+const TAB_ICONS: Record<string, React.ElementType> = {
+  // Today
+  patro: Calendar,
+  panchanga: Sun,
+  muhurtha: Clock,
+  "rashi-fal": Eye,
+  // Kundali
+  overview: LayoutGrid,
+  shadbala: Activity,
+  "bhava-chalit": Compass,
+  kp: Orbit,
+  ashtakavarga: Table2,
+  yogas: Sparkles,
+  "special-lagnas": Star,
+  chakra: CircleDot,
+  varshaphal: Calendar,
+  cheena: Printer,
+  // Timing
+  dasha: Compass,
+  transits: Activity,
+  // Milan
+  compatibility: Heart,
+  doshas: ShieldAlert,
+  kalsarp: Target,
+  // Consult
+  ask: Sparkles,
+  remedies: Flame,
+  "sapana-fal": Eye,
+};
 
 export const WorkspaceTabs: React.FC<Props> = React.memo(({
   tabs,
@@ -60,6 +110,8 @@ export const WorkspaceTabs: React.FC<Props> = React.memo(({
     }
   };
 
+  const ActiveIcon = activeItem ? TAB_ICONS[activeItem.id] : undefined;
+
   return (
     <>
       <div
@@ -70,6 +122,7 @@ export const WorkspaceTabs: React.FC<Props> = React.memo(({
       >
         {tabs.map((tab, idx) => {
           const active = tab.id === activeTab;
+          const Icon = TAB_ICONS[tab.id];
           return (
             <button
               key={tab.id}
@@ -78,13 +131,23 @@ export const WorkspaceTabs: React.FC<Props> = React.memo(({
               }}
               type="button"
               role="tab"
+              id={`workspace-tab-${tab.id}`}
+              data-tab-id={tab.id}
               tabIndex={active ? 0 : -1}
               aria-selected={active}
               onClick={() => onChange(tab.id)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
               className={`workspace-tab${active ? " active" : ""}`}
             >
-              {tab.label}
+              {Icon && (
+                <Icon
+                  size={14}
+                  strokeWidth={active ? 2 : 1.7}
+                  className="workspace-tab-icon"
+                  aria-hidden="true"
+                />
+              )}
+              <span>{tab.label}</span>
             </button>
           );
         })}
@@ -99,7 +162,12 @@ export const WorkspaceTabs: React.FC<Props> = React.memo(({
             aria-haspopup="listbox"
             onClick={() => setPickerOpen((prev) => !prev)}
           >
-            <span className="mobile-subtab-trigger-label">{activeItem.label}</span>
+            <span className="mobile-subtab-trigger-label">
+              {ActiveIcon && (
+                <ActiveIcon size={15} aria-hidden="true" className="workspace-tab-icon" />
+              )}
+              {activeItem.label}
+            </span>
             <ChevronDown
               size={16}
               className={`mobile-subtab-chevron${pickerOpen ? " open" : ""}`}
@@ -107,27 +175,38 @@ export const WorkspaceTabs: React.FC<Props> = React.memo(({
             />
           </button>
           {pickerOpen && (
-            <div className="mobile-subtab-menu" role="listbox" aria-label={ariaLabel}>
-              {tabs.map((tab) => {
-                const active = tab.id === activeTab;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="option"
-                    aria-selected={active}
-                    className={`mobile-subtab-option${active ? " active" : ""}`}
-                    onClick={() => {
-                      onChange(tab.id);
-                      setPickerOpen(false);
-                    }}
-                  >
-                    <span>{tab.label}</span>
-                    {active && <Check size={14} aria-hidden="true" />}
-                  </button>
-                );
-              })}
-            </div>
+            <>
+              <div
+                className="mobile-subtab-backdrop"
+                aria-hidden="true"
+                onClick={() => setPickerOpen(false)}
+              />
+              <div className="mobile-subtab-menu" role="listbox" aria-label={ariaLabel}>
+                {tabs.map((tab) => {
+                  const active = tab.id === activeTab;
+                  const Icon = TAB_ICONS[tab.id];
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      className={`mobile-subtab-option${active ? " active" : ""}`}
+                      onClick={() => {
+                        onChange(tab.id);
+                        setPickerOpen(false);
+                      }}
+                    >
+                      <span className="mobile-subtab-option-label">
+                        {Icon && <Icon size={14} aria-hidden="true" />}
+                        <span>{tab.label}</span>
+                      </span>
+                      {active && <Check size={14} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           )}
         </div>
       )}

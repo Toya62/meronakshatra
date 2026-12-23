@@ -7,6 +7,7 @@ import { WorkspaceTabs, WorkspaceTabItem } from "@/components/WorkspaceTabs";
 import { ConsultationView } from "@/components/ConsultationView";
 import { RemediesView } from "@/components/RemediesView";
 import { SapanaFalView } from "@/components/SapanaFalView";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 
 interface Props {
   subTab: string;
@@ -37,7 +38,8 @@ export const ConsultWorkspace: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      <div style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+      <WorkspaceHeader workspace="consult" subTab={activeSub} />
+      <div className="workspace-tabs-shell">
         <WorkspaceTabs
           tabs={tabs}
           activeTab={activeSub}

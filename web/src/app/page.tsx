@@ -15,6 +15,7 @@ import { MilanWorkspace } from "@/components/MilanWorkspace";
 import { ConsultWorkspace } from "@/components/ConsultWorkspace";
 import { CheenaPrintView } from "@/components/CheenaPrintView";
 import { BottomNav } from "@/components/BottomNav";
+import { CommandPalette } from "@/components/CommandPalette";
 import { BirthDataInput } from "@/lib/types";
 import { SAMPLE_BIRTH_DATA } from "@/lib/sampleBirth";
 import { checkApiHealth } from "@/lib/api";
@@ -45,6 +46,19 @@ export default function Home() {
   const [selectedVarga, setSelectedVarga] = useState("D1");
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [showBirthEditor, setShowBirthEditor] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // Ctrl/⌘+K opens the quick-jump palette from anywhere on the page.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   // Lock the page behind the edit sheet and move focus into it, so Escape and
   // screen readers land inside the dialog instead of the page below.
@@ -195,6 +209,7 @@ export default function Home() {
         apiStatus={apiStatus}
         activeWorkspace={route.workspace}
         onWorkspaceChange={handleWorkspaceChange}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
         onGoHome={() => {
           setChartData(null);
           handleWorkspaceChange("kundali");
@@ -422,6 +437,18 @@ export default function Home() {
       <BottomNav
         activeWorkspace={route.workspace}
         onWorkspaceChange={handleWorkspaceChange}
+      />
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={(workspace, subTab) => updateRoute({ workspace, subTab })}
+        hasChart={!!chartData}
+        onEditBirth={() => setShowBirthEditor(true)}
+        onLoadSample={() => {
+          void handleCalculateChart(SAMPLE_BIRTH_DATA);
+        }}
+        onPrintCheena={handlePrintCheena}
       />
 
       {legalModalOpen && (

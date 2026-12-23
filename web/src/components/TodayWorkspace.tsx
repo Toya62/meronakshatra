@@ -9,6 +9,7 @@ import { PanchangaView } from "@/components/PanchangaView";
 import { MuhurthaView } from "@/components/MuhurthaView";
 import { RashiFalView } from "@/components/RashiFalView";
 import { ChartRequiredState } from "@/components/EmptyState";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { isValidIanaTimeZone } from "@/lib/birthValidation";
 
 interface Props {
@@ -55,7 +56,8 @@ export const TodayWorkspace: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      <div className="workspace-tabs-bar" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+      <WorkspaceHeader workspace="today" subTab={activeSub} />
+      <div className="workspace-tabs-bar workspace-tabs-shell">
         <WorkspaceTabs
           tabs={tabs}
           activeTab={activeSub}

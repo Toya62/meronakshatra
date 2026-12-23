@@ -14,6 +14,7 @@ import "./timing-extra.css";
 import "./tables-extra.css";
 import "./birth-extra.css";
 import "./consult-extra.css";
+import "./redesign.css";
 
 export const viewport: Viewport = {
   width: "device-width",

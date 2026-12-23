@@ -18,6 +18,7 @@ interface Props {
   initialScan?: SadeSatiScanReport | null;
   transitDate?: string;
   onTransitDateChange?: (date: string) => void;
+  active?: boolean;
 }
 
 const SIGN_NUM: Record<string, number> = {
@@ -36,10 +37,12 @@ const HOUSE_CENTRES: [number, number][] = [
   [200, 308], [300, 354], [354, 300], [308, 200], [354, 100], [300, 46],
 ];
 
-export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialScan, transitDate: controlledDate, onTransitDateChange }) => {
+export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialScan, transitDate: controlledDate, onTransitDateChange, active = true }) => {
   const { t, lang, num, deg } = useLanguage();
   const { fmtDate } = useDateMode();
-  const [internalDate, setInternalDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const isNe = lang === "ne";
+  const todayStr = new Date().toISOString().split("T")[0];
+  const [internalDate, setInternalDate] = useState(todayStr);
   const transitDate = controlledDate ?? internalDate;
   const setTransitDate = (next: string) => { setInternalDate(next); onTransitDateChange?.(next); };
   const [report, setReport] = useState<TransitReport | null>(null);
@@ -81,10 +84,15 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
   };
 
   useEffect(() => {
+    setReport(initialReport ?? null);
+  }, [birth, initialReport]);
+
+  useEffect(() => {
+    if (!active) return;
     if (!initialScan) loadScan();
     loadWindow();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [birth]);
+  }, [birth, active]);
 
   const loadTransits = async (dateStr?: string) => {
     setLoading(true);
@@ -100,16 +108,14 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
   };
 
   useEffect(() => {
-    if (initialReport && transitDate === todayStr && !report) {
+    if (!active) return;
+    if (initialReport && transitDate === todayStr) {
       setReport(initialReport);
       return;
     }
     loadTransits(transitDate);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [birth, transitDate]);
-
-  const isNe = lang === "ne";
-  const todayStr = new Date().toISOString().split("T")[0];
+  }, [birth, transitDate, active]);
 
   const stepDate = (days: number) => {
     const d = new Date(`${transitDate}T12:00:00`);

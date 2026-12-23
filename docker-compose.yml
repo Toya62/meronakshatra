@@ -26,6 +26,7 @@ services:
     environment:
       - PORT=8004
       - HOST=0.0.0.0
+      - GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID:-}
     env_file:
       - path: .env
         required: false
@@ -38,6 +39,8 @@ services:
     build:
       context: ./web
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
     container_name: nakshatra-frontend
     restart: unless-stopped
     environment:

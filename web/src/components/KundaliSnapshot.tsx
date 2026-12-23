@@ -36,9 +36,9 @@ export const KundaliSnapshot: React.FC<Props> = ({ chartData }) => {
   const ad = chartData.dashas?.current_ad;
 
   const signLabel = (sign?: string) =>
-    sign ? (t.zodiac.signs as Record<string, string>)[sign] ?? sign : "—";
+    sign ? (t.zodiac.signs as Record<string, string>)[sign] ?? sign : "-";
   const planetShort = (raw?: string) => {
-    if (!raw) return "—";
+    if (!raw) return "-";
     const key = canonicalPlanetName(raw);
     if (!isNe) return key;
     return (t.planets.names as Record<string, string>)[key] ?? key;
@@ -59,20 +59,20 @@ export const KundaliSnapshot: React.FC<Props> = ({ chartData }) => {
       value: signLabel(moon?.sign),
       detail: moon
         ? `${moon.nakshatra} ${isNe ? "पद" : "pada"} ${num(moon.pada)}`
-        : "—",
+        : "-",
     },
     {
       key: "sun",
       icon: <Sun size={17} aria-hidden="true" />,
       label: isNe ? "सूर्य राशि" : "Sun sign",
       value: signLabel(sun?.sign),
-      detail: sun ? `${deg(sun.degree_in_sign)}${sun.dignity ? ` · ${sun.dignity}` : ""}` : "—",
+      detail: sun ? `${deg(sun.degree_in_sign)}${sun.dignity ? ` · ${sun.dignity}` : ""}` : "-",
     },
     {
       key: "dasha",
       icon: <Clock size={17} aria-hidden="true" />,
       label: isNe ? "हालको दशा" : "Current dasha",
-      value: md ? `${planetShort(md.lord)}${ad ? ` / ${planetShort(ad.lord)}` : ""}` : "—",
+      value: md ? `${planetShort(md.lord)}${ad ? ` / ${planetShort(ad.lord)}` : ""}` : "-",
       detail: md
         ? `${isNe ? "अन्त्य" : "Ends"} ${formatEndDate(md.end)}`
         : isNe ? "दशा उपलब्ध छैन" : "Dasha not available",

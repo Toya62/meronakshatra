@@ -8,6 +8,7 @@ import { CompatibilityView } from "@/components/CompatibilityView";
 import { DoshasView } from "@/components/DoshasView";
 import { KalsarpView } from "@/components/KalsarpView";
 import { ChartRequiredState } from "@/components/EmptyState";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 
 interface Props {
   subTab: string;
@@ -37,7 +38,8 @@ export const MilanWorkspace: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      <div style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+      <WorkspaceHeader workspace="milan" subTab={activeSub} />
+      <div className="workspace-tabs-shell">
         <WorkspaceTabs
           tabs={tabs}
           activeTab={activeSub}

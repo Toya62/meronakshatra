@@ -166,16 +166,18 @@ export const LandingHome: React.FC<Props> = ({
 
   const indexItems: Array<{ n: string; title: string; desc: string; ws: WorkspaceId }> = isNe
     ? [
-        { n: "01", title: "कुण्डली", desc: "D1–D60 वर्ग, षड्बल, भाव चलित, के.पी. कस्प र अष्टकवर्ग।", ws: "kundali" },
-        { n: "02", title: "समय र दशा", desc: "विंशोत्तरी, योगिनी र त्रिभागी दशा, गोचर र मितिसहित साढेसाती।", ws: "timing" },
-        { n: "03", title: "मिलान", desc: "स्थिति जाँचिएको मङ्गल दोषसहित ३६ गुण अष्टकूट मिलान।", ws: "milan" },
-        { n: "04", title: "परामर्श", desc: "तपाईंको ग्रह स्थिति र दशा उद्धृत गर्ने शास्त्र-आधारित उत्तर।", ws: "consult" },
+        { n: "01", title: "आज", desc: "नेपाली पात्रो, दैनिक पञ्चाङ्ग, मुहूर्त र राशिफल एकै ठाउँमा।", ws: "today" },
+        { n: "02", title: "कुण्डली", desc: "D1–D60 वर्ग, षड्बल, भाव चलित, के.पी. कस्प र अष्टकवर्ग।", ws: "kundali" },
+        { n: "03", title: "समय र दशा", desc: "विंशोत्तरी, योगिनी र त्रिभागी दशा, गोचर र मितिसहित साढेसाती।", ws: "timing" },
+        { n: "04", title: "मिलान", desc: "स्थिति जाँचिएको मङ्गल दोषसहित ३६ गुण अष्टकूट मिलान।", ws: "milan" },
+        { n: "05", title: "परामर्श", desc: "तपाईंको ग्रह स्थिति र दशा उद्धृत गर्ने शास्त्र-आधारित उत्तर।", ws: "consult" },
       ]
     : [
-        { n: "01", title: "Kundali", desc: "D1–D60 vargas, Shadbala, Bhava Chalit, KP sub-lords, and Ashtakavarga.", ws: "kundali" },
-        { n: "02", title: "Timing", desc: "Vimshottari, Yogini and Tribhagi dashas, live gochar, and dated Sade Sati windows.", ws: "timing" },
-        { n: "03", title: "Milan", desc: "36-point Ashtakoota compatibility with placement-verified Kuja dosha checks.", ws: "milan" },
-        { n: "04", title: "Consult", desc: "Scripture-grounded readings that cite your exact placements and dashas.", ws: "consult" },
+        { n: "01", title: "Today", desc: "Nepali Patro, daily panchanga, muhurta windows and your rashifal in one place.", ws: "today" },
+        { n: "02", title: "Kundali", desc: "D1–D60 vargas, Shadbala, Bhava Chalit, KP sub-lords, and Ashtakavarga.", ws: "kundali" },
+        { n: "03", title: "Timing", desc: "Vimshottari, Yogini and Tribhagi dashas, live gochar, and dated Sade Sati windows.", ws: "timing" },
+        { n: "04", title: "Milan", desc: "36-point Ashtakoota compatibility with placement-verified Kuja dosha checks.", ws: "milan" },
+        { n: "05", title: "Consult", desc: "Scripture-grounded readings that cite your exact placements and dashas.", ws: "consult" },
       ];
 
   const steps = isNe
@@ -391,7 +393,7 @@ export const LandingHome: React.FC<Props> = ({
           <div>
             <p className="editorial-kicker">{isNe ? "कार्यक्षेत्र" : "The workspace"}</p>
             <h2 className="landing-section-title">
-              {isNe ? "चार कार्यक्षेत्र, एउटै पूरा अध्ययन।" : "Four workspaces, one complete reading."}
+              {isNe ? "पाँच कार्यक्षेत्र, एउटै पूरा अध्ययन।" : "Five workspaces, one complete reading."}
             </h2>
           </div>
         </div>

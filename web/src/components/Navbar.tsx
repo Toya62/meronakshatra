@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Activity, Calendar, Compass, Crown, Eye, Heart, LayoutGrid, LogIn, LogOut, User } from "lucide-react";
+import { Activity, Calendar, Compass, Crown, Eye, Heart, LayoutGrid, LogIn, LogOut, Search, User } from "lucide-react";
 import type { WorkspaceId } from "@/lib/workspaceRouting";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageToggle } from "@/components/LanguageToggle";
@@ -18,6 +18,7 @@ interface Props {
   activeWorkspace?: WorkspaceId;
   onWorkspaceChange?: (workspace: WorkspaceId) => void;
   onGoHome?: () => void;
+  onOpenCommandPalette?: () => void;
 }
 
 const TOP_NAV_ITEMS: Array<{
@@ -38,6 +39,7 @@ export const Navbar: React.FC<Props> = ({
   activeWorkspace,
   onWorkspaceChange,
   onGoHome,
+  onOpenCommandPalette,
 }) => {
   const { t, lang } = useLanguage();
   const isNe = lang === "ne";
@@ -97,6 +99,20 @@ export const Navbar: React.FC<Props> = ({
 
       {/* Utility controls */}
       <div className="header-actions">
+        {onOpenCommandPalette && (
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            className="cmdk-trigger"
+            aria-label={isNe ? "छिटो जानुहोस् (Ctrl+K)" : "Quick jump (Ctrl+K)"}
+            aria-keyshortcuts="Meta+K Control+K"
+            title={isNe ? "पृष्ठ वा ट्याबमा छिटो जानुहोस्" : "Jump to any page or tab"}
+          >
+            <Search size={14} aria-hidden="true" />
+            <span className="cmdk-trigger-label">{isNe ? "खोज्नुहोस्" : "Jump to"}</span>
+            <kbd className="cmdk-trigger-kbd">⌘K</kbd>
+          </button>
+        )}
         <DateModeToggle />
         <LanguageToggle />
         <ThemeToggle />

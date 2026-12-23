@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Clock, Printer, RotateCcw } from "lucide-react";
+import { BookOpen, Clock, FileText, Printer, RotateCcw, Sparkles } from "lucide-react";
 import { BirthDataInput, ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { useChart } from "@/context/ChartContext";
@@ -21,6 +21,8 @@ import { BhavaChalitView } from "@/components/BhavaChalitView";
 import { HouseSidebar, PlanetSidebar } from "@/components/HouseSidebar";
 import { HouseMatrix } from "@/components/HouseMatrix";
 import { KEY_TERMS, SIGN_LORDS, ZODIAC_ORDER } from "@/lib/beginnerGuide";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
+import { KundaliSnapshot } from "@/components/KundaliSnapshot";
 
 interface Props {
   subTab: string;
@@ -267,16 +269,8 @@ export const KundaliWorkspace: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "var(--space-3)",
-          flexWrap: "wrap",
-          borderBottom: "1px solid var(--border-subtle)",
-        }}
-      >
+      <WorkspaceHeader workspace="kundali" subTab={activeSub} />
+      <div className="workspace-tabs-shell">
         <WorkspaceTabs
           tabs={tabs}
           activeTab={activeSub}
@@ -311,6 +305,8 @@ export const KundaliWorkspace: React.FC<Props> = ({
               {t.kundali.houseMeanings}
             </button>
           </div>
+
+          <KundaliSnapshot chartData={chartData} />
 
           <CalculationNote birth={birthData} />
 
@@ -529,31 +525,63 @@ export const KundaliWorkspace: React.FC<Props> = ({
       {chartData && activeSub === "varshaphal" && <VarshaphalView birth={birthData} />}
 
       {chartData && activeSub === "cheena" && (
-        <div className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)" }}>
+        <div className="card cheena-panel fade-up-soft">
+          <div className="cheena-panel-head">
             <div>
-              <h2 className="serif-section" style={{ fontSize: "1.15rem", color: "var(--gold-bright)", margin: 0 }}>
+              <p className="editorial-kicker">{isNe ? "प्रिन्टयोग्य चिना" : "Print-ready patrika"}</p>
+              <h2 className="serif-section cheena-panel-title">
                 {isNe ? "जन्म चिना / प्रिन्टयोग्य कुण्डली" : "Janma Cheena / Printable Horoscope"}
               </h2>
-              <p style={{ margin: "4px 0 0", color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
+              <p className="cheena-panel-meta">
                 {isNe
                   ? `${birthData.place_name || "स्थान"} • ${birthData.year}-${String(birthData.month).padStart(2, "0")}-${String(birthData.day).padStart(2, "0")} • लग्न: ${chartData.ascendant.sign}`
                   : `${birthData.place_name || "Birthplace"} • ${birthData.year}-${String(birthData.month).padStart(2, "0")}-${String(birthData.day).padStart(2, "0")} • Lagna: ${chartData.ascendant.sign}`}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onPrintCheena}
-              className="native-btn native-btn-accent"
-            >
-              <Printer size={14} aria-hidden="true" />
+            <button type="button" onClick={onPrintCheena} className="btn-primary cheena-print-btn">
+              <Printer size={15} aria-hidden="true" />
               <span>{isNe ? "चिना प्रिन्ट / PDF सेभ गर्नुहोस्" : "Print / Save Cheena PDF"}</span>
             </button>
           </div>
-          <p style={{ margin: 0, color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
+          <div className="cheena-steps">
+            {[
+              {
+                icon: <FileText size={16} aria-hidden="true" />,
+                title: isNe ? "पारम्परिक ढाँचा" : "Classical sheet",
+                desc: isNe
+                  ? "D1, D9, दशा र ग्रह सारणीसहितको पूर्ण चिना।"
+                  : "Complete Cheena with D1, D9, dashas and the graha table.",
+              },
+              {
+                icon: <BookOpen size={16} aria-hidden="true" />,
+                title: isNe ? "पढ्न सजिलो" : "Print tuned",
+                desc: isNe
+                  ? "कालो मसीमा सेतो कागज, A4 पृष्ठका लागि मिलाइएको।"
+                  : "Ink on white paper, laid out for an A4 sheet.",
+              },
+              {
+                icon: <Sparkles size={16} aria-hidden="true" />,
+                title: isNe ? "PDF का रूपमा" : "Save as PDF",
+                desc: isNe
+                  ? "'Save as PDF' छानेर सुरक्षित गर्नुहोस्।"
+                  : "Choose 'Save as PDF' in the print dialog to keep a copy.",
+              },
+            ].map((step) => (
+              <div key={step.title} className="cheena-step">
+                <span className="cheena-step-icon" aria-hidden="true">
+                  {step.icon}
+                </span>
+                <div>
+                  <strong>{step.title}</strong>
+                  <p>{step.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="cheena-note">
             {isNe
-              ? "माथिको बटन थिच्दा ब्राउजरको प्रिन्ट संवाद खुल्नेछ, जहाँबाट 'Save as PDF' छनोट गरी पारम्परिक चिना डाउनलोड गर्न सकिन्छ।"
-              : "Clicking Print opens your browser print dialog formatted for a traditional Janma Cheena sheet. Choose 'Save as PDF' to export."}
+              ? "प्रिन्ट संवाद नखुलेमा ब्राउजरमा यो साइटको पपअप र प्रिन्ट अनुमति दिनुहोस्।"
+              : "If the dialog does not open, allow popups and printing for this site, then try again."}
           </p>
         </div>
       )}

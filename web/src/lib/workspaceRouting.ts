@@ -25,7 +25,9 @@ const LEGACY_HASH_MAP: Record<string, WorkspaceRoute> = {
   // Kundali & Cheena
   kundali: { workspace: "kundali", subTab: "overview" },
   chart: { workspace: "kundali", subTab: "overview" },
+  overview: { workspace: "kundali", subTab: "overview" },
   shadbala: { workspace: "kundali", subTab: "shadbala" },
+  "bhava-chalit": { workspace: "kundali", subTab: "bhava-chalit" },
   kp: { workspace: "kundali", subTab: "kp" },
   ashtakavarga: { workspace: "kundali", subTab: "ashtakavarga" },
   yogas: { workspace: "kundali", subTab: "yogas" },
@@ -38,15 +40,18 @@ const LEGACY_HASH_MAP: Record<string, WorkspaceRoute> = {
   timing: { workspace: "timing", subTab: "dasha" },
   dasha: { workspace: "timing", subTab: "dasha" },
   transits: { workspace: "timing", subTab: "transits" },
+  gochar: { workspace: "timing", subTab: "transits" },
 
   // Match & Doshas
   milan: { workspace: "milan", subTab: "compatibility" },
+  match: { workspace: "milan", subTab: "compatibility" },
   compatibility: { workspace: "milan", subTab: "compatibility" },
   doshas: { workspace: "milan", subTab: "doshas" },
   kalsarp: { workspace: "milan", subTab: "kalsarp" },
 
   // Consult & Upaya
   consult: { workspace: "consult", subTab: "ask" },
+  ask: { workspace: "consult", subTab: "ask" },
   remedies: { workspace: "consult", subTab: "remedies" },
   "sapana-fal": { workspace: "consult", subTab: "sapana-fal" },
 };

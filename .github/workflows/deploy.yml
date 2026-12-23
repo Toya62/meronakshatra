@@ -20,14 +20,16 @@ jobs:
           host: ${{ secrets.OCI_HOST }}
           username: ${{ secrets.OCI_USERNAME }}
           key: ${{ secrets.OCI_SSH_PRIVATE_KEY }}
+          command_timeout: 40m
           script: |
             set -e
             cd /opt/nakshatra
             git fetch origin main
             git reset --hard origin/main
+            docker compose build
             docker compose down --remove-orphans 2>/dev/null || true
             docker rm -f nakshatra-backend nakshatra-frontend nakshatra-caddy 2>/dev/null || true
-            docker compose up -d --build --remove-orphans
+            docker compose up -d --remove-orphans
             docker image prune -f
             echo "Waiting for backend health..."
             for i in $(seq 1 15); do

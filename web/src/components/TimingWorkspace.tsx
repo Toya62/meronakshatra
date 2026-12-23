@@ -331,6 +331,7 @@ export const TimingWorkspace: React.FC<Props> = ({
           initialScan={scan}
           transitDate={transitDate}
           onTransitDateChange={setTransitDate}
+          active={activeSub === "transits"}
         />
       </div>
 

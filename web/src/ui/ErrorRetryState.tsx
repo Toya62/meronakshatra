@@ -28,7 +28,7 @@ export const ErrorRetryState: React.FC<Props> = ({ message, onRetry }) => {
         <span style={{ fontSize: "var(--type-small)" }}>{message}</span>
       </div>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="native-btn native-btn-accent">
+        <button type="button" onClick={() => onRetry()} className="native-btn native-btn-accent">
           <RotateCcw size={13} aria-hidden="true" />
           <span>Retry</span>
         </button>

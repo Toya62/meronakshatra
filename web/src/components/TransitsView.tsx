@@ -94,11 +94,14 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [birth, active]);
 
-  const loadTransits = async (dateStr?: string) => {
+  const loadTransits = async (dateOverride?: string) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchTransits(birth, dateStr || transitDate);
+      // Only accept a real date string: a click event must never reach the
+      // request body (it would make JSON.stringify throw on the DOM node).
+      const day = typeof dateOverride === "string" && dateOverride ? dateOverride : transitDate;
+      const data = await fetchTransits(birth, day);
       setReport(data);
     } catch (e: unknown) {
       setError((e as Error).message);
@@ -229,7 +232,14 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
         </div>
       )}
 
-      {error && <ErrorRetryState message={error} onRetry={loadTransits} />}
+      {error && (
+        <ErrorRetryState
+          message={error}
+          onRetry={() => {
+            void loadTransits(transitDate);
+          }}
+        />
+      )}
 
       {report && !loading && (
         <>

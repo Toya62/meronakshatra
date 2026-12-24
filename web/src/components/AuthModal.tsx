@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, Lock, Mail, User, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { requestPasswordReset, resetPassword } from "@/lib/api";
 
 declare global {
   interface Window {
@@ -20,18 +21,57 @@ declare global {
   }
 }
 
+type AuthMode = "login" | "register" | "forgot" | "reset";
+
+const HEADINGS: Record<AuthMode, { title: string; sub: string }> = {
+  login: {
+    title: "Sign in to Nakshatra",
+    sub: "Sign in for 5 AI consultations each day and saved chart history.",
+  },
+  register: {
+    title: "Create Free Account",
+    sub: "Start with 5 free AI readings every day. Birth charts remain unlimited.",
+  },
+  forgot: {
+    title: "Reset your password",
+    sub: "Enter your account email. We will send a reset link that works for 30 minutes.",
+  },
+  reset: {
+    title: "Choose a new password",
+    sub: "Use at least 8 characters. You can sign in right after you save it.",
+  },
+};
+
 export const AuthModal: React.FC = () => {
-  const { authModalOpen, closeAuthModal, login, register, loginGoogle } = useAuth();
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const { authModalOpen, closeAuthModal, login, register, loginGoogle, openAuthModal } = useAuth();
+  const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [name, setName] = useState("");
+  const [resetToken, setResetToken] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const googleBtnRef = useRef<HTMLDivElement>(null);
 
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+
+  // A reset link arrives as /?reset_token=... and opens this dialog in reset mode.
+  useEffect(() => {
+    try {
+      const token = new URLSearchParams(window.location.search).get("reset_token");
+      if (token) {
+        setResetToken(token);
+        setMode("reset");
+        setNotice(null);
+        setError(null);
+        openAuthModal();
+      }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!authModalOpen) return;
@@ -43,7 +83,8 @@ export const AuthModal: React.FC = () => {
   }, [authModalOpen, closeAuthModal]);
 
   useEffect(() => {
-    if (!authModalOpen || !googleClientId || !googleBtnRef.current) return;
+    const showGoogle = mode === "login" || mode === "register";
+    if (!authModalOpen || !showGoogle || !googleClientId || !googleBtnRef.current) return;
     let cancelled = false;
 
     const initGoogle = () => {
@@ -85,13 +126,70 @@ export const AuthModal: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [authModalOpen, googleClientId, loginGoogle]);
+  }, [authModalOpen, googleClientId, loginGoogle, mode]);
 
   if (!authModalOpen) return null;
+
+  const switchMode = (next: AuthMode) => {
+    setMode(next);
+    setError(null);
+    setNotice(null);
+    setPassword("");
+    setConfirmPassword("");
+  };
+
+  const clearResetTokenFromUrl = () => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("reset_token");
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    } catch {}
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setNotice(null);
+
+    if (mode === "forgot") {
+      setSubmitting(true);
+      try {
+        const message = await requestPasswordReset(email);
+        setNotice(message);
+      } catch (err) {
+        setError((err as Error).message);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    if (mode === "reset") {
+      if (password.length < 8) {
+        setError("Use at least 8 characters.");
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError("The passwords do not match.");
+        return;
+      }
+      setSubmitting(true);
+      try {
+        const message = await resetPassword(resetToken, password);
+        clearResetTokenFromUrl();
+        setResetToken("");
+        setMode("login");
+        setPassword("");
+        setConfirmPassword("");
+        setNotice(message);
+      } catch (err) {
+        setError((err as Error).message);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     setSubmitting(true);
     try {
       if (mode === "login") {
@@ -105,6 +203,21 @@ export const AuthModal: React.FC = () => {
       setSubmitting(false);
     }
   };
+
+  const heading = HEADINGS[mode];
+  const showTabs = mode === "login" || mode === "register";
+  const showPasswordField = mode !== "forgot";
+  const passwordLabel =
+    mode === "reset" ? "New password" : mode === "register" ? "Password" : "Password";
+  const submitLabel = submitting
+    ? "Please wait..."
+    : mode === "login"
+      ? "Sign In"
+      : mode === "register"
+        ? "Create Account"
+        : mode === "forgot"
+          ? "Send reset link"
+          : "Update password";
 
   return (
     <div
@@ -130,6 +243,8 @@ export const AuthModal: React.FC = () => {
         style={{
           width: "100%",
           maxWidth: "420px",
+          maxHeight: "92vh",
+          overflowY: "auto",
           padding: "var(--space-6)",
           borderColor: "var(--gold-border)",
           position: "relative",
@@ -154,65 +269,67 @@ export const AuthModal: React.FC = () => {
             id="auth-modal-title"
             style={{ fontFamily: "var(--font-serif)", fontSize: "var(--type-title)", color: "var(--text-high)" }}
           >
-            {mode === "login" ? "Sign in to Nakshatra" : "Create Free Account"}
+            {heading.title}
           </h2>
           <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "4px" }}>
-            {mode === "login"
-              ? "Sign in for 5 AI consultations each day and saved chart history."
-              : "Start with 5 free AI readings every day. Birth charts remain unlimited."}
+            {heading.sub}
           </p>
         </div>
 
-        <div style={{ display: "flex", gap: "8px" }}>
-          <button
-            type="button"
-            className={mode === "login" ? "btn-primary" : "native-btn"}
-            style={{ flex: 1, padding: "8px" }}
-            onClick={() => { setMode("login"); setError(null); }}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            className={mode === "register" ? "btn-primary" : "native-btn"}
-            style={{ flex: 1, padding: "8px" }}
-            onClick={() => { setMode("register"); setError(null); }}
-          >
-            Register
-          </button>
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px", alignItems: "center" }}>
-          {googleClientId ? (
-            <div ref={googleBtnRef} />
-          ) : (
+        {showTabs && (
+          <div style={{ display: "flex", gap: "8px" }}>
             <button
               type="button"
-              onClick={() =>
-                setError(
-                  "Google Sign-In needs NEXT_PUBLIC_GOOGLE_CLIENT_ID and GOOGLE_OAUTH_CLIENT_ID configured.",
-                )
-              }
-              className="native-btn"
-              style={{
-                width: "100%",
-                padding: "9px 12px",
-                justifyContent: "center",
-                gap: "8px",
-                fontWeight: 600,
-              }}
+              className={mode === "login" ? "btn-primary" : "native-btn"}
+              style={{ flex: 1, padding: "8px" }}
+              onClick={() => switchMode("login")}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" />
-                <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z" />
-                <path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.2-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z" />
-                <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c1-2.9 3.6-5 6.8-5z" />
-              </svg>
-              <span>{mode === "login" ? "Continue with Google" : "Sign up with Google"}</span>
+              Sign In
             </button>
-          )}
-          <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>or continue with email</div>
-        </div>
+            <button
+              type="button"
+              className={mode === "register" ? "btn-primary" : "native-btn"}
+              style={{ flex: 1, padding: "8px" }}
+              onClick={() => switchMode("register")}
+            >
+              Register
+            </button>
+          </div>
+        )}
+
+        {showTabs && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px", alignItems: "center" }}>
+            {googleClientId ? (
+              <div ref={googleBtnRef} />
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  setError(
+                    "Google Sign-In needs NEXT_PUBLIC_GOOGLE_CLIENT_ID and GOOGLE_OAUTH_CLIENT_ID configured.",
+                  )
+                }
+                className="native-btn"
+                style={{
+                  width: "100%",
+                  padding: "9px 12px",
+                  justifyContent: "center",
+                  gap: "8px",
+                  fontWeight: 600,
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z" />
+                  <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z" />
+                  <path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.2-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z" />
+                  <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c1-2.9 3.6-5 6.8-5z" />
+                </svg>
+                <span>{mode === "login" ? "Continue with Google" : "Sign up with Google"}</span>
+              </button>
+            )}
+            <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>or continue with email</div>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
           {mode === "register" && (
@@ -244,41 +361,98 @@ export const AuthModal: React.FC = () => {
             />
           </label>
 
-          <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "var(--type-small)" }}>
-            <span style={{ color: "var(--text-mid)", display: "flex", alignItems: "center", gap: "6px" }}>
-              <Lock size={13} aria-hidden="true" /> Password
-            </span>
-            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+          {showPasswordField && (
+            <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "var(--type-small)" }}>
+              <span style={{ color: "var(--text-mid)", display: "flex", alignItems: "center", gap: "6px" }}>
+                <Lock size={13} aria-hidden="true" /> {passwordLabel}
+              </span>
+              <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 8 characters"
+                  className="obs-input"
+                  style={{ paddingRight: "38px" }}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  style={{
+                    position: "absolute",
+                    right: "8px",
+                    background: "transparent",
+                    border: "none",
+                    color: "var(--text-low)",
+                    cursor: "pointer",
+                    padding: "4px",
+                    display: "flex",
+                    alignItems: "center",
+                  }}
+                >
+                  {showPassword ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                </button>
+              </div>
+            </label>
+          )}
+
+          {mode === "reset" && (
+            <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "var(--type-small)" }}>
+              <span style={{ color: "var(--text-mid)", display: "flex", alignItems: "center", gap: "6px" }}>
+                <Lock size={13} aria-hidden="true" /> Confirm new password
+              </span>
               <input
                 type={showPassword ? "text" : "password"}
                 required
                 minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 8 characters"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Type the password again"
                 className="obs-input"
-                style={{ paddingRight: "38px" }}
+                autoComplete="new-password"
               />
+            </label>
+          )}
+
+          {mode === "login" && (
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
               <button
                 type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                onClick={() => switchMode("forgot")}
                 style={{
-                  position: "absolute",
-                  right: "8px",
                   background: "transparent",
                   border: "none",
-                  color: "var(--text-low)",
+                  color: "var(--gold-bright)",
                   cursor: "pointer",
-                  padding: "4px",
-                  display: "flex",
-                  alignItems: "center",
+                  fontSize: "var(--type-micro)",
+                  textDecoration: "underline",
+                  padding: 0,
                 }}
               >
-                {showPassword ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                Forgot password?
               </button>
             </div>
-          </label>
+          )}
+
+          {notice && (
+            <div
+              role="status"
+              style={{
+                color: "var(--emerald)",
+                fontSize: "var(--type-small)",
+                background: "var(--emerald-dim)",
+                border: "1px solid rgba(16,185,129,0.25)",
+                borderRadius: "var(--radius-sm)",
+                padding: "8px 10px",
+              }}
+            >
+              {notice}
+            </div>
+          )}
 
           {error && (
             <div role="alert" style={{ color: "var(--rose)", fontSize: "var(--type-small)" }}>
@@ -287,9 +461,36 @@ export const AuthModal: React.FC = () => {
           )}
 
           <button type="submit" disabled={submitting} className="btn-primary" style={{ padding: "10px", fontWeight: 600 }}>
-            {submitting ? "Please wait..." : mode === "login" ? "Sign In" : "Create Account"}
+            {submitLabel}
           </button>
+
+          {(mode === "forgot" || mode === "reset") && (
+            <button
+              type="button"
+              className="native-btn"
+              style={{ padding: "8px", justifyContent: "center" }}
+              onClick={() => {
+                clearResetTokenFromUrl();
+                setResetToken("");
+                switchMode("login");
+              }}
+            >
+              Back to sign in
+            </button>
+          )}
         </form>
+
+        <p style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", textAlign: "center", margin: 0 }}>
+          By continuing, you agree to the{" "}
+          <a href="/terms" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>
+            Terms of Use
+          </a>{" "}
+          and{" "}
+          <a href="/privacy" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>
+            Privacy Policy
+          </a>
+          .
+        </p>
       </div>
     </div>
   );

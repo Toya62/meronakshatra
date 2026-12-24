@@ -18,6 +18,8 @@ Verify on the target server before starting the API service:
 - `RATE_LIMIT_PER_MINUTE`: Sliding-window IP rate limit (default `60`).
 - `TRUSTED_PROXIES`: Optional comma-separated IPs/CIDRs (for example `198.51.100.0/24`) for reverse proxies beyond loopback and private Docker networks. `X-Forwarded-For` is used for rate limits and guest AI quotas only when the direct peer is in this trusted set, and only the right-most entry is used.
 
+Billing webhooks, the admin page, password reset email and answer feedback use separate settings. See `docs/billing-admin-ops.md` for `DODO_*`, `STRIPE_*`, `ADMIN_API_KEY`, `SMTP_*`, `APP_BASE_URL`, `BILLING_SUCCESS_URL` and `BILLING_CANCEL_URL`.
+
 ## 2. Corpus & Retrieval Index Verification
 
 Confirm `index/` on the server contains:

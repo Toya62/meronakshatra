@@ -7,6 +7,8 @@ import {
   fetchPredictions,
   fetchProactiveAlertsFull,
   acknowledgeAlerts,
+  submitFeedback,
+  removeFeedback,
   type AINotice,
   type ProactiveAlert,
 } from "@/lib/api";
@@ -18,6 +20,7 @@ import { BookOpen, Send, MessageSquare, User, Bot, HelpCircle, ShieldCheck, X, C
 import { OpenUIMessageRenderer } from "@/components/OpenUIMessageRenderer";
 
 interface Message {
+  id?: string;
   role: "user" | "assistant";
   text: string;
   citations?: RAGAnswer["citations"];
@@ -51,6 +54,11 @@ const INITIAL_MESSAGE: Message = {
   role: "assistant",
   text: INITIAL_TEXT,
 };
+
+function newMessageId(): string {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
+  return `m_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
 
 // "New since last visit" alert state, stored locally per chart.
 const ALERT_STATE_KEY = "nakshatra_consult_alert_state";
@@ -183,6 +191,7 @@ export const ConsultationView: React.FC<Props> = ({
   ];
   const [thinkingSeconds, setThinkingSeconds] = useState(0);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [feedbackSavedIdx, setFeedbackSavedIdx] = useState<number | null>(null);
   const thinkingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const thinkingStartRef = useRef(0);
   const firstTokenRef = useRef(false);
@@ -463,8 +472,8 @@ export const ConsultationView: React.FC<Props> = ({
 
     setMessages((prev) => [
       ...prev,
-      { role: "user", text: q },
-      { role: "assistant", text: "", isStreaming: true },
+      { id: newMessageId(), role: "user", text: q },
+      { id: newMessageId(), role: "assistant", text: "", isStreaming: true },
     ]);
 
     setTimeout(() => scrollToBottom(true), 50);
@@ -605,7 +614,6 @@ export const ConsultationView: React.FC<Props> = ({
   const latestAssistant =
     completedAssistants.length > 1 ? completedAssistants[completedAssistants.length - 1] : null;
   const latestCitations = latestAssistant?.citations ?? [];
-  const droppedCitations = latestAssistant?.validation?.citations_dropped ?? [];
   const seenAlertSignatures = new Set(alertState?.seen ?? []);
   const newAlertCount = alerts.reduce(
     (count, alert) => (seenAlertSignatures.has(alertSignature(alert)) ? count : count + 1),
@@ -616,6 +624,20 @@ export const ConsultationView: React.FC<Props> = ({
     t.consultation.samples && t.consultation.samples.length > 0
       ? t.consultation.samples
       : SAMPLE_QUESTIONS;
+
+  const handleFeedback = (msg: Message, idx: number, rating: "up" | "down") => {
+    const next = msg.feedback === rating ? undefined : rating;
+    setMessages((prev) => prev.map((m, i) => (i === idx ? { ...m, feedback: next } : m)));
+    const messageId = msg.id || `${currentChartKey}:${idx}`;
+    if (next) {
+      setFeedbackSavedIdx(idx);
+      setTimeout(() => setFeedbackSavedIdx((cur) => (cur === idx ? null : cur)), 2500);
+      submitFeedback({ message_id: messageId, rating: next, model: msg.model ?? null }).catch(() => {});
+    } else {
+      setFeedbackSavedIdx(null);
+      removeFeedback(messageId).catch(() => {});
+    }
+  };
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: "1180px", margin: "0 auto", width: "100%", minWidth: 0 }}>
@@ -641,7 +663,7 @@ export const ConsultationView: React.FC<Props> = ({
           {/* Privacy badge */}
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--type-micro)", color: "var(--cyan-vivid)", background: "var(--cyan-dim)", padding: "3px 8px", borderRadius: "var(--radius-sm)", border: "1px solid rgba(56, 189, 248, 0.25)" }}>
             <ShieldCheck size={13} aria-hidden="true" />
-            <span>{lang === "ne" ? "शून्य भण्डारण • स्मृतिमा मात्र" : "Zero Persistence • In-Memory"}</span>
+            <span>{lang === "ne" ? "कुराकानी यहीँ यन्त्रमा सुरक्षित" : "Chat saved on this device"}</span>
           </div>
 
           {messages.length > 1 && (
@@ -1376,8 +1398,8 @@ export const ConsultationView: React.FC<Props> = ({
                   </div>
                 )}
 
-                {/* Assistant footer with Explainable "Why" Button */}
-                {!isUser && m.text && !m.isStreaming && (
+                {/* Assistant footer with Explainable "Why" Button (not on the greeting) */}
+                {!isUser && m.text && !m.isStreaming && !(idx === 0 && m.text === INITIAL_TEXT) && (
                   <div
                     style={{
                       marginTop: "var(--space-3)",
@@ -1391,7 +1413,13 @@ export const ConsultationView: React.FC<Props> = ({
                     }}
                   >
                     <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", fontFamily: "var(--font-mono)" }}>
-                      {isNe ? "मोडेल" : "Model"}: {!m.model || m.model === "fallback" ? (isNe ? "नमुना (AI बन्द)" : "Template (AI off)") : m.model} | Swiss Ephemeris C-Core
+                      {m.model && m.model !== "fallback" ? (
+                        <>
+                          {isNe ? "मोडेल" : "Model"}: {m.model} | {isNe ? "स्वीस एफिमरिस आधारित" : "Swiss Ephemeris grounded"}
+                        </>
+                      ) : (
+                        <>{isNe ? "शास्त्रीय नमुना उत्तर (AI उपलब्ध छैन)" : "Classical template answer (AI unavailable)"}</>
+                      )}
                       {m.thoughtSeconds != null && (isNe ? ` | ${m.thoughtSeconds} सेकेन्डमा तयार` : ` | Thought for ${m.thoughtSeconds}s`)}
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: "4px", flexWrap: "wrap" }}>
@@ -1428,7 +1456,7 @@ export const ConsultationView: React.FC<Props> = ({
                       )}
                       <button
                         type="button"
-                        onClick={() => setMessages((prev) => prev.map((msg, i) => (i === idx ? { ...msg, feedback: msg.feedback === "up" ? undefined : "up" } : msg)))}
+                        onClick={() => handleFeedback(m, idx, "up")}
                         className="chip"
                         style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "3px 8px", color: m.feedback === "up" ? "var(--emerald)" : undefined }}
                         aria-label={isNe ? "राम्रो उत्तर" : "Good answer"}
@@ -1438,7 +1466,7 @@ export const ConsultationView: React.FC<Props> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setMessages((prev) => prev.map((msg, i) => (i === idx ? { ...msg, feedback: msg.feedback === "down" ? undefined : "down" } : msg)))}
+                        onClick={() => handleFeedback(m, idx, "down")}
                         className="chip"
                         style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "3px 8px", color: m.feedback === "down" ? "var(--rose)" : undefined }}
                         aria-label={isNe ? "कमजोर उत्तर" : "Bad answer"}
@@ -1446,6 +1474,11 @@ export const ConsultationView: React.FC<Props> = ({
                       >
                         <ThumbsDown size={12} aria-hidden="true" />
                       </button>
+                      {feedbackSavedIdx === idx && (
+                        <span role="status" style={{ fontSize: "var(--type-micro)", color: "var(--emerald)" }}>
+                          {isNe ? "धन्यवाद, सुरक्षित भयो" : "Thanks, feedback saved"}
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => setInspectingMessage(m)}
@@ -1683,22 +1716,11 @@ export const ConsultationView: React.FC<Props> = ({
                       ))}
                     </ol>
                   )}
-                  {droppedCitations.length > 0 && (
+                  {latestAssistant.validation && !latestAssistant.validation.valid && (
                     <p className="consult-sources-warn">
-                      {isNe ? "जाँचले हटाएका उद्धरण: " : "Citations dropped by validation: "}
-                      {droppedCitations.map((d) => `[${d}]`).join(", ")}
-                    </p>
-                  )}
-                  {latestAssistant.validation && (
-                    <p className="consult-sources-validation">
-                      {isNe ? "उद्धरण जाँच: " : "Citation check: "}
-                      {latestAssistant.validation.valid
-                        ? isNe ? "ठीक" : "valid"
-                        : isNe ? "चिन्ह लगाइएको" : "flagged"}
-                      {typeof latestAssistant.validation.citation_precision === "number" &&
-                      !Number.isNaN(latestAssistant.validation.citation_precision)
-                        ? ` · ${Math.round(latestAssistant.validation.citation_precision * 100)}%`
-                        : ""}
+                      {isNe
+                        ? "केही उद्धरण स्रोत जाँचमा मिलेन र हटाइयो। उत्तर प्रयोग गर्नु अघि उद्धृत स्रोतहरू हेर्नुहोस्।"
+                        : "Some citations did not pass the source check and were removed. Check the cited sources before you rely on this answer."}
                     </p>
                   )}
                   {latestCitations.length > 0 && (
@@ -1756,7 +1778,9 @@ export const ConsultationView: React.FC<Props> = ({
                   {isNe ? "उत्तरको जाँच" : "Answer Inspection"}
                 </h3>
                 <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px", fontFamily: "var(--font-mono)" }}>
-                  {isNe ? "मोडेल" : "Model"}: {inspectingMessage.model || "fallback"}
+                  {inspectingMessage.model && inspectingMessage.model !== "fallback"
+                    ? `${isNe ? "मोडेल" : "Model"}: ${inspectingMessage.model}`
+                    : isNe ? "शास्त्रीय नमुना उत्तर" : "Classical template answer"}
                 </p>
               </div>
               <button
@@ -1772,18 +1796,15 @@ export const ConsultationView: React.FC<Props> = ({
             {inspectingMessage.validation && (
               <div style={{ marginBottom: "var(--space-4)", padding: "var(--space-3)", borderRadius: "var(--radius-sm)", background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}>
                 <div style={{ fontWeight: 600, fontSize: "var(--type-label)", color: inspectingMessage.validation.valid ? "var(--emerald)" : "var(--amber)", marginBottom: "4px" }}>
-                  {isNe ? "जाँच: " : "Validation: "}{inspectingMessage.validation.valid ? (isNe ? "ठीक" : "Valid") : (isNe ? "चिन्ह लगाइएको" : "Flagged")}
+                  {isNe ? "स्रोत जाँच: " : "Source check: "}
+                  {inspectingMessage.validation.valid
+                    ? (isNe ? "सबै उद्धरण मिले" : "All citations matched retrieved texts")
+                    : (isNe ? "केही उद्धरण हटाइयो" : "Some citations were removed")}
                 </div>
-                {inspectingMessage.validation.flags.length > 0 && (
-                  <div style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginBottom: "4px" }}>
-                    {isNe ? "चिन्हहरू: " : "Flags: "}
-                    {inspectingMessage.validation.flags
-                      .map((flag) => (typeof flag === "string" ? flag : flag.message))
-                      .join(" | ")}
-                  </div>
-                )}
                 <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>
-                  {isNe ? "हटाइएका उद्धरण: " : "Dropped citations: "}{inspectingMessage.validation.citations_dropped.length > 0 ? inspectingMessage.validation.citations_dropped.join(", ") : (isNe ? "छैन" : "None")}
+                  {inspectingMessage.validation.valid
+                    ? (isNe ? "उत्तरमा उल्लेख गरिएका श्लोकहरू प्राप्त पाठसँग मिल्छन्।" : "Verses cited in the answer match the retrieved source texts.")
+                    : (isNe ? "जाँचमा नमिलेका उद्धरण हटाइएका छन्। बाँकी स्रोतहरू ध्यानपूर्वक हेर्नुहोस्।" : "Citations that did not match the retrieved texts were removed. Review the remaining sources carefully.")}
                 </div>
               </div>
             )}

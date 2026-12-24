@@ -21,6 +21,7 @@ import { SAMPLE_BIRTH_DATA } from "@/lib/sampleBirth";
 import { checkApiHealth } from "@/lib/api";
 import { useChart } from "@/context/ChartContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
 import { BookOpen } from "lucide-react";
 import {
   WorkspaceId,
@@ -37,6 +38,7 @@ const VARGAS = [
 
 export default function Home() {
   const { lang, num } = useLanguage();
+  const { user, refreshAuth } = useAuth();
   const isNe = lang === "ne";
   const [route, setRoute] = useState<WorkspaceRoute>({
     workspace: "kundali",
@@ -47,6 +49,7 @@ export default function Home() {
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [showBirthEditor, setShowBirthEditor] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [billingNotice, setBillingNotice] = useState<"success" | "cancelled" | null>(null);
 
   // Ctrl/⌘+K opens the quick-jump palette from anywhere on the page.
   useEffect(() => {
@@ -59,6 +62,40 @@ export default function Home() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  // After checkout, the billing provider returns with ?upgraded=1. Ask the
+  // server for fresh account state and keep checking while the webhook lands.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const upgraded = params.get("upgraded");
+    const cancelled = params.get("upgrade_cancelled");
+    if (!upgraded && !cancelled) return;
+    if (upgraded) {
+      setBillingNotice("success");
+      void refreshAuth();
+    } else {
+      setBillingNotice("cancelled");
+    }
+    params.delete("upgraded");
+    params.delete("upgrade_cancelled");
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+    );
+  }, [refreshAuth]);
+
+  useEffect(() => {
+    if (billingNotice !== "success" || user?.tier === "pro") return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      tries += 1;
+      void refreshAuth();
+      if (tries >= 12) window.clearInterval(timer);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [billingNotice, user?.tier, refreshAuth]);
 
   // Lock the page behind the edit sheet and move focus into it, so Escape and
   // screen readers land inside the dialog instead of the page below.
@@ -236,6 +273,48 @@ export default function Home() {
           onEditBirth={() => setShowBirthEditor(true)}
         />
 
+        {billingNotice && (
+          <div
+            className="card"
+            role="status"
+            style={{
+              padding: "var(--space-3) var(--space-4)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "var(--space-3)",
+              flexWrap: "wrap",
+              borderColor: billingNotice === "success" ? "var(--emerald)" : "var(--border-subtle)",
+              fontSize: "var(--type-small)",
+              color: "var(--text-high)",
+            }}
+          >
+            <span>
+              {billingNotice === "cancelled"
+                ? isNe
+                  ? "चेकआउट रद्द भयो। कुनै शुल्क लागेन।"
+                  : "Checkout was cancelled. No charge was made."
+                : user?.tier === "pro"
+                  ? isNe
+                    ? "भुक्तानी प्राप्त भयो। तपाईंको Pro योजना सक्रिय छ।"
+                    : "Payment received. Your Pro plan is active."
+                  : isNe
+                    ? "भुक्तानी प्राप्त भयो। योजना सक्रिय हुन केही सेकेन्ड लाग्न सक्छ; पृष्ठ आफैँ जाँच गर्दैछ।"
+                    : "Payment received. Your Pro plan will activate in a moment; this page keeps checking."}
+            </span>
+            <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+              {billingNotice === "success" && user?.tier !== "pro" && (
+                <button type="button" className="native-btn" onClick={() => void refreshAuth()}>
+                  {isNe ? "फेरि जाँच्नुहोस्" : "Check again"}
+                </button>
+              )}
+              <button type="button" className="native-btn" onClick={() => setBillingNotice(null)}>
+                {isNe ? "हटाउनुहोस्" : "Dismiss"}
+              </button>
+            </div>
+          </div>
+        )}
+
         {chartData && showBirthEditor && typeof document !== "undefined" && createPortal(
           <div
             className="birth-editor-backdrop"
@@ -264,8 +343,8 @@ export default function Home() {
                   </h2>
                   <p id="birth-editor-desc" className="modal-sub">
                     {isNe
-                      ? "ठ्याक्कै जन्म समय र स्थानले कुण्डली बदल्छ। विवरण तपाईंको ब्राउजरमै रहन्छ।"
-                      : "Exact birth time and place shape your Kundali. Details stay in your browser."}
+                      ? "ठ्याक्कै जन्म समय र स्थानले कुण्डली बदल्छ। विवरण कुण्डली गणना गर्न मात्र प्रयोग हुन्छ।"
+                      : "Exact birth time and place shape your Kundali. Birth details are used only to calculate this chart."}
                   </p>
                 </div>
                 <button
@@ -521,9 +600,14 @@ export default function Home() {
               </div>
 
               <div style={{ padding: "12px 16px", background: "var(--emerald-dim)", borderRadius: "var(--radius-sm)", border: "1px solid rgba(16,185,129,0.25)" }}>
-                <strong style={{ color: "var(--emerald)" }}>Zero Data Retention &amp; GDPR Privacy:</strong>
+                <strong style={{ color: "var(--emerald)" }}>Privacy and Data Use:</strong>
                 <p style={{ marginTop: "4px", color: "var(--text-mid)", fontSize: "var(--type-micro)" }}>
-                  All calculations run entirely in memory. Exact coordinates, birth times, and questions are never persisted to databases or server logs.
+                  Birth details are used in memory to calculate your chart and are not saved to our database. Guest charts and chat history stay in your browser. Saved charts are stored only when you sign in and choose to save them, and you can delete them at any time. Server logs scrub coordinates, place names and search terms.
+                </p>
+                <p style={{ marginTop: "6px", color: "var(--text-mid)", fontSize: "var(--type-micro)" }}>
+                  <a href="/privacy" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>Read the full Privacy Policy</a>
+                  {" · "}
+                  <a href="/terms" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>Terms of Use</a>
                 </p>
               </div>
             </div>
@@ -564,6 +648,12 @@ export default function Home() {
           >
             {isNe ? "इजाजतपत्र र कानुनी" : "Licensing & Legal"}
           </button>
+          <a href="/privacy" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>
+            {isNe ? "गोपनीयता" : "Privacy"}
+          </a>
+          <a href="/terms" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>
+            {isNe ? "सर्तहरू" : "Terms"}
+          </a>
         </div>
       </footer>
     </div>

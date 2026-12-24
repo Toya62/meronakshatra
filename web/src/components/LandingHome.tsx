@@ -138,7 +138,7 @@ export const LandingHome: React.FC<Props> = ({
         },
         {
           question: "मेरो जन्म विवरण कहाँ सुरक्षित रहन्छ?",
-          answer: "अतिथि प्रयोगमा तपाईंको विवरण ब्राउजरमै रहन्छ। साइन-इन गरेपछि मात्र सुरक्षित चार्ट खातामा राखिन्छ।",
+          answer: "अतिथि कुण्डली तपाईंको ब्राउजरमै सुरक्षित हुन्छ। कुण्डली गणना गर्न मात्र जन्म विवरण सर्भरमा जान्छ र डेटाबेसमा राखिँदैन। साइन-इन गरेर सुरक्षित गरेपछि मात्र चार्ट खातामा रहन्छ।",
         },
         {
           question: "प्रो (Pro) योजनामा के थपिन्छ?",
@@ -156,7 +156,7 @@ export const LandingHome: React.FC<Props> = ({
         },
         {
           question: "Is my birth data private?",
-          answer: "Guest charts stay in your browser. Charts are only stored on your account when you explicitly sign in and save them.",
+          answer: "Guest charts are saved in your browser. Birth details go to our server only to calculate the chart, and they are not stored in our database. Saved charts are stored on your account only when you sign in and save them.",
         },
         {
           question: "What is included in Pro?",
@@ -207,8 +207,8 @@ export const LandingHome: React.FC<Props> = ({
       ];
 
   const trustItems = isNe
-    ? ["Swiss Ephemeris प्रमाणित गणना", "अतिथि विवरण ब्राउजरमै रहन्छ", "अंग्रेजी र नेपाली दुवै भाषा"]
-    : ["Swiss Ephemeris verified", "Guest details stay in your browser", "English and Nepali throughout"];
+    ? ["Swiss Ephemeris प्रमाणित गणना", "सुरु गर्न खाता चाहिँदैन", "अंग्रेजी र नेपाली दुवै भाषा"]
+    : ["Swiss Ephemeris verified", "No account needed to begin", "English and Nepali throughout"];
 
   return (
     <div className="landing-page">
@@ -233,7 +233,7 @@ export const LandingHome: React.FC<Props> = ({
           <ul className="landing-dateline" aria-label={isNe ? "गणना विवरण" : "Calculation facts"}>
             <li>Swiss Ephemeris</li>
             <li>{isNe ? "झोरा लहिरी अयनांश" : "JHora Lahiri ayanamsa"}</li>
-            <li>{isNe ? "ब्राउजरमै गोप्य" : "Private in your browser"}</li>
+            <li>{isNe ? "खाता चाहिँदैन" : "No account needed"}</li>
             <li>{isNe ? "निःशुल्क प्रयास" : "Free to try"}</li>
           </ul>
         </div>
@@ -380,9 +380,17 @@ export const LandingHome: React.FC<Props> = ({
                 </li>
               ))}
             </ul>
-            <button type="button" className="text-link text-link-muted" onClick={onOpenLegal}>
-              {isNe ? "गणना स्रोत र लाइसेन्स" : "Calculation sources and licensing"}
-            </button>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--space-3)" }}>
+              <button type="button" className="text-link text-link-muted" onClick={onOpenLegal}>
+                {isNe ? "गणना स्रोत र लाइसेन्स" : "Calculation sources and licensing"}
+              </button>
+              <a href="/privacy" className="text-link text-link-muted">
+                {isNe ? "गोपनीयता नीति" : "Privacy Policy"}
+              </a>
+              <a href="/terms" className="text-link text-link-muted">
+                {isNe ? "प्रयोग सर्तहरू" : "Terms of Use"}
+              </a>
+            </div>
           </div>
         </aside>
       </section>

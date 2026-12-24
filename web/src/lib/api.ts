@@ -70,7 +70,7 @@ export function buildApiHeaders(extra: Record<string, string> = {}): Record<stri
   return headers;
 }
 
-const getApiBaseUrl = (): string => {
+export const getApiBaseUrl = (): string => {
   if (typeof window !== "undefined") {
     if ((window as unknown as { __NAKSHATRA_API_URL__?: string }).__NAKSHATRA_API_URL__) {
       return (window as unknown as { __NAKSHATRA_API_URL__: string }).__NAKSHATRA_API_URL__!;
@@ -1422,4 +1422,152 @@ export async function deleteUserChart(chartId: string): Promise<void> {
   if (!res.ok) {
     throw new Error("Unable to delete chart");
   }
+}
+
+export interface FeedbackPayload {
+  message_id: string;
+  rating: "up" | "down";
+  model?: string | null;
+  comment?: string | null;
+}
+
+export async function submitFeedback(payload: FeedbackPayload): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/feedback`, {
+    method: "POST",
+    headers: buildApiHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error("Unable to save feedback");
+  }
+}
+
+export async function removeFeedback(messageId: string): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/feedback/${encodeURIComponent(messageId)}`, {
+    method: "DELETE",
+    headers: buildApiHeaders(),
+  });
+  if (!res.ok) {
+    throw new Error("Unable to remove feedback");
+  }
+}
+
+export async function requestPasswordReset(email: string): Promise<string> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/auth/password/forgot`, {
+    method: "POST",
+    headers: buildApiHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ email }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || "Unable to send the reset email");
+  }
+  return String(data.message || "If an account exists for that email, a reset link is on its way.");
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<string> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/auth/password/reset`, {
+    method: "POST",
+    headers: buildApiHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ token, new_password: newPassword }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || "Unable to reset the password");
+  }
+  return String(data.message || "Password updated. You can sign in now.");
+}
+
+export interface AdminOverview {
+  users_total: number;
+  users_free: number;
+  users_pro: number;
+  ai_calls_today: number;
+  feedback: { up: number; down: number };
+}
+
+export interface AdminUser {
+  id: string;
+  tenant_id: string;
+  email: string;
+  name: string;
+  tier: "free" | "pro";
+  provider: string;
+  role: string;
+  created_at: string;
+  used_today: number;
+}
+
+export interface AdminFeedbackItem {
+  message_id: string;
+  tenant_id: string;
+  user_id: string | null;
+  user_email: string | null;
+  rating: "up" | "down";
+  model: string | null;
+  comment: string | null;
+  created_at: string;
+}
+
+async function adminRequest<T>(path: string, adminKey: string, init?: RequestInit): Promise<T> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}${path}`, {
+    ...init,
+    headers: {
+      ...(init?.headers || {}),
+      "X-Admin-Key": adminKey,
+    },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || `Admin request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+export async function fetchAdminOverview(adminKey: string): Promise<AdminOverview> {
+  return adminRequest<AdminOverview>("/admin/overview", adminKey);
+}
+
+export async function fetchAdminUsers(adminKey: string): Promise<AdminUser[]> {
+  const data = await adminRequest<{ users: AdminUser[] }>("/admin/users", adminKey);
+  return Array.isArray(data.users) ? data.users : [];
+}
+
+export async function fetchAdminFeedback(adminKey: string): Promise<{ feedback: AdminFeedbackItem[]; counts: { up: number; down: number } }> {
+  const data = await adminRequest<{ feedback: AdminFeedbackItem[]; counts: { up: number; down: number } }>("/admin/feedback", adminKey);
+  return {
+    feedback: Array.isArray(data.feedback) ? data.feedback : [],
+    counts: data.counts || { up: 0, down: 0 },
+  };
+}
+
+export async function adminSetUserTier(
+  adminKey: string,
+  userId: string,
+  tenantId: string,
+  tier: "free" | "pro",
+): Promise<void> {
+  await adminRequest(`/admin/users/${encodeURIComponent(userId)}/tier`, adminKey, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ tier, tenant_id: tenantId }),
+  });
+}
+
+export async function adminSetUserRole(
+  adminKey: string,
+  userId: string,
+  tenantId: string,
+  role: "client" | "astrologer",
+): Promise<void> {
+  await adminRequest(`/admin/users/${encodeURIComponent(userId)}/role`, adminKey, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ role, tenant_id: tenantId }),
+  });
 }

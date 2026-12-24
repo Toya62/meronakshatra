@@ -18,6 +18,7 @@ import logging
 import os
 import secrets
 import tempfile
+import threading
 import time
 from calendar import monthrange
 from collections.abc import AsyncIterator
@@ -2395,6 +2396,28 @@ def _send_reset_email_safely(to_email: str, reset_url: str) -> None:
         )
 
 
+_PASSWORD_RESET_LOCK = threading.Lock()
+_PASSWORD_RESET_LAST_SENT: dict[tuple[str, str], float] = {}
+
+
+def _allow_password_reset_send(tenant_id: str, email: str) -> bool:
+    """Rate-limit password reset emails per account to prevent email flooding."""
+    try:
+        cooldown = max(0.0, float(os.environ.get("PASSWORD_RESET_COOLDOWN_SEC", "60")))
+    except ValueError:
+        cooldown = 60.0
+    if cooldown <= 0:
+        return True
+    key = (tenant_id, email.strip().lower())
+    now = time.monotonic()
+    with _PASSWORD_RESET_LOCK:
+        last = _PASSWORD_RESET_LAST_SENT.get(key)
+        if last is not None and (now - last) < cooldown:
+            return False
+        _PASSWORD_RESET_LAST_SENT[key] = now
+        return True
+
+
 @app.post("/auth/password/forgot", tags=["Tenancy & Auth"])
 def auth_password_forgot(
     body: ForgotPasswordRequest,
@@ -2417,6 +2440,8 @@ def auth_password_forgot(
     store = auth_store_mod.default_auth_store
     user = store.find_user_by_email(body.email, tenant_id=tenant.tenant_id)
     if user is None:
+        return generic
+    if not _allow_password_reset_send(tenant.tenant_id, user.email):
         return generic
     token = secrets.token_urlsafe(32)
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()

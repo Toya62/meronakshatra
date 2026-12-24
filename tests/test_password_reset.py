@@ -91,3 +91,30 @@ def test_forgot_and_reset_password(tmp_path, monkeypatch):
         "/auth/password/reset", json={"token": "x" * 32, "new_password": "anotherpass3"}
     )
     assert bad_token.status_code == 400
+
+
+def test_forgot_throttles_repeat_requests_per_email(tmp_path, monkeypatch):
+    from nakshatra import api as api_mod
+    from nakshatra import auth_store as auth_mod
+    from nakshatra import emailer
+
+    api_mod._PASSWORD_RESET_LAST_SENT.clear()
+    monkeypatch.setattr(auth_mod, "default_auth_store", auth_mod.AuthStore(tmp_path / "throttle.db"))
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.test")
+    monkeypatch.setenv("SMTP_FROM", "Nakshatra <no-reply@example.test>")
+    monkeypatch.setenv("PASSWORD_RESET_COOLDOWN_SEC", "60")
+
+    sent: list[str] = []
+    monkeypatch.setattr(
+        emailer,
+        "send_password_reset_email",
+        lambda to_email, _url: sent.append(to_email),
+    )
+    client = TestClient(app)
+    _register(client, email="spam@example.com")
+
+    first = client.post("/auth/password/forgot", json={"email": "spam@example.com"})
+    second = client.post("/auth/password/forgot", json={"email": "SPAM@example.com"})
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert len(sent) == 1

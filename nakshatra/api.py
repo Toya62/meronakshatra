@@ -10,10 +10,15 @@ Sanskrit Devanagari nomenclature, and RAG corpus consultation as JSON or formatt
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 import json
 import logging
 import os
+import secrets
 import tempfile
+import threading
 import time
 from calendar import monthrange
 from collections.abc import AsyncIterator
@@ -25,7 +30,7 @@ from zoneinfo import ZoneInfo
 
 import anyio
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
@@ -556,7 +561,7 @@ app = FastAPI(
     title="Nakshatra: The Science of Light",
     description=(
         "JSON API for Vedic birth charts with Vimshottari Dashas, Vargas, "
-        "Ashtakavarga, Shadbala, and Gochar Transits. Compliant with AGPL-3.0 and ephemeral GDPR zero-logging policy."
+        "Ashtakavarga, Shadbala, and Gochar Transits. Compliant with AGPL-3.0 and a data-minimizing privacy policy."
     ),
     version="0.1.0",
     license_info={
@@ -634,7 +639,7 @@ _rag_service = RAGService()
 
 @app.get("/privacy", tags=["System"])
 async def privacy_policy() -> dict[str, Any]:
-    """Return explicit GDPR data handling and zero-log guarantee."""
+    """Return the data handling and privacy statement."""
     return get_privacy_statement()
 
 
@@ -2019,6 +2024,244 @@ def delete_user_chart(
     return {"success": True}
 
 
+def _require_admin_key(x_admin_key: str | None) -> None:
+    """Admin endpoints require X-Admin-Key matching ADMIN_API_KEY (or NAKSHATRA_ADMIN_KEY)."""
+    admin_key = (os.environ.get("ADMIN_API_KEY") or os.environ.get("NAKSHATRA_ADMIN_KEY") or "").strip()
+    if not admin_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Admin API is disabled. Set ADMIN_API_KEY on the server.",
+        )
+    if not x_admin_key or not hmac.compare_digest(x_admin_key, admin_key):
+        raise HTTPException(status_code=401, detail="Unauthorized: Invalid or missing X-Admin-Key")
+
+
+def _verify_standard_webhook(raw_body: bytes, headers: Any, secret: str) -> dict[str, Any]:
+    """Verify a Standard Webhooks signature (Dodo Payments) with the standard library."""
+    msg_id = str(headers.get("webhook-id") or "").strip()
+    timestamp = str(headers.get("webhook-timestamp") or "").strip()
+    signatures = str(headers.get("webhook-signature") or "").strip()
+    if not msg_id or not timestamp or not signatures:
+        raise HTTPException(status_code=401, detail="Missing webhook signature headers.")
+    try:
+        ts_value = int(timestamp)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail="Invalid webhook timestamp.") from exc
+    if abs(time.time() - ts_value) > 300:
+        raise HTTPException(
+            status_code=401, detail="Webhook timestamp is outside the allowed window."
+        )
+    key = secret.strip()
+    if key.startswith("whsec_"):
+        key = key[len("whsec_"):]
+    try:
+        key_bytes = base64.b64decode(key, validate=True)
+    except Exception:
+        key_bytes = key.encode("utf-8")
+    body_text = raw_body.decode("utf-8", errors="replace")
+    signed = f"{msg_id}.{timestamp}.{body_text}".encode()
+    expected = base64.b64encode(hmac.new(key_bytes, signed, hashlib.sha256).digest()).decode(
+        "ascii"
+    )
+    provided = [
+        part.split(",", 1)[1].strip()
+        for part in signatures.split()
+        if part.startswith("v1,") and "," in part
+    ]
+    if not any(hmac.compare_digest(expected, sig) for sig in provided):
+        raise HTTPException(status_code=401, detail="Invalid webhook signature.")
+    try:
+        event = json.loads(body_text)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail="Invalid webhook JSON.") from exc
+    if not isinstance(event, dict):
+        raise HTTPException(status_code=400, detail="Invalid webhook payload.")
+    return event
+
+
+def _verify_stripe_webhook(raw_body: bytes, signature_header: str, secret: str) -> dict[str, Any]:
+    """Verify a Stripe-Signature header (t=...,v1=...) against the raw body."""
+    timestamp = ""
+    provided: list[str] = []
+    for part in signature_header.split(","):
+        key, _, value = part.strip().partition("=")
+        if key == "t":
+            timestamp = value
+        elif key == "v1" and value:
+            provided.append(value)
+    if not timestamp or not provided:
+        raise HTTPException(status_code=401, detail="Missing Stripe signature.")
+    try:
+        ts_value = int(timestamp)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail="Invalid Stripe timestamp.") from exc
+    if abs(time.time() - ts_value) > 300:
+        raise HTTPException(
+            status_code=401, detail="Stripe timestamp is outside the allowed window."
+        )
+    signed = timestamp.encode() + b"." + raw_body
+    expected = hmac.new(secret.encode("utf-8"), signed, hashlib.sha256).hexdigest()
+    if not any(hmac.compare_digest(expected, sig) for sig in provided):
+        raise HTTPException(status_code=401, detail="Invalid Stripe webhook signature.")
+    try:
+        event = json.loads(raw_body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid webhook JSON.") from exc
+    if not isinstance(event, dict):
+        raise HTTPException(status_code=400, detail="Invalid webhook payload.")
+    return event
+
+
+def _resolve_billing_user(
+    data: dict[str, Any],
+    *,
+    tenant_hint: str | None = None,
+    user_hint: str | None = None,
+    email: str | None = None,
+) -> tuple[UserRecord, str] | None:
+    """Match a billing event to a user by checkout session, metadata, or email."""
+    from nakshatra import auth_store as auth_store_mod
+
+    store = auth_store_mod.default_auth_store
+    session_id = str(data.get("checkout_session_id") or "").strip()
+    if session_id:
+        checkout = store.get_checkout_session(session_id)
+        if checkout:
+            user = store.get_user(checkout["user_id"], tenant_id=checkout["tenant_id"])
+            if user is not None:
+                return user, checkout["tenant_id"]
+    raw_meta = data.get("metadata")
+    meta: dict[str, Any] = raw_meta if isinstance(raw_meta, dict) else {}
+    uid = (user_hint or str(meta.get("user_id") or "")).strip()
+    tid = (tenant_hint or str(meta.get("tenant_id") or "")).strip() or "default"
+    if uid:
+        user = store.get_user(uid, tenant_id=tid)
+        if user is not None:
+            return user, tid
+    customer = data.get("customer")
+    if not email and isinstance(customer, dict):
+        email = str(customer.get("email") or "").strip()
+    if not email:
+        email = str(data.get("customer_email") or "").strip()
+    if email:
+        user = store.find_user_by_email(email)
+        if user is not None:
+            return user, user.tenant_id
+    if isinstance(customer, str) and customer.strip():
+        user = store.find_user_by_stripe_customer(customer.strip())
+        if user is not None:
+            return user, user.tenant_id
+    return None
+
+
+def _billing_tier_for_status(status: str) -> str | None:
+    """Map a subscription status from Dodo or Stripe to a tier, or None to keep it."""
+    value = status.strip().lower()
+    if value in ("active", "trialing", "authenticated"):
+        return "pro"
+    if value in (
+        "cancelled",
+        "canceled",
+        "expired",
+        "on_hold",
+        "paused",
+        "failed",
+        "unpaid",
+        "incomplete_expired",
+    ):
+        return "free"
+    return None
+
+
+def _apply_billing_event(provider: str, event_type: str, data: dict[str, Any]) -> bool:
+    """Activate or revoke Pro for a verified billing event. Returns True when handled."""
+    from nakshatra import auth_store as auth_store_mod
+
+    store = auth_store_mod.default_auth_store
+    logger = logging.getLogger(__name__)
+    raw_meta = data.get("metadata")
+    meta: dict[str, Any] = raw_meta if isinstance(raw_meta, dict) else {}
+    tenant_hint: str | None = None
+    user_hint: str | None = None
+    customer_id: str | None = None
+
+    if provider == "stripe":
+        ref = str(data.get("client_reference_id") or "")
+        if ref and ":" in ref:
+            tenant_hint, user_hint = ref.rsplit(":", 1)
+        if not user_hint:
+            user_hint = str(meta.get("user_id") or "") or None
+        if not tenant_hint:
+            tenant_hint = str(meta.get("tenant_id") or "") or None
+        raw_customer = data.get("customer")
+        if isinstance(raw_customer, str) and raw_customer.strip():
+            customer_id = raw_customer.strip()
+
+    activate = False
+    revoke = False
+    if provider == "dodo":
+        if event_type in (
+            "payment.succeeded",
+            "subscription.active",
+            "subscription.renewed",
+            "subscription.reactivated",
+            "subscription.unpaused",
+        ):
+            activate = True
+        elif event_type == "subscription.cancelled":
+            # A cancel scheduled for the next billing date keeps access until then.
+            if bool(data.get("cancel_at_next_billing_date")):
+                logger.info("Dodo subscription cancel is scheduled for period end; access kept")
+                return True
+            revoke = True
+        elif event_type in (
+            "subscription.expired",
+            "subscription.on_hold",
+            "subscription.paused",
+            "subscription.failed",
+        ):
+            revoke = True
+        elif event_type in ("subscription.updated", "subscription.plan_changed"):
+            tier = _billing_tier_for_status(str(data.get("status") or ""))
+            activate = tier == "pro"
+            revoke = tier == "free"
+        else:
+            return False
+    elif provider == "stripe":
+        if event_type == "checkout.session.completed":
+            payment_status = str(data.get("payment_status") or "paid").lower()
+            if payment_status not in ("paid", "no_payment_required"):
+                return False
+            activate = True
+        elif event_type in ("customer.subscription.created", "customer.subscription.updated"):
+            tier = _billing_tier_for_status(str(data.get("status") or ""))
+            if tier is None:
+                return False
+            activate = tier == "pro"
+            revoke = tier == "free"
+        elif event_type == "customer.subscription.deleted":
+            revoke = True
+        else:
+            return False
+    else:
+        return False
+
+    resolved = _resolve_billing_user(data, tenant_hint=tenant_hint, user_hint=user_hint)
+    if resolved is None:
+        logger.warning("Billing %s event %s: no matching user", provider, event_type)
+        return False
+    user, tenant_id = resolved
+    if activate:
+        store.set_user_tier(user.id, "pro", tenant_id=tenant_id, stripe_customer_id=customer_id)
+        logger.info("Billing %s event %s: user %s activated Pro", provider, event_type, user.id)
+    elif revoke:
+        store.set_user_tier(user.id, "free", tenant_id=tenant_id)
+        logger.info("Billing %s event %s: user %s set to Free", provider, event_type, user.id)
+    else:
+        return False
+    return True
+
+
 @app.post("/billing/checkout", tags=["Tenancy & Auth"])
 def billing_checkout(
     tenant: TenantContext = Depends(get_tenant_context),
@@ -2051,7 +2294,15 @@ def billing_checkout(
         )
         if resp.status_code >= 400:
             raise HTTPException(status_code=502, detail="Unable to create Dodo checkout session.")
-        return {"checkout_url": resp.json().get("checkout_url")}
+        payload = resp.json()
+        session_id = str(payload.get("session_id") or "").strip()
+        if session_id:
+            from nakshatra import auth_store as auth_store_mod
+
+            auth_store_mod.default_auth_store.save_checkout_session(
+                session_id, tenant.tenant_id, user.id, "dodo"
+            )
+        return {"checkout_url": payload.get("checkout_url")}
 
     stripe_key = os.environ.get("STRIPE_SECRET_KEY", "").strip()
     price_id = os.environ.get("STRIPE_PRO_PRICE_ID", "").strip()
@@ -2071,6 +2322,8 @@ def billing_checkout(
             "line_items[0][quantity]": "1",
             "customer_email": user.email,
             "client_reference_id": f"{tenant.tenant_id}:{user.id}",
+            "subscription_data[metadata][tenant_id]": tenant.tenant_id,
+            "subscription_data[metadata][user_id]": str(user.id),
             "success_url": success_url,
             "cancel_url": cancel_url,
         },
@@ -2078,34 +2331,286 @@ def billing_checkout(
     )
     if resp.status_code >= 400:
         raise HTTPException(status_code=502, detail="Unable to create checkout session.")
-    return {"checkout_url": resp.json().get("url")}
+    payload = resp.json()
+    session_id = str(payload.get("id") or "").strip()
+    if session_id:
+        from nakshatra import auth_store as auth_store_mod
+
+        auth_store_mod.default_auth_store.save_checkout_session(
+            session_id, tenant.tenant_id, user.id, "stripe"
+        )
+    return {"checkout_url": payload.get("url")}
 
 
 @app.post("/billing/dodo-webhook", tags=["Tenancy & Auth"])
 async def billing_dodo_webhook(request: Request) -> dict[str, bool]:
+    """Activate or revoke Pro from a verified Dodo Payments webhook."""
     webhook_key = os.environ.get("DODO_PAYMENTS_WEBHOOK_KEY", "").strip()
     if not webhook_key:
         raise HTTPException(status_code=501, detail="Dodo webhook key is not configured.")
     raw_body = await request.body()
-    try:
-        from standardwebhooks.webhooks import Webhook
-
-        wh = Webhook(webhook_key)
-        event = wh.verify(raw_body.decode("utf-8"), dict(request.headers))
-    except ImportError as exc:
-        raise HTTPException(
-            status_code=501,
-            detail="standardwebhooks package is required to verify Dodo webhooks.",
-        ) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=401, detail="Invalid Dodo webhook signature.") from exc
-
-    event_type = event.get("type") if isinstance(event, dict) else None
-    if event_type in ("payment.succeeded", "subscription.active"):
-        import logging
-
-        logging.getLogger(__name__).info("Dodo webhook %s verified", event_type)
+    event = _verify_standard_webhook(raw_body, request.headers, webhook_key)
+    event_type = str(event.get("type") or "")
+    raw_data = event.get("data")
+    data: dict[str, Any] = raw_data if isinstance(raw_data, dict) else {}
+    applied = _apply_billing_event("dodo", event_type, data)
+    logging.getLogger(__name__).info("Dodo webhook %s verified (applied=%s)", event_type, applied)
     return {"received": True}
+
+
+@app.post("/billing/stripe-webhook", tags=["Tenancy & Auth"])
+async def billing_stripe_webhook(request: Request) -> dict[str, bool]:
+    """Activate or revoke Pro from a verified Stripe webhook."""
+    webhook_secret = os.environ.get("STRIPE_WEBHOOK_SECRET", "").strip()
+    if not webhook_secret:
+        raise HTTPException(status_code=501, detail="Stripe webhook secret is not configured.")
+    raw_body = await request.body()
+    signature = request.headers.get("stripe-signature", "")
+    event = _verify_stripe_webhook(raw_body, signature, webhook_secret)
+    event_type = str(event.get("type") or "")
+    raw_data = event.get("data")
+    raw_obj = raw_data.get("object") if isinstance(raw_data, dict) else None
+    data: dict[str, Any] = raw_obj if isinstance(raw_obj, dict) else {}
+    applied = _apply_billing_event("stripe", event_type, data)
+    logging.getLogger(__name__).info("Stripe webhook %s verified (applied=%s)", event_type, applied)
+    return {"received": True}
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=254)
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(..., min_length=16, max_length=256)
+    new_password: str = Field(..., max_length=128)
+
+
+def _send_reset_email_safely(to_email: str, reset_url: str) -> None:
+    from nakshatra.emailer import send_password_reset_email
+
+    try:
+        send_password_reset_email(to_email, reset_url)
+    except Exception as exc:
+        logging.getLogger(__name__).warning(
+            "Password reset email failed: %s", type(exc).__name__
+        )
+
+
+_PASSWORD_RESET_LOCK = threading.Lock()
+_PASSWORD_RESET_LAST_SENT: dict[tuple[str, str], float] = {}
+
+
+def _allow_password_reset_send(tenant_id: str, email: str) -> bool:
+    """Rate-limit password reset emails per account to prevent email flooding."""
+    try:
+        cooldown = max(0.0, float(os.environ.get("PASSWORD_RESET_COOLDOWN_SEC", "60")))
+    except ValueError:
+        cooldown = 60.0
+    if cooldown <= 0:
+        return True
+    key = (tenant_id, email.strip().lower())
+    now = time.monotonic()
+    with _PASSWORD_RESET_LOCK:
+        last = _PASSWORD_RESET_LAST_SENT.get(key)
+        if last is not None and (now - last) < cooldown:
+            return False
+        _PASSWORD_RESET_LAST_SENT[key] = now
+        return True
+
+
+@app.post("/auth/password/forgot", tags=["Tenancy & Auth"])
+def auth_password_forgot(
+    body: ForgotPasswordRequest,
+    background: BackgroundTasks,
+    tenant: TenantContext = Depends(get_tenant_context),
+) -> dict[str, Any]:
+    """Send a single-use password reset link. Gives the same reply for any email."""
+    from nakshatra import auth_store as auth_store_mod
+    from nakshatra.emailer import email_delivery_configured
+
+    if not email_delivery_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="Password reset email is not set up on this server yet. Contact support.",
+        )
+    generic: dict[str, Any] = {
+        "success": True,
+        "message": "If an account exists for that email, a reset link is on its way.",
+    }
+    store = auth_store_mod.default_auth_store
+    user = store.find_user_by_email(body.email, tenant_id=tenant.tenant_id)
+    if user is None:
+        return generic
+    if not _allow_password_reset_send(tenant.tenant_id, user.email):
+        return generic
+    token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    store.create_password_reset(
+        user.id, token_hash, time.time() + 1800, tenant_id=tenant.tenant_id
+    )
+    app_base = os.environ.get("APP_BASE_URL", "https://nakshatra-light.duckdns.org").rstrip("/")
+    reset_url = f"{app_base}/?reset_token={token}"
+    background.add_task(_send_reset_email_safely, user.email, reset_url)
+    return generic
+
+
+@app.post("/auth/password/reset", tags=["Tenancy & Auth"])
+def auth_password_reset(body: ResetPasswordRequest) -> dict[str, Any]:
+    """Set a new password with a valid reset token."""
+    from nakshatra import auth_store as auth_store_mod
+
+    token_hash = hashlib.sha256(body.token.encode("utf-8")).hexdigest()
+    try:
+        updated = auth_store_mod.default_auth_store.consume_password_reset(
+            token_hash, body.new_password
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not updated:
+        raise HTTPException(
+            status_code=400,
+            detail="This reset link is invalid or has expired. Request a new link.",
+        )
+    return {"success": True, "message": "Password updated. You can sign in now."}
+
+
+class FeedbackRequest(BaseModel):
+    message_id: str = Field(..., min_length=4, max_length=128)
+    rating: Literal["up", "down"]
+    model: str | None = Field(None, max_length=120)
+    comment: str | None = Field(None, max_length=1000)
+
+
+class AdminTierRequest(BaseModel):
+    tier: Literal["free", "pro"]
+    tenant_id: str = "default"
+
+
+class AdminRoleRequest(BaseModel):
+    role: Literal["client", "astrologer"]
+    tenant_id: str = "default"
+
+
+@app.post("/feedback", status_code=201, tags=["Consultation"])
+def submit_feedback(
+    body: FeedbackRequest,
+    tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
+) -> dict[str, Any]:
+    """Store a thumbs up or down for one answer. No question or answer text is stored."""
+    from nakshatra import auth_store as auth_store_mod
+
+    auth_store_mod.default_auth_store.upsert_feedback(
+        body.message_id.strip(),
+        body.rating,
+        tenant_id=tenant.tenant_id,
+        user_id=user.id if user is not None else None,
+        model=(body.model or "").strip()[:120] or None,
+        comment=(body.comment or "").strip()[:1000] or None,
+    )
+    return {"success": True}
+
+
+@app.delete("/feedback/{message_id}", tags=["Consultation"])
+def delete_feedback(
+    message_id: str,
+    tenant: TenantContext = Depends(get_tenant_context),
+) -> dict[str, bool]:
+    """Remove a feedback rating when the user clicks the same thumb again."""
+    from nakshatra import auth_store as auth_store_mod
+
+    deleted = auth_store_mod.default_auth_store.delete_feedback(
+        message_id[:128], tenant_id=tenant.tenant_id
+    )
+    return {"success": deleted}
+
+
+@app.get("/admin/overview", tags=["Admin"])
+def admin_overview(
+    x_admin_key: str | None = Header(None, alias="X-Admin-Key"),
+) -> dict[str, Any]:
+    """Small dashboard summary for the admin page."""
+    from nakshatra import auth_store as auth_store_mod
+
+    _require_admin_key(x_admin_key)
+    store = auth_store_mod.default_auth_store
+    counts = store.count_users()
+    return {
+        "users_total": counts["total"],
+        "users_free": counts["free"],
+        "users_pro": counts["pro"],
+        "ai_calls_today": store.ai_calls_today(),
+        "feedback": store.feedback_counts(),
+    }
+
+
+@app.get("/admin/users", tags=["Admin"])
+def admin_list_users(
+    tenant_id: str | None = Query(None),
+    limit: int = Query(200, ge=1, le=1000),
+    x_admin_key: str | None = Header(None, alias="X-Admin-Key"),
+) -> dict[str, Any]:
+    """List accounts with tier, role and today's AI consultation count."""
+    from nakshatra import auth_store as auth_store_mod
+
+    _require_admin_key(x_admin_key)
+    users = auth_store_mod.default_auth_store.list_users_with_usage(
+        tenant_id=tenant_id, limit=limit
+    )
+    return {"users": users}
+
+
+@app.post("/admin/users/{user_id}/tier", tags=["Admin"])
+def admin_set_user_tier(
+    user_id: str,
+    body: AdminTierRequest,
+    x_admin_key: str | None = Header(None, alias="X-Admin-Key"),
+) -> dict[str, Any]:
+    """Set an account to free or pro without a payment (support and testing work)."""
+    from nakshatra import auth_store as auth_store_mod
+
+    _require_admin_key(x_admin_key)
+    store = auth_store_mod.default_auth_store
+    if not store.set_user_tier(user_id, body.tier, tenant_id=body.tenant_id):
+        raise HTTPException(status_code=404, detail="User not found.")
+    updated = store.get_user(user_id, tenant_id=body.tenant_id)
+    return {"success": True, "user": updated.model_dump() if updated is not None else None}
+
+
+@app.post("/admin/users/{user_id}/role", tags=["Admin"])
+def admin_set_user_role(
+    user_id: str,
+    body: AdminRoleRequest,
+    x_admin_key: str | None = Header(None, alias="X-Admin-Key"),
+) -> dict[str, Any]:
+    """Set an account role to client or astrologer."""
+    from nakshatra import auth_store as auth_store_mod
+
+    _require_admin_key(x_admin_key)
+    store = auth_store_mod.default_auth_store
+    try:
+        changed = store.set_user_role(user_id, body.role, tenant_id=body.tenant_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not changed:
+        raise HTTPException(status_code=404, detail="User not found.")
+    updated = store.get_user(user_id, tenant_id=body.tenant_id)
+    return {"success": True, "user": updated.model_dump() if updated is not None else None}
+
+
+@app.get("/admin/feedback", tags=["Admin"])
+def admin_list_feedback(
+    tenant_id: str | None = Query(None),
+    limit: int = Query(100, ge=1, le=500),
+    x_admin_key: str | None = Header(None, alias="X-Admin-Key"),
+) -> dict[str, Any]:
+    """List recent thumbs feedback without question or answer text."""
+    from nakshatra import auth_store as auth_store_mod
+
+    _require_admin_key(x_admin_key)
+    store = auth_store_mod.default_auth_store
+    items = [f.model_dump() for f in store.list_feedback(tenant_id=tenant_id, limit=limit)]
+    return {"feedback": items, "counts": store.feedback_counts(tenant_id=tenant_id)}
 
 
 @app.post("/rag/ask", response_model=RAGAskResponse, tags=["RAG"])

@@ -8,6 +8,7 @@ import json
 import os
 import sqlite3
 import threading
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -90,6 +91,19 @@ class SavedChartRecord(BaseModel):
     created_at: str
 
 
+class FeedbackRecord(BaseModel):
+    """A thumbs up or down on one consultation answer."""
+
+    message_id: str
+    tenant_id: str
+    user_id: str | None = None
+    user_email: str | None = None
+    rating: Literal["up", "down"]
+    model: str | None = None
+    comment: str | None = None
+    created_at: str
+
+
 class AuthStore:
     """Thread-safe SQLite store for multi-tenant auth and AI quota accounting."""
 
@@ -140,6 +154,31 @@ class AuthStore:
                 );
                 CREATE INDEX IF NOT EXISTS idx_saved_charts_owner
                     ON saved_charts (tenant_id, user_id, created_at);
+                CREATE TABLE IF NOT EXISTS feedback (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    message_id TEXT NOT NULL,
+                    tenant_id TEXT NOT NULL,
+                    user_id TEXT,
+                    rating TEXT NOT NULL,
+                    model TEXT,
+                    comment TEXT,
+                    created_at TEXT NOT NULL,
+                    UNIQUE(tenant_id, message_id)
+                );
+                CREATE TABLE IF NOT EXISTS billing_checkouts (
+                    session_id TEXT PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    user_id TEXT NOT NULL,
+                    provider TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS password_resets (
+                    token_hash TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    tenant_id TEXT NOT NULL,
+                    expires_at REAL NOT NULL,
+                    used_at TEXT
+                );
                 """
             )
             # Lightweight migration for databases created before the role column.
@@ -169,7 +208,7 @@ class AuthStore:
         self, email: str, password: str, name: str = "", tenant_id: str = "default"
     ) -> UserRecord:
         norm_email = email.strip().lower()
-        if "@" not in norm_email:
+        if "@" not in norm_email or len(norm_email) > 254 or any(c in norm_email for c in "\r\n"):
             raise ValueError("Valid email address required.")
         pw_hash = _hash_password(password)
         uid = str(uuid.uuid4())
@@ -248,9 +287,9 @@ class AuthStore:
         tier: TierType,
         tenant_id: str = "default",
         stripe_customer_id: str | None = None,
-    ) -> None:
+    ) -> bool:
         with self._lock, self._connect() as conn:
-            conn.execute(
+            cur = conn.execute(
                 """
                 UPDATE users
                 SET tier = ?, stripe_customer_id = COALESCE(?, stripe_customer_id)
@@ -258,21 +297,296 @@ class AuthStore:
                 """,
                 (tier, stripe_customer_id, user_id, tenant_id),
             )
+            return cur.rowcount > 0
 
     def set_user_role(
         self,
         user_id: str,
         role: RoleType,
         tenant_id: str = "default",
-    ) -> None:
+    ) -> bool:
         """Assign a local/dev role ("client" or "astrologer") to an account."""
         if role not in ("client", "astrologer"):
             raise ValueError("role must be 'client' or 'astrologer'")
         with self._lock, self._connect() as conn:
-            conn.execute(
+            cur = conn.execute(
                 "UPDATE users SET role = ? WHERE id = ? AND tenant_id = ?",
                 (role, user_id, tenant_id),
             )
+            return cur.rowcount > 0
+
+    def find_user_by_email(
+        self, email: str, tenant_id: str | None = None
+    ) -> UserRecord | None:
+        norm_email = email.strip().lower()
+        with self._lock, self._connect() as conn:
+            if tenant_id is not None:
+                row = conn.execute(
+                    "SELECT * FROM users WHERE tenant_id = ? AND email = ?",
+                    (tenant_id, norm_email),
+                ).fetchone()
+            else:
+                row = conn.execute(
+                    """
+                    SELECT * FROM users WHERE email = ?
+                    ORDER BY CASE WHEN tenant_id = 'default' THEN 0 ELSE 1 END, created_at
+                    LIMIT 1
+                    """,
+                    (norm_email,),
+                ).fetchone()
+        return self._row_to_user(row) if row is not None else None
+
+    def find_user_by_stripe_customer(self, customer_id: str) -> UserRecord | None:
+        with self._lock, self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM users WHERE stripe_customer_id = ? LIMIT 1",
+                (customer_id,),
+            ).fetchone()
+        return self._row_to_user(row) if row is not None else None
+
+    def list_users_with_usage(
+        self, tenant_id: str | None = None, limit: int = 200
+    ) -> list[dict[str, Any]]:
+        """List users newest first with today's AI consultation count."""
+        capped = max(1, min(int(limit), 1000))
+        day = _utc_day()
+        with self._lock, self._connect() as conn:
+            if tenant_id is not None:
+                rows = conn.execute(
+                    """
+                    SELECT u.*, COALESCE(a.count, 0) AS used_today
+                    FROM users u
+                    LEFT JOIN ai_usage a
+                        ON a.subject_key = u.tenant_id || ':user:' || u.id AND a.day_utc = ?
+                    WHERE u.tenant_id = ?
+                    ORDER BY u.created_at DESC
+                    LIMIT ?
+                    """,
+                    (day, tenant_id, capped),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT u.*, COALESCE(a.count, 0) AS used_today
+                    FROM users u
+                    LEFT JOIN ai_usage a
+                        ON a.subject_key = u.tenant_id || ':user:' || u.id AND a.day_utc = ?
+                    ORDER BY u.created_at DESC
+                    LIMIT ?
+                    """,
+                    (day, capped),
+                ).fetchall()
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            item = self._row_to_user(row).model_dump()
+            item["used_today"] = int(row["used_today"] or 0)
+            out.append(item)
+        return out
+
+    def count_users(self, tenant_id: str | None = None) -> dict[str, int]:
+        with self._lock, self._connect() as conn:
+            if tenant_id is not None:
+                rows = conn.execute(
+                    "SELECT tier, COUNT(*) AS n FROM users WHERE tenant_id = ? GROUP BY tier",
+                    (tenant_id,),
+                ).fetchall()
+            else:
+                rows = conn.execute("SELECT tier, COUNT(*) AS n FROM users GROUP BY tier").fetchall()
+        counts = {"total": 0, "free": 0, "pro": 0}
+        for row in rows:
+            n = int(row["n"] or 0)
+            key = "pro" if row["tier"] == "pro" else "free"
+            counts[key] += n
+            counts["total"] += n
+        return counts
+
+    def ai_calls_today(self) -> int:
+        day = _utc_day()
+        with self._lock, self._connect() as conn:
+            row = conn.execute(
+                "SELECT COALESCE(SUM(count), 0) AS n FROM ai_usage WHERE day_utc = ?", (day,)
+            ).fetchone()
+        return int(row["n"] or 0) if row is not None else 0
+
+    def save_checkout_session(
+        self, session_id: str, tenant_id: str, user_id: str, provider: str
+    ) -> None:
+        """Remember a checkout session created by this server for webhook matching."""
+        if not session_id:
+            return
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO billing_checkouts (session_id, tenant_id, user_id, provider, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(session_id) DO UPDATE SET
+                    tenant_id = excluded.tenant_id,
+                    user_id = excluded.user_id,
+                    provider = excluded.provider
+                """,
+                (session_id, tenant_id, user_id, provider, now_iso),
+            )
+
+    def get_checkout_session(self, session_id: str) -> dict[str, str] | None:
+        with self._lock, self._connect() as conn:
+            row = conn.execute(
+                "SELECT session_id, tenant_id, user_id, provider FROM billing_checkouts WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            "session_id": str(row["session_id"]),
+            "tenant_id": str(row["tenant_id"]),
+            "user_id": str(row["user_id"]),
+            "provider": str(row["provider"]),
+        }
+
+    def upsert_feedback(
+        self,
+        message_id: str,
+        rating: str,
+        tenant_id: str = "default",
+        user_id: str | None = None,
+        model: str | None = None,
+        comment: str | None = None,
+    ) -> None:
+        if rating not in ("up", "down"):
+            raise ValueError("rating must be 'up' or 'down'")
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO feedback (message_id, tenant_id, user_id, rating, model, comment, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(tenant_id, message_id) DO UPDATE SET
+                    rating = excluded.rating,
+                    user_id = COALESCE(excluded.user_id, feedback.user_id),
+                    model = COALESCE(excluded.model, feedback.model),
+                    comment = COALESCE(excluded.comment, feedback.comment),
+                    created_at = excluded.created_at
+                """,
+                (message_id, tenant_id, user_id, rating, model, comment, now_iso),
+            )
+
+    def delete_feedback(self, message_id: str, tenant_id: str = "default") -> bool:
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                "DELETE FROM feedback WHERE tenant_id = ? AND message_id = ?",
+                (tenant_id, message_id),
+            )
+            return cur.rowcount > 0
+
+    def list_feedback(
+        self, tenant_id: str | None = None, limit: int = 100
+    ) -> list[FeedbackRecord]:
+        capped = max(1, min(int(limit), 500))
+        with self._lock, self._connect() as conn:
+            if tenant_id is not None:
+                rows = conn.execute(
+                    """
+                    SELECT f.*, u.email AS user_email
+                    FROM feedback f
+                    LEFT JOIN users u ON u.id = f.user_id AND u.tenant_id = f.tenant_id
+                    WHERE f.tenant_id = ?
+                    ORDER BY f.created_at DESC
+                    LIMIT ?
+                    """,
+                    (tenant_id, capped),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT f.*, u.email AS user_email
+                    FROM feedback f
+                    LEFT JOIN users u ON u.id = f.user_id AND u.tenant_id = f.tenant_id
+                    ORDER BY f.created_at DESC
+                    LIMIT ?
+                    """,
+                    (capped,),
+                ).fetchall()
+        out: list[FeedbackRecord] = []
+        for row in rows:
+            out.append(
+                FeedbackRecord(
+                    message_id=str(row["message_id"]),
+                    tenant_id=str(row["tenant_id"]),
+                    user_id=str(row["user_id"]) if row["user_id"] else None,
+                    user_email=str(row["user_email"]) if row["user_email"] else None,
+                    rating="up" if row["rating"] == "up" else "down",
+                    model=str(row["model"]) if row["model"] else None,
+                    comment=str(row["comment"]) if row["comment"] else None,
+                    created_at=str(row["created_at"]),
+                )
+            )
+        return out
+
+    def feedback_counts(self, tenant_id: str | None = None) -> dict[str, int]:
+        with self._lock, self._connect() as conn:
+            if tenant_id is not None:
+                rows = conn.execute(
+                    "SELECT rating, COUNT(*) AS n FROM feedback WHERE tenant_id = ? GROUP BY rating",
+                    (tenant_id,),
+                ).fetchall()
+            else:
+                rows = conn.execute("SELECT rating, COUNT(*) AS n FROM feedback GROUP BY rating").fetchall()
+        counts = {"up": 0, "down": 0}
+        for row in rows:
+            if row["rating"] == "up":
+                counts["up"] = int(row["n"] or 0)
+            elif row["rating"] == "down":
+                counts["down"] = int(row["n"] or 0)
+        return counts
+
+    def create_password_reset(
+        self,
+        user_id: str,
+        token_hash: str,
+        expires_at: float,
+        tenant_id: str = "default",
+    ) -> None:
+        """Store a single-use reset token hash, replacing older tokens for the user."""
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "DELETE FROM password_resets WHERE user_id = ? AND tenant_id = ?",
+                (user_id, tenant_id),
+            )
+            conn.execute(
+                """
+                INSERT INTO password_resets (token_hash, user_id, tenant_id, expires_at, used_at)
+                VALUES (?, ?, ?, ?, NULL)
+                """,
+                (token_hash, user_id, tenant_id, float(expires_at)),
+            )
+
+    def consume_password_reset(self, token_hash: str, new_password: str) -> bool:
+        """Set a new password when the token hash is valid, unused and not expired."""
+        pw_hash = _hash_password(new_password)
+        now = time.time()
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                """
+                SELECT user_id, tenant_id, expires_at, used_at
+                FROM password_resets WHERE token_hash = ?
+                """,
+                (token_hash,),
+            ).fetchone()
+            if row is None or row["used_at"] is not None or float(row["expires_at"]) <= now:
+                conn.execute("COMMIT")
+                return False
+            conn.execute(
+                "UPDATE users SET password_hash = ? WHERE id = ? AND tenant_id = ?",
+                (pw_hash, row["user_id"], row["tenant_id"]),
+            )
+            conn.execute(
+                "UPDATE password_resets SET used_at = ? WHERE token_hash = ?",
+                (now_iso, token_hash),
+            )
+            conn.execute("COMMIT")
+        return True
 
     def get_usage_status(self, subject_key: str, tier: UsageTierType) -> UsageStatus:
         limit = _daily_limit_for_tier(tier)

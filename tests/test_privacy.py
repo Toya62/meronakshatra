@@ -16,11 +16,13 @@ from nakshatra.privacy import (
 
 
 def test_get_privacy_statement():
-    """Verify privacy statement documents GDPR compliance and zero retention."""
+    """Verify the privacy statement describes what is stored and what is not."""
     stmt = get_privacy_statement()
     assert "policy" in stmt
-    assert "Zero Persistence" in stmt["data_retention"]
+    assert "not saved to our database" in stmt["data_retention"]
+    assert "stored on your account" in stmt["data_retention"]
     assert "GDPR" in stmt["gdpr_compliance"]["lawful_basis"]
+    assert "payments" in stmt["third_party_details"]
 
 
 def test_privacy_sanitizer_filter():
@@ -51,10 +53,10 @@ def test_privacy_endpoint_and_headers():
     res = client.get("/privacy")
     assert res.status_code == 200
     data = res.json()
-    assert "Zero Persistence" in data["data_retention"]
+    assert "not saved to our database" in data["data_retention"]
 
     # Verify security & privacy headers injected by PrivacyMiddleware
-    assert res.headers.get("x-data-policy") == "ephemeral-zero-retention"
+    assert res.headers.get("x-data-policy") == "ephemeral-compute"
     assert "GDPR" in res.headers.get("x-privacy-standard", "")
     assert res.headers.get("referrer-policy") == "no-referrer"
     assert "no-store" in res.headers.get("cache-control", "")

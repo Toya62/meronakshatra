@@ -1,9 +1,9 @@
 """
-GDPR & Privacy Guard for Nakshatra.
+Privacy statement and log scrubbing for Nakshatra.
 
-Ensures birth coordinates (latitude, longitude, exact epoch, person names)
-are treated as sensitive personal data. Enforces in-memory ephemeral
-processing with zero plain-text log leakage.
+Birth details are sensitive personal data. Calculations run in memory, server
+logs scrub coordinates and names, and the privacy statement below describes
+exactly what is kept and what is not.
 """
 
 from __future__ import annotations
@@ -74,16 +74,15 @@ class PrivacySanitizerFilter(logging.Filter):
 
 class PrivacyMiddleware(BaseHTTPMiddleware):
     """
-    Middleware that enforces privacy headers and transparent zero-log telemetry.
+    Middleware that adds privacy headers and keeps sensitive responses uncached.
     """
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        # Process request ephemerally
         response = await call_next(request)
 
-        # Enforce strict privacy headers
-        response.headers["X-Data-Policy"] = "ephemeral-zero-retention"
-        response.headers["X-Privacy-Standard"] = "GDPR-Art-9-Special-Category-Compliant"
+        # Responses that can contain birth data are never cached by shared proxies.
+        response.headers["X-Data-Policy"] = "ephemeral-compute"
+        response.headers["X-Privacy-Standard"] = "GDPR-data-minimization"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
 
@@ -106,20 +105,60 @@ def setup_privacy_logging() -> None:
 
 
 def get_privacy_statement() -> dict[str, Any]:
-    """Return explicit GDPR data handling and zero-retention guarantee."""
+    """Return the plain data handling statement shown on /privacy."""
     return {
-        "policy": "Ephemeral Astrological Computation",
-        "data_retention": "Zero Persistence. Birth data (date, time, latitude, longitude) is processed purely in volatile RAM and is never stored in any database or disk cache.",
+        "policy": "Ephemeral calculation with optional saved charts",
+        "data_retention": (
+            "Guest birth details are used in memory to calculate your chart and are not saved to our "
+            "database. If you create an account and save a chart, it is stored on your account until "
+            "you delete it. Recent AI chat turns stay in server memory for up to 24 hours to give "
+            "follow-up context; your chat history is also saved in your browser. We keep daily AI "
+            "question counts per account or IP address to enforce free limits, and thumbs feedback "
+            "without the question or answer text."
+        ),
         "gdpr_compliance": {
-            "lawful_basis": "Explicit Consent (GDPR Article 6(1)(a)) & Special Category Ephemeral Processing (Article 9)",
-            "logging_policy": "All server logs scrub geographical coordinates, search queries, and personal names via PrivacySanitizerFilter.",
-            "data_portability": "Calculated JSON charts can be exported directly by the user at any time.",
-            "right_to_erasure": "Automatic. No user chart records exist on the server after the HTTP request/stream finishes.",
+            "lawful_basis": (
+                "Contract and consent (GDPR Article 6). Birth details are processed only to provide "
+                "the calculation or reading you request."
+            ),
+            "logging_policy": (
+                "Server logs scrub geographical coordinates, search queries, and personal names via "
+                "PrivacySanitizerFilter. Question text and birth data are not logged."
+            ),
+            "data_portability": (
+                "Charts can be exported as JSON, SVG or PNG directly from the app. Saved charts can "
+                "be deleted in the app at any time."
+            ),
+            "right_to_erasure": (
+                "Saved charts can be deleted in the app at any time. Guest calculations leave no "
+                "database record. Account deletion requests go through the project issue tracker."
+            ),
         },
-        "third_party_sharing": "None for core computations (local Swiss Ephemeris C-engine). Disclosed external calls: Nominatim fallback for non-builtin geocoding, and user-configured AI providers for /rag/ask.",
+        "third_party_sharing": (
+            "Birth details go to the Nakshatra server for calculation. AI providers listed below "
+            "receive your question and chart context when you ask for an AI reading. Payments are "
+            "handled by Dodo Payments or Stripe. Google Sign-In is optional."
+        ),
         "third_party_details": {
-            "calculations": "100% local execution via embedded Swiss Ephemeris C-engine (pyswisseph). Zero outbound network calls.",
-            "geocoding": "Local-first with 400+ built-in major cities. Fallback searches query OpenStreetMap Nominatim with scrubbed query logging.",
-            "ai_consultation": "Optional. The /rag/ask endpoint forwards astrological context to user-configured LLM providers (Google Gemini or OpenAI) only upon explicit query. Deterministic scriptural synthesis fallback is used when no keys are configured.",
+            "calculations": (
+                "100% local execution via embedded Swiss Ephemeris C-engine (pyswisseph). "
+                "Zero outbound network calls."
+            ),
+            "geocoding": (
+                "Local-first with 400+ built-in major cities. Fallback searches query OpenStreetMap "
+                "Nominatim with scrubbed query logging."
+            ),
+            "ai_consultation": (
+                "The /rag/ask endpoints send your question, recent chat turns and (when included) "
+                "chart context to the configured AI provider to write the answer. A deterministic "
+                "template answer is used when no provider is available."
+            ),
+            "payments": (
+                "Pro checkout and billing are handled by Dodo Payments or Stripe. They receive your "
+                "email address and payment details. Nakshatra does not store card details."
+            ),
+            "sign_in": (
+                "Google Sign-In is optional and shares your email address and name when you choose it."
+            ),
         },
     }

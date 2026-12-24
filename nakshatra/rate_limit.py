@@ -49,6 +49,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             "/openapi.json",
             "/legal/licensing",
             "/privacy",
+            "/billing/dodo-webhook",
+            "/billing/stripe-webhook",
         }
 
     def _get_client_ip(self, request: Request) -> str:

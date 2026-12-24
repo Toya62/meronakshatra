@@ -35,7 +35,12 @@ export const PricingModal: React.FC = () => {
         window.location.href = url;
       }
     } catch (err) {
-      setError((err as Error).message);
+      const message = (err as Error).message || "Unable to start checkout";
+      setError(
+        /not configured/i.test(message)
+          ? "Upgrades are not open yet. Checkout is still being set up. Please try again later."
+          : message,
+      );
     } finally {
       setLoading(false);
     }
@@ -160,7 +165,11 @@ export const PricingModal: React.FC = () => {
         </div>
 
         <p style={{ fontSize: "var(--type-small)", color: "var(--text-low)", margin: 0, textAlign: "center" }}>
-          Cancel anytime. The free chart stays free either way.
+          Cancel anytime. The free chart stays free either way. Payments are handled by Dodo Payments or Stripe.
+          {" "}
+          <a href="/terms" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>Terms of Use</a>
+          {" · "}
+          <a href="/privacy" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>Privacy Policy</a>
         </p>
 
         {error && (

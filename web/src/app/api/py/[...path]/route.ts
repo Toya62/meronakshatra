@@ -10,6 +10,10 @@ const FORWARDED_HEADERS = [
   "x-tenant-id",
   "x-api-key",
   "x-admin-key",
+  "stripe-signature",
+  "webhook-id",
+  "webhook-timestamp",
+  "webhook-signature",
 ];
 
 function buildForwardHeaders(req: NextRequest, withJsonContentType = false): Record<string, string> {

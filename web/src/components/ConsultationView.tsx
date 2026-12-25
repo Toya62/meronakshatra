@@ -48,7 +48,7 @@ const SAMPLE_QUESTIONS = [
 ];
 
 const INITIAL_TEXT =
-  "Namaste. I am your Nakshatra Vedic Consultant, grounded in classical treatises (Brihat Parashara Hora Shastra, Phaladeepika, Saravali). Ask any astrological question in Nepali or English. Answers come in English.";
+  "Namaste. I am your Mero Nakshatra Vedic Consultant, grounded in classical treatises (Brihat Parashara Hora Shastra, Phaladeepika, Saravali). Ask any astrological question in Nepali or English. Answers come in English.";
 
 const INITIAL_MESSAGE: Message = {
   role: "assistant",

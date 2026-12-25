@@ -135,7 +135,7 @@ def get_privacy_statement() -> dict[str, Any]:
             ),
         },
         "third_party_sharing": (
-            "Birth details go to the Nakshatra server for calculation. AI providers listed below "
+            "Birth details go to the Mero Nakshatra server for calculation. AI providers listed below "
             "receive your question and chart context when you ask for an AI reading. Payments are "
             "handled by Dodo Payments or Stripe. Google Sign-In is optional."
         ),
@@ -155,7 +155,7 @@ def get_privacy_statement() -> dict[str, Any]:
             ),
             "payments": (
                 "Pro checkout and billing are handled by Dodo Payments or Stripe. They receive your "
-                "email address and payment details. Nakshatra does not store card details."
+                "email address and payment details. Mero Nakshatra does not store card details."
             ),
             "sign_in": (
                 "Google Sign-In is optional and shares your email address and name when you choose it."

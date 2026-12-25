@@ -25,7 +25,7 @@ type AuthMode = "login" | "register" | "forgot" | "reset";
 
 const HEADINGS: Record<AuthMode, { title: string; sub: string }> = {
   login: {
-    title: "Sign in to Nakshatra",
+    title: "Sign in to Mero Nakshatra",
     sub: "Sign in for 5 AI consultations each day and saved chart history.",
   },
   register: {

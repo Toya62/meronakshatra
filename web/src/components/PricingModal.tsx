@@ -92,7 +92,7 @@ export const PricingModal: React.FC = () => {
         </button>
 
         <div>
-          <span className="modal-eyebrow">Nakshatra Plans</span>
+          <span className="modal-eyebrow">Mero Nakshatra Plans</span>
           <h2 id="pricing-modal-title" className="modal-title">
             Simple, <em>honest pricing.</em>
           </h2>

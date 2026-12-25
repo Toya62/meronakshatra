@@ -43,7 +43,7 @@ export const ObservatoryHero: React.FC<Props> = ({
 
   return (
     <section
-      aria-label={isNe ? "नक्षत्र परिचय" : "Nakshatra Observatory Overview"}
+      aria-label={isNe ? "मेरो नक्षत्र परिचय" : "Mero Nakshatra Observatory Overview"}
       style={{
         position: "relative",
         overflow: "hidden",

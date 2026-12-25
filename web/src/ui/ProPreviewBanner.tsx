@@ -44,7 +44,7 @@ export const ProPreviewBanner: React.FC<ProPreviewBannerProps> = ({
           {previewNote ||
             (isNe
               ? "पूरा तालिका, के.पी. सिग्निफिकेटर र चिना PDF खोल्न नक्षत्र प्रो लिनुहोस्।"
-              : "Nakshatra Pro shows every row, full KP significators, extended Dashas and Cheena PDF export.")}
+              : "Mero Nakshatra Pro shows every row, full KP significators, extended Dashas and Cheena PDF export.")}
         </p>
       </div>
       <button

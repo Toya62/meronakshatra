@@ -147,7 +147,7 @@ export const LandingHome: React.FC<Props> = ({
       ]
     : [
         {
-          question: "How are Nakshatra charts calculated?",
+          question: "How are Mero Nakshatra charts calculated?",
           answer: "Every longitude, divisional chart, Shadbala, KP cusp, and Dasha is computed deterministically via Swiss Ephemeris (JHora Lahiri ayanamsa).",
         },
         {
@@ -444,9 +444,9 @@ export const LandingHome: React.FC<Props> = ({
       </section>
 
       {/* Pro band */}
-      <section className="landing-pro" aria-label={isNe ? "नक्षत्र प्रो" : "Nakshatra Pro"}>
+      <section className="landing-pro" aria-label={isNe ? "मेरो नक्षत्र प्रो" : "Mero Nakshatra Pro"}>
         <div>
-          <p className="editorial-kicker editorial-kicker-onband">Nakshatra Pro</p>
+          <p className="editorial-kicker editorial-kicker-onband">Mero Nakshatra Pro</p>
           <h2 className="landing-section-title">
             {isNe ? "जिज्ञासाभन्दा अभ्यासका लागि।" : "For practice, not just curiosity."}
           </h2>

@@ -198,7 +198,7 @@ export const Sidebar: React.FC<Props> = ({
               className="serif-display gold-gradient-text"
               style={{ fontSize: "0.95rem", fontWeight: 700, letterSpacing: "0.08em" }}
             >
-              NAKSHATRA
+              MERO NAKSHATRA
             </span>
           </div>
           <button

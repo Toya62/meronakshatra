@@ -66,7 +66,7 @@ export const Navbar: React.FC<Props> = ({
         <NakshatraLogo size={34} />
         <span className="brand-lockup-copy">
           <span className="brand-wordmark">
-            {tenant.tenant_id !== "default" ? tenant.display_name.toUpperCase() : "NAKSHATRA"}
+            {tenant.tenant_id !== "default" ? tenant.display_name.toUpperCase() : "MERO NAKSHATRA"}
           </span>
           <span className="navbar-tagline">{t.common.tagline}</span>
         </span>

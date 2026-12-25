@@ -1,9 +1,10 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Terms of Use | Nakshatra",
-  description: "Terms for using Nakshatra charts, AI consultations and the Pro plan.",
+  title: "Terms of Use | Mero Nakshatra",
+  description: "Terms for using Mero Nakshatra charts, AI consultations and the Pro plan.",
 };
 
 const linkStyle: CSSProperties = { color: "var(--gold-bright)", textDecoration: "underline" };
@@ -12,9 +13,9 @@ export default function TermsPage() {
   return (
     <main style={{ maxWidth: "860px", margin: "0 auto", padding: "32px 20px 64px" }}>
       <p style={{ marginBottom: "var(--space-4)" }}>
-        <a href="/" className="text-link">
-          Back to Nakshatra
-        </a>
+        <Link href="/" className="text-link">
+          Back to Mero Nakshatra
+        </Link>
       </p>
       <article className="card" style={{ padding: "var(--space-6)", lineHeight: 1.65, color: "var(--text-mid)" }}>
         <span className="modal-eyebrow">Legal</span>
@@ -33,10 +34,10 @@ export default function TermsPage() {
         </p>
 
         <h2 style={{ color: "var(--text-high)", fontSize: "var(--type-heading)", margin: "16px 0 8px" }}>
-          1. What Nakshatra is
+          1. What Mero Nakshatra is
         </h2>
         <p>
-          Nakshatra provides Vedic astrology calculations, charts and AI-assisted readings for guidance and
+          Mero Nakshatra provides Vedic astrology calculations, charts and AI-assisted readings for guidance and
           reflection. The source code is open under the GNU AGPL-3.0 license.
         </p>
 

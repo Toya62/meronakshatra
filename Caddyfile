@@ -6,12 +6,24 @@ www.meronakshatra.tech {
     redir https://meronakshatra.tech{uri} permanent
 }
 
-karriere-pipeline.duckdns.org {
+saarathi.dev {
     encode gzip
     reverse_proxy karriere-dashboard:8000
 }
 
-karriere-dev.duckdns.org {
+www.saarathi.dev {
+    redir https://saarathi.dev{uri} permanent
+}
+
+dev.saarathi.dev {
     encode gzip
     reverse_proxy karriere-dashboard-dev:8000
+}
+
+karriere-pipeline.duckdns.org {
+    redir https://saarathi.dev{uri} permanent
+}
+
+karriere-dev.duckdns.org {
+    redir https://dev.saarathi.dev{uri} permanent
 }

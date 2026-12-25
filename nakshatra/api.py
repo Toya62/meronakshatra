@@ -558,7 +558,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="Nakshatra: The Science of Light",
+    title="Mero Nakshatra: The Science of Light",
     description=(
         "JSON API for Vedic birth charts with Vimshottari Dashas, Vargas, "
         "Ashtakavarga, Shadbala, and Gochar Transits. Compliant with AGPL-3.0 and a data-minimizing privacy policy."

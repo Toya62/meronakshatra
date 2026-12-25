@@ -1,9 +1,10 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Nakshatra",
-  description: "How Nakshatra uses and stores birth details, account data and AI consultation data.",
+  title: "Privacy Policy | Mero Nakshatra",
+  description: "How Mero Nakshatra uses and stores birth details, account data and AI consultation data.",
 };
 
 const linkStyle: CSSProperties = { color: "var(--gold-bright)", textDecoration: "underline" };
@@ -12,9 +13,9 @@ export default function PrivacyPage() {
   return (
     <main style={{ maxWidth: "860px", margin: "0 auto", padding: "32px 20px 64px" }}>
       <p style={{ marginBottom: "var(--space-4)" }}>
-        <a href="/" className="text-link">
-          Back to Nakshatra
-        </a>
+        <Link href="/" className="text-link">
+          Back to Mero Nakshatra
+        </Link>
       </p>
       <article className="card" style={{ padding: "var(--space-6)", lineHeight: 1.65, color: "var(--text-mid)" }}>
         <span className="modal-eyebrow">Legal</span>
@@ -33,7 +34,7 @@ export default function PrivacyPage() {
         </p>
 
         <p>
-          Nakshatra is an open-source Vedic astrology app. This page says what data we use, why we use it, and
+          Mero Nakshatra is an open-source Vedic astrology app. This page says what data we use, why we use it, and
           what we keep.
         </p>
 
@@ -41,7 +42,7 @@ export default function PrivacyPage() {
           1. Birth details
         </h2>
         <p>
-          When you calculate a chart, you enter a date, time and place. We send these to the Nakshatra server to
+          When you calculate a chart, you enter a date, time and place. We send these to the Mero Nakshatra server to
           run the calculation. Guest birth details are not saved to our database.
         </p>
         <p>
@@ -91,7 +92,7 @@ export default function PrivacyPage() {
         <h2 style={{ color: "var(--text-high)", fontSize: "var(--type-heading)", margin: "24px 0 8px" }}>
           6. Third parties
         </h2>
-        <p>Nakshatra does not sell personal data. These services can receive data when needed:</p>
+        <p>Mero Nakshatra does not sell personal data. These services can receive data when needed:</p>
         <ul style={{ paddingLeft: "20px", marginTop: "8px", display: "flex", flexDirection: "column", gap: "6px" }}>
           <li>
             <strong style={{ color: "var(--text-high)" }}>AI provider</strong> (for example Google Gemini or

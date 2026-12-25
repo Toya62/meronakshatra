@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Activity,
   ArrowLeft,
@@ -177,7 +178,7 @@ export default function AdminPage() {
         }}
       >
         <div>
-          <span className="modal-eyebrow">Nakshatra Operations</span>
+          <span className="modal-eyebrow">Mero Nakshatra Operations</span>
           <h1
             style={{
               fontFamily: "var(--font-serif)",
@@ -190,10 +191,10 @@ export default function AdminPage() {
           </h1>
         </div>
         <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
-          <a href="/" className="native-btn" style={{ textDecoration: "none" }}>
+          <Link href="/" className="native-btn" style={{ textDecoration: "none" }}>
             <ArrowLeft size={14} aria-hidden="true" />
-            <span>Back to Nakshatra</span>
-          </a>
+            <span>Back to Mero Nakshatra</span>
+          </Link>
           {sessionKey && (
             <>
               <button

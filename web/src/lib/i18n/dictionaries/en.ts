@@ -2,7 +2,7 @@ import type { TranslationSchema } from "../types.ts";
 
 export const en: TranslationSchema = {
   common: {
-    appName: "NAKSHATRA",
+    appName: "MERO NAKSHATRA",
     tagline: "The Science of Light",
     loading: "Loading...",
     error: "Error",
@@ -690,6 +690,6 @@ export const en: TranslationSchema = {
     navamshaChart: "Navamsha Kundali (D9)",
     planetaryTable: "Graha Sphuta (Planetary Longitudes)",
     activeDashas: "Active Vimshottari Dasha",
-    generatedBy: "Computed via Swiss Ephemeris (Lahiri Ayanamsa) · Nakshatra",
+    generatedBy: "Computed via Swiss Ephemeris (Lahiri Ayanamsa) · Mero Nakshatra",
   },
 };

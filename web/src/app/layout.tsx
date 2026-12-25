@@ -58,23 +58,23 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://nakshatra-light.duckdns.org"),
-  title: "Nakshatra | Vedic Astrology & Ephemeris",
+  title: "Mero Nakshatra | Vedic Astrology & Ephemeris",
   description: "Swiss Ephemeris Birth Charts, Shodashavarga, Gochar Transits, Vimshottari Dashas, and Scripture-Grounded AI Consultations",
   openGraph: {
-    title: "Nakshatra | Vedic Astrology & Ephemeris",
+    title: "Mero Nakshatra | Vedic Astrology & Ephemeris",
     description: "Swiss Ephemeris Birth Charts, Shodashavarga, Gochar Transits, Vimshottari Dashas, and Scripture-Grounded AI Consultations",
     images: [
       {
         url: "/hero-banner.png",
         width: 1920,
         height: 720,
-        alt: "Nakshatra: Classical Jyotish, Engine-Verified Precision",
+        alt: "Mero Nakshatra: Classical Jyotish, Engine-Verified Precision",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Nakshatra | Vedic Astrology & Ephemeris",
+    title: "Mero Nakshatra | Vedic Astrology & Ephemeris",
     description: "Swiss Ephemeris Birth Charts, Shodashavarga, Gochar Transits, Vimshottari Dashas, and Scripture-Grounded AI Consultations",
     images: ["/hero-banner.png"],
   },

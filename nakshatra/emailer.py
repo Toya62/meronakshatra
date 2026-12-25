@@ -37,11 +37,11 @@ def send_password_reset_email(to_email: str, reset_url: str) -> None:
     )
 
     msg = EmailMessage()
-    msg["Subject"] = "Reset your Nakshatra password"
+    msg["Subject"] = "Reset your Mero Nakshatra password"
     msg["From"] = sender
     msg["To"] = to_email
     msg.set_content(
-        "We received a request to reset your Nakshatra password.\n\n"
+        "We received a request to reset your Mero Nakshatra password.\n\n"
         f"Open this link within 30 minutes:\n{reset_url}\n\n"
         "If you did not ask for this, ignore this email. Your password will not change.\n"
     )

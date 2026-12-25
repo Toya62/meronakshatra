@@ -585,7 +585,7 @@ export default function Home() {
                 <strong style={{ color: "var(--gold-bright)" }}>Swiss Ephemeris Dual Licensing (Astrodienst AG / pyswisseph):</strong>
                 <p style={{ marginTop: "4px", color: "var(--text-mid)", fontSize: "var(--type-micro)" }}>
                   The astronomical engine uses Swiss Ephemeris (`pyswisseph`), copyright © 1997–2026 Astrodienst AG.
-                  Nakshatra is released as open source under GNU AGPL-3.0. Closed-source commercial products incorporating
+                  Mero Nakshatra is released as open source under GNU AGPL-3.0. Closed-source commercial products incorporating
                   Swiss Ephemeris require a commercial license directly from Astrodienst AG.
                 </p>
               </div>
@@ -630,7 +630,7 @@ export default function Home() {
           gap: "var(--space-3)",
         }}
       >
-        <div>Nakshatra · Swiss Ephemeris (pyswisseph) · BPHS Classical RAG</div>
+        <div>Mero Nakshatra · Swiss Ephemeris (pyswisseph) · BPHS Classical RAG</div>
         <div style={{ display: "flex", gap: "var(--space-4)", alignItems: "center" }}>
           <span>{isNe ? "अयनांश" : "Ayanamsa"}: {footerAyanamsa}</span>
           <span>·</span>

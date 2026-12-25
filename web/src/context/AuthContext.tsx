@@ -40,7 +40,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [usage, setUsage] = useState<UsageStatus | null>(null);
   const [tenant, setTenant] = useState<TenantInfo>({
     tenant_id: "default",
-    display_name: "Nakshatra",
+    display_name: "Mero Nakshatra",
   });
   const [loading, setLoading] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);

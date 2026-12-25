@@ -2,7 +2,7 @@ import type { TranslationSchema } from "../types.ts";
 
 export const ne: TranslationSchema = {
   common: {
-    appName: "नक्षत्र",
+    appName: "मेरो नक्षत्र",
     tagline: "प्रकाशको विज्ञान",
     loading: "लोड हुँदैछ...",
     error: "त्रुटि",
@@ -690,6 +690,6 @@ export const ne: TranslationSchema = {
     navamshaChart: "नवांश कुण्डली (D9)",
     planetaryTable: "ग्रह स्पष्ट (अंश र नक्षत्र)",
     activeDashas: "सक्रिय विंशोत्तरी दशा",
-    generatedBy: "स्विस् एफिमरिस (लाहिरी अयनांश) द्वारा गणित · नक्षत्र",
+    generatedBy: "स्विस् एफिमरिस (लाहिरी अयनांश) द्वारा गणित · मेरो नक्षत्र",
   },
 };

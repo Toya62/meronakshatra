@@ -1,6 +1,6 @@
-# Nakshatra Web Frontend
+# Mero Nakshatra Web Frontend
 
-Modern, high-performance web interface for the **Nakshatra Vedic Astrology AI Engine**, built with **Next.js 16.4**, **React 19**, **TypeScript**, and modern CSS glassmorphism.
+Modern, high-performance web interface for the **Mero Nakshatra Vedic Astrology AI Engine**, built with **Next.js 16.4**, **React 19**, **TypeScript**, and modern CSS glassmorphism.
 
 ---
 

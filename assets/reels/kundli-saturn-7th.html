@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1080, initial-scale=1" />
+<title>Nakshatra — Reel scene prototype: Saturn in 7th House</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #05050c; }
+  .reel {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    background: radial-gradient(1200px 980px at 50% 42%, #16224a 0%, #0B1026 40%, #080a1a 72%, #05050C 100%);
+    font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #FFF4DC;
+  }
+  #art { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+  .kicker {
+    position: absolute; left: 88px; top: 158px; display: flex; align-items: center; gap: 18px;
+    font-weight: 600; font-size: 30px; letter-spacing: .3em; color: #E8C57E;
+    animation: kIn 8s cubic-bezier(.2,.7,.2,1) infinite;
+  }
+  .kicker::before {
+    content: ""; width: 12px; height: 12px; border-radius: 50%;
+    background: #F5C76B; box-shadow: 0 0 18px rgba(245,199,107,.9);
+  }
+  .l1, .l2 { position: absolute; left: 84px; font-family: 'Cinzel', Georgia, serif; font-weight: 600; white-space: nowrap; }
+  .l1 {
+    top: 214px; font-size: 92px; line-height: 1; color: #FFF4DC; letter-spacing: .005em;
+    animation: l1In 8s cubic-bezier(.2,.7,.2,1) infinite;
+  }
+  .l2 {
+    top: 322px; font-size: 128px; line-height: 1; font-weight: 700; color: #F5C76B; letter-spacing: .005em;
+    text-shadow: 0 0 46px rgba(245,199,107,.28);
+    animation: l2In 8s cubic-bezier(.2,.7,.2,1) infinite;
+  }
+  .cap { position: absolute; left: 88px; top: 1468px; }
+  .c1, .c2 { font-family: 'Cinzel', Georgia, serif; font-weight: 600; line-height: 1.12; white-space: nowrap; }
+  .c1 { font-size: 64px; color: #FFF4DC; animation: c1In 8s cubic-bezier(.2,.7,.2,1) infinite; }
+  .c2 { font-size: 68px; font-weight: 700; color: #F5C76B; margin-top: 12px; animation: c2In 8s cubic-bezier(.2,.7,.2,1) infinite; }
+  .wm {
+    position: absolute; left: 0; right: 0; bottom: 74px; text-align: center;
+    font-weight: 500; font-size: 27px; letter-spacing: .34em; color: #E8C57E; opacity: .55;
+  }
+  @keyframes kIn { 0% { opacity: 0; transform: translateY(14px); } 7%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+  @keyframes l1In { 0%, 1% { opacity: 0; transform: translateY(26px); } 10%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+  @keyframes l2In { 0%, 3% { opacity: 0; transform: translateY(30px); } 12%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+  @keyframes c1In { 0%, 52% { opacity: 0; transform: translateY(22px); } 61%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  @keyframes c2In { 0%, 55% { opacity: 0; transform: translateY(22px); } 64%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="reel">
+  <svg id="art" viewBox="0 0 1080 1920" aria-hidden="true"></svg>
+  <div class="kicker">KUNDLI CHECK · SHANI</div>
+  <div class="l1">Saturn in the</div>
+  <div class="l2">7th House?</div>
+  <div class="cap">
+    <div class="c1">Late marriage.</div>
+    <div class="c2">Stronger bond.</div>
+  </div>
+  <div class="wm">N A K S H A T R A</div>
+</div>
+<script>
+/* Scene prototype for a 1080x1920 reel. 8 s loop, CSS text + rAF-driven SVG.
+   Chart geometry is copied from web/src/components/NorthIndianChart.tsx
+   (520x520 viewBox, Aries lagna demo chart). Add ?t=4.6 to freeze at a time. */
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  var svg = document.getElementById("art");
+  function E(tag, attrs, parent, text) {
+    var e = document.createElementNS(NS, tag);
+    if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    (parent || svg).appendChild(e);
+    return e;
+  }
+  function clamp(v, a, b) { a = a == null ? 0 : a; b = b == null ? 1 : b; return Math.min(b, Math.max(a, v)); }
+  function easeOut(p) { p = clamp(p); return 1 - Math.pow(1 - p, 3); }
+  function easeIO(p) { p = clamp(p); return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
+  function backOut(p) { p = clamp(p); var c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); }
+
+  /* defs */
+  var defs = E("defs");
+  var haloG = E("radialGradient", { id: "halo" }, defs);
+  E("stop", { offset: "0", "stop-color": "#F5C76B", "stop-opacity": "0.16" }, haloG);
+  E("stop", { offset: "0.55", "stop-color": "#F5C76B", "stop-opacity": "0.05" }, haloG);
+  E("stop", { offset: "1", "stop-color": "#F5C76B", "stop-opacity": "0" }, haloG);
+  var h7G = E("linearGradient", { id: "h7fill", x1: "0", y1: "0", x2: "0", y2: "1" }, defs);
+  E("stop", { offset: "0", "stop-color": "#F5C76B", "stop-opacity": "0.42" }, h7G);
+  E("stop", { offset: "1", "stop-color": "#C9A35F", "stop-opacity": "0.12" }, h7G);
+  var satG = E("radialGradient", { id: "sat", cx: "0.35", cy: "0.3", r: "0.85" }, defs);
+  E("stop", { offset: "0", "stop-color": "#FFF3D2" }, satG);
+  E("stop", { offset: "0.45", "stop-color": "#F0C36C" }, satG);
+  E("stop", { offset: "1", "stop-color": "#B47B2A" }, satG);
+  var flt = E("filter", { id: "glow", x: "-60%", y: "-60%", width: "220%", height: "220%" }, defs);
+  E("feGaussianBlur", { stdDeviation: "10", result: "b" }, flt);
+  var fm = E("feMerge", null, flt);
+  E("feMergeNode", { "in": "b" }, fm);
+  E("feMergeNode", { "in": "SourceGraphic" }, fm);
+
+  E("circle", { cx: 540, cy: 930, r: 640, fill: "url(#halo)" });
+
+  /* ---------- kundli (520-space, scaled 1.5x, top-left at 150,540) ---------- */
+  var chart = E("g", { transform: "translate(150,540) scale(1.5)" });
+  var h7fill = E("polygon", { points: "260,520 130,390 260,260 390,390", fill: "url(#h7fill)", opacity: 0 }, chart);
+
+  var strokes = [];
+  function strokeEl(tag, attrs, delay) {
+    var a = { pathLength: "1", "stroke-dasharray": "1", "stroke-dashoffset": "1", fill: "none" };
+    for (var k in attrs) a[k] = attrs[k];
+    var e = E(tag, a, chart);
+    strokes.push({ e: e, delay: delay || 0 });
+    return e;
+  }
+  strokeEl("rect", { x: 0, y: 0, width: 520, height: 520, rx: 2, stroke: "#C9A35F", "stroke-opacity": 0.6, "stroke-width": 2.6 }, 0);
+  E("rect", { x: 12, y: 12, width: 496, height: 496, fill: "none", stroke: "#C9A35F", "stroke-opacity": 0.28, "stroke-width": 1, "stroke-dasharray": "5 5" }, chart);
+  strokeEl("line", { x1: 0, y1: 0, x2: 520, y2: 520, stroke: "#C9A35F", "stroke-opacity": 0.5, "stroke-width": 1.5 }, 0.05);
+  strokeEl("line", { x1: 0, y1: 520, x2: 520, y2: 0, stroke: "#C9A35F", "stroke-opacity": 0.5, "stroke-width": 1.5 }, 0.05);
+  strokeEl("polygon", { points: "260,0 520,260 260,520 0,260", stroke: "#E8C57E", "stroke-opacity": 0.72, "stroke-width": 2 }, 0.1);
+
+  [[0, 0], [520, 0], [0, 520], [520, 520]].forEach(function (c) {
+    E("circle", { cx: c[0], cy: c[1], r: 7, fill: "#F5C76B", opacity: 0.9 }, chart);
+    E("circle", { cx: c[0], cy: c[1], r: 2.6, fill: "#0B1026" }, chart);
+  });
+
+  var signPos = [[260, 234], [130, 108], [108, 130], [234, 264], [108, 390], [130, 412], [260, 294], [390, 412], [412, 390], [286, 264], [412, 130], [390, 108]];
+  var signNum = [1, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
+  var signs = E("g", { opacity: 0 }, chart);
+  signPos.forEach(function (p, i) {
+    E("text", { x: p[0], y: p[1], "text-anchor": "middle", "dominant-baseline": "central", "font-family": "'IBM Plex Sans',sans-serif", "font-weight": 600, "font-size": 14, fill: "#D9B877", "fill-opacity": 0.62 }, signs, String(signNum[i]));
+  });
+
+  var h7stroke = E("polygon", { points: "260,520 130,390 260,260 390,390", fill: "none", stroke: "#F5C76B", "stroke-width": 2.2, "stroke-linejoin": "round", opacity: 0 }, chart);
+
+  var asc = E("g", { opacity: 0 }, chart);
+  var ascG = E("g", { transform: "translate(260,128)" }, asc);
+  E("rect", { x: -30, y: -14, width: 60, height: 28, rx: 14, fill: "#F5C76B", "fill-opacity": 0.14, stroke: "#F5C76B", "stroke-opacity": 0.55, "stroke-width": 1.2 }, ascG);
+  E("text", { x: 0, y: 0.8, "text-anchor": "middle", "dominant-baseline": "central", "font-family": "'IBM Plex Sans',sans-serif", "font-weight": 600, "font-size": 14, "letter-spacing": 1.2, fill: "#F5C76B" }, ascG, "ASC");
+
+  var GF = "'Noto Sans Symbols 2','DejaVu Sans','Segoe UI Symbol',sans-serif";
+  var planets = [
+    { g: "\u2643", col: "#FBBF24", x: 130, y: 45 },
+    { g: "\u263D", col: "#E2E8F0", x: 125, y: 260 },
+    { g: "\u2642", col: "#F87171", x: 52, y: 390 },
+    { g: "\u260B", col: "#CBD5E1", x: 468, y: 390 },
+    { g: "\u2640", col: "#F472B6", x: 366, y: 260 },
+    { g: "\u263F", col: "#34D399", x: 423, y: 260 },
+    { g: "\u2609", col: "#F59E0B", x: 468, y: 130 },
+    { g: "\u260A", col: "#C084FC", x: 390, y: 45 }
+  ];
+  var chips = planets.map(function (p, i) {
+    var g = E("g", { opacity: 0 }, chart);
+    var inner = E("g", {}, g);
+    E("rect", { x: -24, y: -19, width: 48, height: 38, rx: 10, fill: p.col, "fill-opacity": 0.14, stroke: p.col, "stroke-opacity": 0.5, "stroke-width": 1.3 }, inner);
+    E("text", { x: 0, y: 1.5, "text-anchor": "middle", "dominant-baseline": "central", "font-family": GF, "font-size": 27, fill: p.col }, inner, p.g);
+    return { g: g, inner: inner, i: i };
+  });
+
+  /* ---------- orbit, trail, saturn ---------- */
+  var CX = 540, CY = 930, R = 428, H7P = [540, 1128];
+  var orbit = E("g", { opacity: 0 });
+  E("circle", { cx: CX, cy: CY, r: R, fill: "none", stroke: "#C9A35F", "stroke-opacity": 0.3, "stroke-width": 1.6 }, orbit);
+  for (var i = 0; i < 12; i++) {
+    var a = i * 30 * Math.PI / 180;
+    E("line", { x1: CX + (R - 9) * Math.cos(a), y1: CY + (R - 9) * Math.sin(a), x2: CX + (R + 9) * Math.cos(a), y2: CY + (R + 9) * Math.sin(a), stroke: "#E8C57E", "stroke-opacity": 0.42, "stroke-width": 1.6 }, orbit);
+  }
+  var beadA = E("circle", { r: 6.5, fill: "#E8C57E", opacity: 0.55 }, orbit);
+  var beadB = E("circle", { r: 4.5, fill: "#E8C57E", opacity: 0.42 }, orbit);
+  var trail = E("path", { fill: "none", stroke: "#F5C76B", "stroke-opacity": 0.55, "stroke-width": 4, "stroke-linecap": "round" }, orbit);
+
+  var ripple = E("circle", { cx: H7P[0], cy: H7P[1], r: 60, fill: "none", stroke: "#F5C76B", "stroke-width": 2, opacity: 0 });
+
+  var sat = E("g", { filter: "url(#glow)", opacity: 0 });
+  var satInner = E("g", {}, sat);
+  E("rect", { x: -43, y: -34, width: 86, height: 68, rx: 16, fill: "url(#sat)", stroke: "#FFE4A8", "stroke-opacity": 0.85, "stroke-width": 1.6 }, satInner);
+  E("text", { x: 0, y: 2, "text-anchor": "middle", "dominant-baseline": "central", "font-family": GF, "font-size": 54, fill: "#241505" }, satInner, "\u2644");
+
+  function arcPath(a0, a1) {
+    var x0 = CX + R * Math.cos(a0 * Math.PI / 180), y0 = CY + R * Math.sin(a0 * Math.PI / 180);
+    var x1 = CX + R * Math.cos(a1 * Math.PI / 180), y1 = CY + R * Math.sin(a1 * Math.PI / 180);
+    var large = (a1 - a0) > 180 ? 1 : 0;
+    return "M " + x0.toFixed(1) + " " + y0.toFixed(1) + " A " + R + " " + R + " 0 " + large + " 1 " + x1.toFixed(1) + " " + y1.toFixed(1);
+  }
+  function bez(u, p0, p1, p2) {
+    var m = 1 - u;
+    return [m * m * p0[0] + 2 * m * u * p1[0] + u * u * p2[0], m * m * p0[1] + 2 * m * u * p1[1] + u * u * p2[1]];
+  }
+
+  var DUR = 8, tOrb0 = 0.95, tOrb1 = 3.30, tLand1 = 3.92;
+
+  function render(t) {
+    strokes.forEach(function (s) {
+      var u = easeOut(clamp((t - 0.15 - s.delay) / 0.9));
+      s.e.setAttribute("stroke-dashoffset", (1 - u).toFixed(4));
+    });
+
+    signs.setAttribute("opacity", easeOut(clamp((t - 0.55) / 0.45)).toFixed(3));
+    asc.setAttribute("opacity", easeOut(clamp((t - 0.55) / 0.3)).toFixed(3));
+    chips.forEach(function (c) {
+      var p = clamp((t - 0.72 - c.i * 0.1) / 0.34);
+      c.g.setAttribute("opacity", clamp(p * 2.2).toFixed(3));
+      var s = 0.45 + 0.55 * backOut(p);
+      c.inner.setAttribute("transform", "translate(" + planets[c.i].x + "," + planets[c.i].y + ") scale(" + s.toFixed(3) + ")");
+    });
+
+    orbit.setAttribute("opacity", easeOut(clamp((t - 0.25) / 0.6)).toFixed(3));
+    var ba = (-30 + t * 13) * Math.PI / 180, bb = (150 + t * 8.5) * Math.PI / 180;
+    beadA.setAttribute("cx", (CX + R * Math.cos(ba)).toFixed(1));
+    beadA.setAttribute("cy", (CY + R * Math.sin(ba)).toFixed(1));
+    beadB.setAttribute("cx", (CX + R * Math.cos(bb)).toFixed(1));
+    beadB.setAttribute("cy", (CY + R * Math.sin(bb)).toFixed(1));
+
+    var sx = CX, sy = CY - R, sc = 0.86, sop = 0, trailA = -90, trailOp = 0;
+    if (t < tOrb0) {
+      sop = clamp((t - 0.62) / 0.3);
+    } else if (t < tOrb1) {
+      var u = easeIO((t - tOrb0) / (tOrb1 - tOrb0));
+      var ang = -90 + 180 * u;
+      sx = CX + R * Math.cos(ang * Math.PI / 180);
+      sy = CY + R * Math.sin(ang * Math.PI / 180);
+      sop = 1; trailA = ang; trailOp = 1;
+    } else if (t < tLand1) {
+      var ul = easeIO((t - tOrb1) / (tLand1 - tOrb1));
+      var pt = bez(ul, [CX, CY + R], [676, 1252], H7P);
+      sx = pt[0]; sy = pt[1]; sc = 0.86 + 0.14 * ul; sop = 1; trailA = 90; trailOp = 1 - ul;
+    } else {
+      sx = H7P[0]; sy = H7P[1]; sc = 1; sop = 1; trailA = 90; trailOp = Math.max(0, 1 - (t - tLand1) / 0.62);
+    }
+    sat.setAttribute("opacity", sop.toFixed(3));
+    satInner.setAttribute("transform", "translate(" + sx.toFixed(1) + "," + sy.toFixed(1) + ") scale(" + sc.toFixed(3) + ")");
+    if (trailOp > 0.01 && trailA > -89.5) {
+      trail.setAttribute("d", arcPath(-90, trailA));
+      trail.setAttribute("opacity", trailOp.toFixed(3));
+    } else {
+      trail.setAttribute("opacity", "0");
+    }
+
+    var gIn = easeOut(clamp((t - 3.55) / 0.45));
+    var pulse = t > 3.95 ? (0.86 + 0.14 * Math.cos(2 * Math.PI * (t - 3.95) / 1.6)) : 1;
+    h7fill.setAttribute("opacity", (gIn * 0.9 * pulse).toFixed(3));
+    h7stroke.setAttribute("opacity", (gIn * pulse).toFixed(3));
+    if (t > tLand1) {
+      var ph = ((t - tLand1) % 1.5) / 1.5;
+      ripple.setAttribute("r", (58 + 70 * ph).toFixed(1));
+      ripple.setAttribute("opacity", ((1 - ph) * 0.55 * clamp((t - tLand1) / 0.15)).toFixed(3));
+    } else {
+      ripple.setAttribute("opacity", "0");
+    }
+  }
+
+  /* Debug hook: __reel.pauseAt(4.6) freezes the scene at a given second. */
+  var stopped = false;
+  function pauseAt(t) {
+    stopped = true;
+    render(t);
+    document.getAnimations().forEach(function (an) {
+      try { an.pause(); an.currentTime = t * 1000; } catch (e) {}
+    });
+  }
+  window.__reel = { DUR: DUR, render: render, pauseAt: pauseAt };
+
+  var q = new URLSearchParams(location.search);
+  if (q.has("t")) {
+    pauseAt(parseFloat(q.get("t")) || 0);
+  } else {
+    var t0 = performance.now();
+    (function loop(now) {
+      if (stopped) return;
+      var t = ((now - t0) / 1000) % DUR;
+      render(t);
+      requestAnimationFrame(loop);
+    })(t0);
+  }
+})();
+</script>
+</body>
+</html>

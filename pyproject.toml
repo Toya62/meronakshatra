@@ -1,7 +1,7 @@
 [project]
-name = "nakshatra"
+name = "meronakshatra"
 version = "0.1.0"
-description = "Vedic Astrology AI Engine - Swiss Ephemeris birth charts, Vimshottari dashas, Shodashavarga, Ashtakavarga, Shadbala, and Gochar transits"
+description = "Mero Nakshatra - Vedic Astrology AI Engine (Swiss Ephemeris birth charts, Vimshottari dashas, Shodashavarga, Ashtakavarga, Shadbala, and Gochar transits)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0"

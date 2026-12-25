@@ -1,5 +1,5 @@
 ---
-title: Nakshatra
+title: Mero Nakshatra
 emoji: 🪐
 colorFrom: indigo
 colorTo: yellow
@@ -10,7 +10,7 @@ pinned: false
 license: agpl-3.0
 ---
 
-# Nakshatra - Vedic Astrology AI Engine
+# Mero Nakshatra - Vedic Astrology AI Engine
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
@@ -18,7 +18,7 @@ license: agpl-3.0
 [![Engine: Swiss Ephemeris](https://img.shields.io/badge/engine-Swiss%20Ephemeris-blue.svg)](https://www.astro.com/swisseph/)
 [![Hugging Face Space](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Space%20Live-yellow)](https://toya62-nakshatra.hf.space)
 
-**Nakshatra** (नक्षत्र) is a high-precision, production-grade Vedic astrology calculation and AI consultation engine. Powered by **Swiss Ephemeris** (`pyswisseph`) through `mayaastrolib` for sub-second, arcsecond-level astronomical accuracy, it provides birth charts (Kundali), Vimshottari dashas, divisional charts (Shodashavarga), Ashtakavarga, Shadbala, and Gochar transits as structured JSON via FastAPI REST API, Next.js web application, Gradio UI, Model Context Protocol (MCP) server, CLI, and Python library.
+**Mero Nakshatra** (मेरो नक्षत्र) is a high-precision, production-grade Vedic astrology calculation and AI consultation engine. Live at [meronakshatra.tech](https://meronakshatra.tech). Powered by **Swiss Ephemeris** (`pyswisseph`) through `mayaastrolib` for sub-second, arcsecond-level astronomical accuracy, it provides birth charts (Kundali), Vimshottari dashas, divisional charts (Shodashavarga), Ashtakavarga, Shadbala, and Gochar transits as structured JSON via FastAPI REST API, Next.js web application, Gradio UI, Model Context Protocol (MCP) server, CLI, and Python library.
 
 ---
 
@@ -135,8 +135,8 @@ license: agpl-3.0
 
 ```bash
 # Clone the repository
-git clone https://github.com/Toya62/nakshatra.git
-cd nakshatra
+git clone https://github.com/Toya62/meronakshatra.git
+cd meronakshatra
 
 # Create and activate virtual environment
 python3 -m venv .venv

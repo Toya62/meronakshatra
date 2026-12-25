@@ -615,6 +615,8 @@ else:
     cors_origins = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "https://meronakshatra.tech",
+        "https://www.meronakshatra.tech",
         "https://nakshatra-light.duckdns.org",
         "https://toya62-nakshatra.hf.space",
     ]
@@ -2448,7 +2450,7 @@ def auth_password_forgot(
     store.create_password_reset(
         user.id, token_hash, time.time() + 1800, tenant_id=tenant.tenant_id
     )
-    app_base = os.environ.get("APP_BASE_URL", "https://nakshatra-light.duckdns.org").rstrip("/")
+    app_base = os.environ.get("APP_BASE_URL", "https://meronakshatra.tech").rstrip("/")
     reset_url = f"{app_base}/?reset_token={token}"
     background.add_task(_send_reset_email_safely, user.email, reset_url)
     return generic

@@ -32,7 +32,7 @@ jobs:
             docker compose up -d --remove-orphans
             docker image prune -f
             echo "Waiting for backend health..."
-            for i in $(seq 1 15); do
+            for i in $(seq 1 45); do
               if docker exec nakshatra-backend python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/health')" >/dev/null 2>&1; then
                 echo "Backend healthy!"
                 exit 0

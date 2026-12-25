@@ -1,5 +1,9 @@
-nakshatra-light.duckdns.org {
+meronakshatra.tech, nakshatra-light.duckdns.org {
     reverse_proxy frontend:3000
+}
+
+www.meronakshatra.tech {
+    redir https://meronakshatra.tech{uri} permanent
 }
 
 karriere-pipeline.duckdns.org {

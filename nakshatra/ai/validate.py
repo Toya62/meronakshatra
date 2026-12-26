@@ -329,6 +329,33 @@ def _find_all(pattern: str, sentence: str) -> list[tuple[int, str]]:
     return [(m.start(), m.group(0)) for m in re.finditer(pattern, sentence)]
 
 
+_SIGN_BEFORE_LAGNA_RE = re.compile(
+    r"\b(?:" + "|".join(SIGNS) + r")\s*$", re.IGNORECASE
+)
+_LAGNA_PLACEMENT_AFTER_RE = re.compile(
+    r"^\s*[:,]?\s*(?:is|in|at|sign|falls|lies|placed|sits|occupies|rises|rising)\b",
+    re.IGNORECASE,
+)
+_SIGN_AFTER_LAGNA_RE = re.compile(
+    r"^\s*[:,]\s*(?:the\s+)?(?:sign\s+)?(?:" + "|".join(SIGNS) + r")\b",
+    re.IGNORECASE,
+)
+
+
+def _lagna_is_placement(sentence: str, start: int, end: int) -> bool:
+    """True only when Lagna/Ascendant is used as a placement subject.
+
+    "Virgo ascendant" and "Lagna is in Leo" are ascendant claims. "Lagna lord",
+    "lord of Lagna" and "Acts as Lagna and 10th lord" name a house or role, so
+    they must not be read as a claim that the Ascendant sits in a house.
+    """
+    after = sentence[end:end + 28]
+    before = sentence[max(0, start - 28):start]
+    if _LAGNA_PLACEMENT_AFTER_RE.match(after) or _SIGN_AFTER_LAGNA_RE.match(after):
+        return True
+    return bool(_SIGN_BEFORE_LAGNA_RE.search(before))
+
+
 def _planet_mentions(sentence: str) -> list[tuple[int, str]]:
     """(position, canonical planet name) for every planet mention."""
     mentions: list[tuple[int, str]] = []
@@ -344,10 +371,20 @@ def _planet_mentions(sentence: str) -> list[tuple[int, str]]:
             mentions.append((idx, planet))
             start = idx + len(dev)
     # Lagna / Ascendant as a pseudo-planet (sign claim only, house is 1).
-    for m in re.finditer(r"\b(?:Lagna|Ascendant)\b", sentence):
-        mentions.append((m.start(), "Lagna"))
+    # Case-insensitive so "Virgo ascendant" in lowercase prose still owns
+    # the sign instead of attaching it to the next planet mentioned.
+    for m in re.finditer(r"\b(?:Lagna|Ascendant)\b", sentence, re.IGNORECASE):
+        if _lagna_is_placement(sentence, m.start(), m.end()):
+            mentions.append((m.start(), "Lagna"))
     mentions.sort()
     return mentions
+
+
+_TRANSIT_SENTENCE_RE = re.compile(
+    r"\b(?:transit|transits|transiting|transited|gochar|gochara|enters|entering"
+    r"|passes through|passing through)\b",
+    re.IGNORECASE,
+)
 
 
 def _sign_mentions(sentence: str) -> list[tuple[int, str]]:
@@ -416,6 +453,11 @@ def _check_placements(answer: str, facts: _ChartFacts,
     for sentence in _sentences(answer):
         planets = _planet_mentions(sentence)
         if not planets:
+            continue
+        # Transit/Gochar statements describe the moving sky, not natal
+        # placements. Checking them against natal positions deleted valid
+        # sentences such as "Jupiter transits Cancer in January 2027".
+        if _TRANSIT_SENTENCE_RE.search(sentence):
             continue
         houses = [(m.start(), int(m.group(1) or m.group(2)))
                   for m in _HOUSE_RE.finditer(sentence)]

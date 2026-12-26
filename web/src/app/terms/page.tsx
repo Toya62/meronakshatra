@@ -112,7 +112,7 @@ export default function TermsPage() {
         </p>
 
         <p style={{ marginTop: "24px", fontSize: "var(--type-small)" }}>
-          See also the <a href="/privacy" style={linkStyle}>Privacy Policy</a>.
+          See also the <Link href="/privacy" style={linkStyle}>Privacy Policy</Link>.
         </p>
       </article>
     </main>

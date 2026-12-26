@@ -14,7 +14,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+_MAX_SAVED_CHARTS_PER_USER = 50
+_MAX_SAVED_CHART_JSON_BYTES = 16384
 
 TierType = Literal["free", "pro"]
 UsageTierType = Literal["guest", "free", "pro"]
@@ -71,6 +74,9 @@ class UserRecord(BaseModel):
     provider: ProviderType
     role: RoleType = "client"
     created_at: str
+    # Epoch seconds before which issued access tokens are revoked. Excluded
+    # from model_dump() so it never leaves the server.
+    tokens_valid_after: float = Field(default=0.0, exclude=True)
 
 
 class UsageStatus(BaseModel):
@@ -135,6 +141,7 @@ class AuthStore:
                     tier TEXT NOT NULL DEFAULT 'free',
                     role TEXT NOT NULL DEFAULT 'client',
                     stripe_customer_id TEXT,
+                    tokens_valid_after REAL NOT NULL DEFAULT 0,
                     created_at TEXT NOT NULL,
                     UNIQUE(tenant_id, email)
                 );
@@ -185,6 +192,10 @@ class AuthStore:
             columns = {row["name"] for row in conn.execute("PRAGMA table_info(users)")}
             if "role" not in columns:
                 conn.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'client'")
+            if "tokens_valid_after" not in columns:
+                conn.execute(
+                    "ALTER TABLE users ADD COLUMN tokens_valid_after REAL NOT NULL DEFAULT 0"
+                )
 
     @staticmethod
     def _row_to_user(row: sqlite3.Row) -> UserRecord:
@@ -193,6 +204,10 @@ class AuthStore:
         keys = row.keys()
         raw_role = row["role"] if "role" in keys else "client"
         role_val: RoleType = "astrologer" if raw_role == "astrologer" else "client"
+        try:
+            tokens_valid_after = float(row["tokens_valid_after"] or 0.0) if "tokens_valid_after" in keys else 0.0
+        except (TypeError, ValueError):
+            tokens_valid_after = 0.0
         return UserRecord(
             id=str(row["id"]),
             tenant_id=str(row["tenant_id"]),
@@ -202,6 +217,7 @@ class AuthStore:
             provider=prov_val,
             role=role_val,
             created_at=str(row["created_at"]),
+            tokens_valid_after=tokens_valid_after,
         )
 
     def create_user(
@@ -253,10 +269,29 @@ class AuthStore:
                 (tenant_id, google_sub, norm_email),
             ).fetchone()
             if existing is not None:
-                conn.execute(
-                    "UPDATE users SET google_sub = ?, name = COALESCE(NULLIF(?, ''), name), provider = 'google' WHERE id = ?",
-                    (google_sub, clean_name, existing["id"]),
-                )
+                existing_sub = str(existing["google_sub"] or "").strip()
+                if existing_sub and existing_sub != google_sub:
+                    raise ValueError("This email is linked to a different Google account.")
+                if existing_sub == google_sub and str(existing["provider"]) == "google":
+                    # Normal repeat Google sign-in: keep existing sessions valid.
+                    conn.execute(
+                        "UPDATE users SET name = COALESCE(NULLIF(?, ''), name) WHERE id = ?",
+                        (clean_name, existing["id"]),
+                    )
+                else:
+                    # First Google link for this account. Clear any password
+                    # that someone else could have registered for this email,
+                    # and revoke sessions issued before the link.
+                    conn.execute(
+                        """
+                        UPDATE users
+                        SET google_sub = ?, name = COALESCE(NULLIF(?, ''), name),
+                            provider = 'google', password_hash = NULL,
+                            tokens_valid_after = ?
+                        WHERE id = ?
+                        """,
+                        (google_sub, clean_name, time.time(), existing["id"]),
+                    )
                 row = conn.execute("SELECT * FROM users WHERE id = ?", (existing["id"],)).fetchone()
                 assert row is not None
                 return self._row_to_user(row)
@@ -478,6 +513,19 @@ class AuthStore:
             )
             return cur.rowcount > 0
 
+    def get_feedback_owner(
+        self, message_id: str, tenant_id: str = "default"
+    ) -> tuple[bool, str | None]:
+        """Return (exists, user_id) for one feedback row, for ownership checks."""
+        with self._lock, self._connect() as conn:
+            row = conn.execute(
+                "SELECT user_id FROM feedback WHERE tenant_id = ? AND message_id = ?",
+                (tenant_id, message_id),
+            ).fetchone()
+        if row is None:
+            return False, None
+        return True, (str(row["user_id"]) if row["user_id"] else None)
+
     def list_feedback(
         self, tenant_id: str | None = None, limit: int = 100
     ) -> list[FeedbackRecord]:
@@ -578,8 +626,12 @@ class AuthStore:
                 conn.execute("COMMIT")
                 return False
             conn.execute(
-                "UPDATE users SET password_hash = ? WHERE id = ? AND tenant_id = ?",
-                (pw_hash, row["user_id"], row["tenant_id"]),
+                """
+                UPDATE users
+                SET password_hash = ?, tokens_valid_after = ?
+                WHERE id = ? AND tenant_id = ?
+                """,
+                (pw_hash, now, row["user_id"], row["tenant_id"]),
             )
             conn.execute(
                 "UPDATE password_resets SET used_at = ? WHERE token_hash = ?",
@@ -605,9 +657,9 @@ class AuthStore:
         )
 
     def consume_ai_quota(
-        self, subject_key: str, tier: UsageTierType
+        self, subject_key: str, tier: UsageTierType, limit: int | None = None
     ) -> tuple[bool, UsageStatus]:
-        limit = _daily_limit_for_tier(tier)
+        daily_limit = _daily_limit_for_tier(tier) if limit is None else max(0, int(limit))
         day = _utc_day()
         with self._lock, self._connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
@@ -616,10 +668,10 @@ class AuthStore:
                 (subject_key, day),
             ).fetchone()
             used = int(row["count"]) if row is not None else 0
-            if used >= limit:
+            if used >= daily_limit:
                 conn.execute("COMMIT")
                 return False, UsageStatus(
-                    tier=tier, used_today=used, daily_limit=limit, remaining=0
+                    tier=tier, used_today=used, daily_limit=daily_limit, remaining=0
                 )
             new_used = used + 1
             conn.execute(
@@ -634,8 +686,8 @@ class AuthStore:
         return True, UsageStatus(
             tier=tier,
             used_today=new_used,
-            daily_limit=limit,
-            remaining=max(0, limit - new_used),
+            daily_limit=daily_limit,
+            remaining=max(0, daily_limit - new_used),
         )
 
     def list_saved_charts(
@@ -679,7 +731,15 @@ class AuthStore:
         cid = str(uuid.uuid4())
         now_iso = datetime.now(timezone.utc).isoformat()
         birth_json = json.dumps(birth, sort_keys=True)
+        if len(birth_json.encode("utf-8")) > _MAX_SAVED_CHART_JSON_BYTES:
+            raise ValueError("Saved chart data is too large.")
         with self._lock, self._connect() as conn:
+            count_row = conn.execute(
+                "SELECT COUNT(*) AS n FROM saved_charts WHERE tenant_id = ? AND user_id = ?",
+                (tenant_id, user_id),
+            ).fetchone()
+            if count_row is not None and int(count_row["n"]) >= _MAX_SAVED_CHARTS_PER_USER:
+                raise ValueError("Saved chart limit reached.")
             conn.execute(
                 """
                 INSERT INTO saved_charts (id, tenant_id, user_id, label, birth_json, created_at)

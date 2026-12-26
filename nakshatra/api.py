@@ -128,6 +128,15 @@ _ai_obs_logger = logging.getLogger("nakshatra.ai.observability")
 
 SUPPORTED_FORMATS = ("json", "table", "markdown", "csv", "diagram")
 
+# Request bounds for AI and account payloads. Generous enough for real use
+# (a full chart model_dump is about 205 KB) while blocking unbounded bodies.
+_MAX_AI_QUESTION_CHARS = 4000
+_MAX_CHAT_HISTORY_MESSAGES = 20
+_MAX_SESSION_ID_CHARS = 128
+_MAX_BIRTH_CONTEXT_BYTES = 512 * 1024
+_MAX_ACK_SNAPSHOT_BYTES = 4096
+_DEFAULT_FREE_USER_IP_DAILY_LIMIT = 25
+
 FORMAT_CONTENT_TYPES = {
     "json": "application/json",
     "table": "text/plain; charset=utf-8",
@@ -507,13 +516,17 @@ class ChatMessage(BaseModel):
     """A single message in the conversation history."""
 
     role: Literal["user", "assistant"] = Field(..., description="Message role")
-    content: str = Field(..., min_length=1, description="Message content")
+    content: str = Field(
+        ..., min_length=1, max_length=_MAX_AI_QUESTION_CHARS, description="Message content"
+    )
 
 
 class RAGAskRequest(BaseModel):
     """Consultation question request."""
 
-    question: str = Field(..., min_length=1, description="Consultation question")
+    question: str = Field(
+        ..., min_length=1, max_length=_MAX_AI_QUESTION_CHARS, description="Consultation question"
+    )
     index_dir: str = Field("index", description="Index directory to query")
     top_k: int = Field(5, ge=1, le=20, description="References to retrieve")
     birth: ChartRequest | None = Field(None, description="Optional natal chart context")
@@ -523,10 +536,14 @@ class RAGAskRequest(BaseModel):
     # Multi-turn conversation history (last 10 exchanges max, oldest first).
     # Each message has role ("user" | "assistant") and content.
     chat_history: list[ChatMessage] = Field(
-        default_factory=list, description="Previous conversation messages"
+        default_factory=list,
+        max_length=_MAX_CHAT_HISTORY_MESSAGES,
+        description="Previous conversation messages",
     )
     session_id: str | None = Field(
-        None, description="Optional client session ID for server-side conversation memory"
+        None,
+        max_length=_MAX_SESSION_ID_CHARS,
+        description="Optional client session ID for server-side conversation memory",
     )
     # Task 13 step 8: only "en"/"ne" are accepted. Anything else is a
     # validation error, surfaced as 400 by the handler below instead of
@@ -537,6 +554,21 @@ class RAGAskRequest(BaseModel):
     ui_mode: Literal["markdown", "openui"] = Field(
         "markdown", description="Response format: 'markdown' or 'openui'"
     )
+
+    @field_validator("birth_context")
+    @classmethod
+    def validate_birth_context_size(
+        cls, value: dict[str, Any] | None
+    ) -> dict[str, Any] | None:
+        if value is None:
+            return value
+        try:
+            size = len(json.dumps(value, default=str).encode("utf-8"))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("birth_context must be JSON serializable") from exc
+        if size > _MAX_BIRTH_CONTEXT_BYTES:
+            raise ValueError("birth_context is too large")
+        return value
 
 
 class RAGAskResponse(BaseModel):
@@ -909,20 +941,28 @@ async def create_chart_get(
             status_code=422,
             detail=f"Unsupported format '{format}'. Use one of: {', '.join(SUPPORTED_FORMATS)}",
         )
-    request = ChartRequest(
-        year=year,
-        month=month,
-        day=day,
-        hour=hour,
-        minute=minute,
-        second=second,
-        latitude=latitude,
-        longitude=longitude,
-        timezone=timezone,
-        place_name=place_name,
-        ayanamsa=ayanamsa,
-        house_system=house_system,
-    )
+    try:
+        request = ChartRequest(
+            year=year,
+            month=month,
+            day=day,
+            hour=hour,
+            minute=minute,
+            second=second,
+            latitude=latitude,
+            longitude=longitude,
+            timezone=timezone,
+            place_name=place_name,
+            ayanamsa=ayanamsa,
+            house_system=house_system,
+        )
+    except ValueError as exc:
+        # Validation errors (for example Feb 31 or an unknown timezone) are
+        # client errors. Return 422 instead of letting them become a 500.
+        details = getattr(exc, "errors", None)
+        if callable(details):
+            raise RequestValidationError(details()) from exc
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return await create_chart(request, format=format)
 
 
@@ -1733,10 +1773,15 @@ def _require_rag_access(x_api_key: str | None, x_admin_key: str | None) -> None:
     see the step-8 report. When ``RAG_API_KEY`` is set, either
     ``X-API-Key`` or ``X-Admin-Key`` matching it is accepted.
     """
-    required = os.environ.get("RAG_API_KEY")
+    required = (os.environ.get("RAG_API_KEY") or "").strip()
     if not required:
         return
-    if x_api_key != required and x_admin_key != required:
+    required_bytes = required.encode("utf-8")
+    api_ok = bool(x_api_key) and hmac.compare_digest(str(x_api_key).encode("utf-8"), required_bytes)
+    admin_ok = bool(x_admin_key) and hmac.compare_digest(
+        str(x_admin_key).encode("utf-8"), required_bytes
+    )
+    if not (api_ok or admin_ok):
         raise HTTPException(status_code=401, detail="Unauthorized: Invalid or missing X-API-Key")
 
 
@@ -1753,18 +1798,25 @@ async def rag_ingest(
     writes the index to index_dir. Embedding vectors are built when
     sentence-transformers is installed; otherwise the index is BM25-only.
     """
-    admin_key = os.environ.get("ADMIN_API_KEY") or os.environ.get("NAKSHATRA_ADMIN_KEY")
-    is_prod = os.environ.get("ENVIRONMENT", "").lower() in ("production", "prod")
+    admin_key = (
+        os.environ.get("ADMIN_API_KEY") or os.environ.get("NAKSHATRA_ADMIN_KEY") or ""
+    ).strip()
+    environment = os.environ.get("ENVIRONMENT", "").strip().lower()
 
     if admin_key:
-        if x_admin_key != admin_key:
+        provided = (x_admin_key or "").strip()
+        if not provided or not hmac.compare_digest(
+            provided.encode("utf-8"), admin_key.encode("utf-8")
+        ):
             raise HTTPException(
                 status_code=401, detail="Unauthorized: Invalid or missing X-Admin-Key"
             )
-    elif is_prod:
+    elif environment not in ("development", "dev", "test"):
+        # Fail closed: without ADMIN_API_KEY, ingestion is allowed only in an
+        # explicitly configured development or test environment.
         raise HTTPException(
             status_code=403,
-            detail="Ingestion endpoint disabled in production without ADMIN_API_KEY configured",
+            detail="Ingestion endpoint disabled. Set ADMIN_API_KEY on the server.",
         )
 
     _validate_safe_path(request.corpus_dir, "corpus_dir")
@@ -1818,9 +1870,19 @@ def get_optional_user(
         return None
     from nakshatra import auth_store as auth_store_mod
 
-    return auth_store_mod.default_auth_store.get_user(
+    user = auth_store_mod.default_auth_store.get_user(
         str(claims["sub"]), tenant_id=tenant.tenant_id
     )
+    if user is None:
+        return None
+    # Reject tokens issued before the last password reset or Google link.
+    try:
+        issued_at = float(claims.get("iat", 0) or 0)
+    except (TypeError, ValueError):
+        return None
+    if user.tokens_valid_after and issued_at < user.tokens_valid_after:
+        return None
+    return user
 
 
 def _subject_key_and_tier(
@@ -1831,13 +1893,23 @@ def _subject_key_and_tier(
     return f"{tenant.tenant_id}:guest:{_client_ip_from_request(http_request)}", "guest"
 
 
+def _free_user_ip_daily_limit() -> int:
+    """Per-IP daily AI cap for free signed-in accounts (blocks account farming)."""
+    raw = os.environ.get("FREE_USER_IP_DAILY_LIMIT", str(_DEFAULT_FREE_USER_IP_DAILY_LIMIT))
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return _DEFAULT_FREE_USER_IP_DAILY_LIMIT
+
+
 def _consume_ai_quota_or_429(
     http_request: Request, tenant: TenantContext, user: UserRecord | None
 ) -> UsageStatus:
     from nakshatra import auth_store as auth_store_mod
 
+    store = auth_store_mod.default_auth_store
     subject_key, tier = _subject_key_and_tier(http_request, tenant, user)
-    ok, status = auth_store_mod.default_auth_store.consume_ai_quota(
+    ok, status = store.consume_ai_quota(
         subject_key, tier  # type: ignore[arg-type]
     )
     if not ok:
@@ -1848,22 +1920,37 @@ def _consume_ai_quota_or_429(
                 "Sign in or upgrade to Pro to continue."
             ),
         )
+    if user is not None and user.tier == "free":
+        # Free accounts are inexpensive to create, so count each network too:
+        # registering many accounts must not multiply the free daily quota.
+        ip_limit = _free_user_ip_daily_limit()
+        if ip_limit > 0:
+            ip_key = f"{tenant.tenant_id}:free-ip:{_client_ip_from_request(http_request)}"
+            ip_ok, _ip_status = store.consume_ai_quota(ip_key, "free", limit=ip_limit)
+            if not ip_ok:
+                raise HTTPException(
+                    status_code=429,
+                    detail=(
+                        f"Daily AI consultation limit reached for this network ({ip_limit}/day). "
+                        "Please try again tomorrow."
+                    ),
+                )
     return status
 
 
 class RegisterRequest(BaseModel):
-    email: str
-    password: str
-    name: str = ""
+    email: str = Field(..., max_length=254)
+    password: str = Field(..., max_length=256)
+    name: str = Field("", max_length=100)
 
 
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    email: str = Field(..., max_length=254)
+    password: str = Field(..., max_length=256)
 
 
 class GoogleAuthRequest(BaseModel):
-    id_token: str
+    id_token: str = Field(..., max_length=8192)
 
 
 @app.get("/tenant/me", tags=["Tenancy & Auth"])
@@ -1928,12 +2015,17 @@ def auth_google(
         claims = verify_google_id_token(body.id_token)
     except ValueError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
-    user = auth_store_mod.default_auth_store.upsert_google_user(
-        email=claims["email"],
-        name=claims["name"],
-        google_sub=claims["sub"],
-        tenant_id=tenant.tenant_id,
-    )
+    try:
+        user = auth_store_mod.default_auth_store.upsert_google_user(
+            email=claims["email"],
+            name=claims["name"],
+            google_sub=claims["sub"],
+            tenant_id=tenant.tenant_id,
+        )
+    except ValueError as exc:
+        message = str(exc)
+        status_code = 409 if "different Google account" in message else 400
+        raise HTTPException(status_code=status_code, detail=message) from exc
     token = create_access_token(user)
     subject_key, tier = _subject_key_and_tier(http_request, tenant, user)
     usage = auth_store_mod.default_auth_store.get_usage_status(subject_key, tier)  # type: ignore[arg-type]
@@ -2002,9 +2094,12 @@ def create_user_chart(
         raise HTTPException(status_code=401, detail="Sign in required to save charts.")
     from nakshatra import auth_store as auth_store_mod
 
-    rec = auth_store_mod.default_auth_store.save_chart(
-        user.id, body.label, body.birth, tenant_id=tenant.tenant_id
-    )
+    try:
+        rec = auth_store_mod.default_auth_store.save_chart(
+            user.id, body.label, body.birth, tenant_id=tenant.tenant_id
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return rec.model_dump()
 
 
@@ -2502,8 +2597,15 @@ def submit_feedback(
     """Store a thumbs up or down for one answer. No question or answer text is stored."""
     from nakshatra import auth_store as auth_store_mod
 
-    auth_store_mod.default_auth_store.upsert_feedback(
-        body.message_id.strip(),
+    store = auth_store_mod.default_auth_store
+    message_id = body.message_id.strip()
+    exists, owner_id = store.get_feedback_owner(message_id, tenant_id=tenant.tenant_id)
+    if exists and owner_id is not None and (user is None or user.id != owner_id):
+        raise HTTPException(
+            status_code=403, detail="You can only change feedback for your own answer."
+        )
+    store.upsert_feedback(
+        message_id,
         body.rating,
         tenant_id=tenant.tenant_id,
         user_id=user.id if user is not None else None,
@@ -2517,13 +2619,19 @@ def submit_feedback(
 def delete_feedback(
     message_id: str,
     tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
 ) -> dict[str, bool]:
     """Remove a feedback rating when the user clicks the same thumb again."""
     from nakshatra import auth_store as auth_store_mod
 
-    deleted = auth_store_mod.default_auth_store.delete_feedback(
-        message_id[:128], tenant_id=tenant.tenant_id
-    )
+    store = auth_store_mod.default_auth_store
+    limited_id = message_id[:128]
+    exists, owner_id = store.get_feedback_owner(limited_id, tenant_id=tenant.tenant_id)
+    if exists and owner_id is not None and (user is None or user.id != owner_id):
+        raise HTTPException(
+            status_code=403, detail="You can only remove feedback for your own answer."
+        )
+    deleted = store.delete_feedback(limited_id, tenant_id=tenant.tenant_id)
     return {"success": deleted}
 
 
@@ -2917,29 +3025,50 @@ def _explain_with_llm(prompt: str, birth_context: dict[str, Any] | None = None) 
 
 class ProactiveAlertsRequest(BaseModel):
     birth: ChartRequest
-    session_id: str | None = None
+    session_id: str | None = Field(None, max_length=_MAX_SESSION_ID_CHARS)
 
 
 class RemedyPlanRequest(BaseModel):
     birth: ChartRequest
-    session_id: str | None = None
+    session_id: str | None = Field(None, max_length=_MAX_SESSION_ID_CHARS)
 
 
 class AlertsAcknowledgeRequest(BaseModel):
-    session_id: str
-    chart_hash: str = "default"
+    session_id: str = Field(..., min_length=1, max_length=_MAX_SESSION_ID_CHARS)
+    chart_hash: str = Field("default", max_length=_MAX_SESSION_ID_CHARS)
     snapshot: dict[str, Any]
+
+    @field_validator("snapshot")
+    @classmethod
+    def validate_snapshot_size(cls, value: dict[str, Any]) -> dict[str, Any]:
+        try:
+            size = len(json.dumps(value, default=str).encode("utf-8"))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("snapshot must be JSON serializable") from exc
+        if size > _MAX_ACK_SNAPSHOT_BYTES:
+            raise ValueError("snapshot is too large")
+        return value
 
 
 class MuhurthaFinderRequest(BaseModel):
-    event_type: str = Field(..., min_length=1)
+    event_type: str = Field(..., min_length=1, max_length=100)
     start_date: str = Field(..., description="YYYY-MM-DD start date")
     days: int = Field(7, ge=1, le=30)
     birth: ChartRequest
 
+    @field_validator("start_date")
+    @classmethod
+    def validate_start_date(cls, value: str) -> str:
+        raw = value.strip()
+        try:
+            datetime.strptime(raw, "%Y-%m-%d")
+        except ValueError as exc:
+            raise ValueError("start_date must be a valid date in YYYY-MM-DD format") from exc
+        return raw
+
 
 @app.post("/ai/alerts", tags=["AI Proactive"])
-async def ai_proactive_alerts(
+def ai_proactive_alerts(
     request: ProactiveAlertsRequest,
     tenant: TenantContext = Depends(get_tenant_context),
 ) -> dict[str, Any]:
@@ -2961,7 +3090,7 @@ async def ai_proactive_alerts(
 
 
 @app.post("/ai/alerts/acknowledge", tags=["AI Proactive"])
-async def ai_alerts_acknowledge(
+def ai_alerts_acknowledge(
     request: AlertsAcknowledgeRequest,
     tenant: TenantContext = Depends(get_tenant_context),
 ) -> dict[str, Any]:
@@ -2979,9 +3108,13 @@ async def ai_alerts_acknowledge(
 
 
 @app.post("/ai/remedy-plan", tags=["AI Proactive"])
-async def ai_remedy_plan(
+def ai_remedy_plan(
     request: RemedyPlanRequest,
+    http_request: Request,
+    x_api_key: str | None = Header(None, alias="X-API-Key"),
+    x_admin_key: str | None = Header(None, alias="X-Admin-Key"),
     tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
 ) -> dict[str, Any]:
     """Return a dated remedy plan anchored on the active Dasha calendar (M6).
 
@@ -2990,6 +3123,8 @@ async def ai_remedy_plan(
     """
     from nakshatra.ai.proactive import build_remedy_plan, save_remedy_plan
 
+    _require_rag_access(x_api_key, x_admin_key)
+    _consume_ai_quota_or_429(http_request, tenant, user)
     chart = _build_chart(request.birth)
     transits = calculate_transits(chart)
     remedies = chart.get_remedies(transits=transits)
@@ -3019,11 +3154,11 @@ async def ai_remedy_plan(
 
 
 @app.get("/ai/remedy-plan", tags=["AI Proactive"])
-async def ai_remedy_plan_saved(
-    session_id: str,
-    year: int,
-    month: int,
-    day: int,
+def ai_remedy_plan_saved(
+    session_id: str = Query(..., min_length=1, max_length=_MAX_SESSION_ID_CHARS),
+    year: int = Query(..., ge=1, le=3000),
+    month: int = Query(..., ge=1, le=12),
+    day: int = Query(..., ge=1, le=31),
     hour: int = 0,
     minute: int = 0,
     latitude: float = 0.0,
@@ -3053,10 +3188,19 @@ async def ai_remedy_plan_saved(
 
 
 @app.post("/ai/muhurtha-finder", tags=["AI Proactive"])
-async def ai_muhurtha_finder(request: MuhurthaFinderRequest) -> dict[str, Any]:
+def ai_muhurtha_finder(
+    request: MuhurthaFinderRequest,
+    http_request: Request,
+    x_api_key: str | None = Header(None, alias="X-API-Key"),
+    x_admin_key: str | None = Header(None, alias="X-Admin-Key"),
+    tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
+) -> dict[str, Any]:
     """Rank candidate Muhurtha windows across a date range with explanations."""
     from nakshatra.ai.proactive import find_best_muhurthas
 
+    _require_rag_access(x_api_key, x_admin_key)
+    _consume_ai_quota_or_429(http_request, tenant, user)
     birth_data = BirthData(
         year=request.birth.year,
         month=request.birth.month,
@@ -3071,13 +3215,16 @@ async def ai_muhurtha_finder(request: MuhurthaFinderRequest) -> dict[str, Any]:
     )
     chart = _build_chart(request.birth)
     moon_nakshatra = getattr(chart.dashas, "birth_nakshatra", None) if chart.dashas else None
-    result = find_best_muhurthas(
-        request.event_type,
-        request.start_date,
-        request.days,
-        birth_data,
-        moon_nakshatra=moon_nakshatra,
-    )
+    try:
+        result = find_best_muhurthas(
+            request.event_type,
+            request.start_date,
+            request.days,
+            birth_data,
+            moon_nakshatra=moon_nakshatra,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     top = result["top_windows"]
     if top:
         windows_text = "; ".join(
@@ -3097,10 +3244,19 @@ async def ai_muhurtha_finder(request: MuhurthaFinderRequest) -> dict[str, Any]:
 
 
 @app.post("/ai/compatibility-explain", tags=["AI Proactive"])
-async def ai_compatibility_explain(request: CompatibilityRequest) -> dict[str, Any]:
+def ai_compatibility_explain(
+    request: CompatibilityRequest,
+    http_request: Request,
+    x_api_key: str | None = Header(None, alias="X-API-Key"),
+    x_admin_key: str | None = Header(None, alias="X-Admin-Key"),
+    tenant: TenantContext = Depends(get_tenant_context),
+    user: UserRecord | None = Depends(get_optional_user),
+) -> dict[str, Any]:
     """Explain Ashtakoota compatibility scores and koota mismatches in plain English."""
     from nakshatra.ai.proactive import explain_compatibility
 
+    _require_rag_access(x_api_key, x_admin_key)
+    _consume_ai_quota_or_429(http_request, tenant, user)
     b_chart = _build_chart(request.bride)
     g_chart = _build_chart(request.groom)
     report = default_engine.compatibility(

@@ -50,11 +50,11 @@ interface Props {
   onFollowUp?: (question: string) => void;
 }
 
-export const OpenUIMessageRenderer: React.FC<Props> = ({
+export const OpenUIMessageRenderer: React.FC<Props> = React.memo(function OpenUIMessageRenderer({
   text,
   isStreaming = false,
   onFollowUp,
-}) => {
+}: Props) {
   const markdownFallback = (
     <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
   );
@@ -83,4 +83,6 @@ export const OpenUIMessageRenderer: React.FC<Props> = ({
       </OpenUIErrorBoundary>
     </div>
   );
-};
+});
+
+OpenUIMessageRenderer.displayName = "OpenUIMessageRenderer";

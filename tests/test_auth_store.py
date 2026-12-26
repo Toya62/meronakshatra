@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import sqlite3
+import time
+
 import pytest
 
 from nakshatra.auth_store import AuthStore
@@ -79,3 +82,100 @@ def test_saved_charts_crud_and_isolation(tmp_path):
     assert store.delete_chart(u2.id, saved.id, tenant_id="default") is False
     assert store.delete_chart(u1.id, saved.id, tenant_id="default") is True
     assert store.list_saved_charts(u1.id, tenant_id="default") == []
+
+
+def test_saved_chart_size_and_count_limits(tmp_path, monkeypatch):
+    store = AuthStore(tmp_path / "limits.db")
+    user = store.create_user("limits@example.com", "password123")
+    birth = {"year": 1992, "month": 7, "day": 15, "timezone": "UTC"}
+
+    with pytest.raises(ValueError, match="too large"):
+        store.save_chart(user.id, "big", {**birth, "place_name": "x" * 20000})
+
+    monkeypatch.setattr("nakshatra.auth_store._MAX_SAVED_CHARTS_PER_USER", 2)
+    store.save_chart(user.id, "one", birth)
+    store.save_chart(user.id, "two", birth)
+    with pytest.raises(ValueError, match="limit"):
+        store.save_chart(user.id, "three", birth)
+
+
+def test_google_link_clears_password_and_revokes_old_sessions(tmp_path):
+    store = AuthStore(tmp_path / "link.db")
+    user = store.create_user("victim@example.com", "attacker-pass1")
+    assert store.authenticate_password("victim@example.com", "attacker-pass1") is not None
+
+    linked = store.upsert_google_user("victim@example.com", "Victim", "google-sub-1")
+    assert linked.id == user.id
+    assert linked.provider == "google"
+    assert store.authenticate_password("victim@example.com", "attacker-pass1") is None
+    assert linked.tokens_valid_after > 0
+    assert "tokens_valid_after" not in linked.model_dump()
+
+    # A normal repeat Google sign-in does not revoke sessions again.
+    again = store.upsert_google_user("victim@example.com", "Victim", "google-sub-1")
+    assert again.tokens_valid_after == linked.tokens_valid_after
+
+
+def test_google_link_rejects_a_different_google_account(tmp_path):
+    store = AuthStore(tmp_path / "link2.db")
+    store.upsert_google_user("linked@example.com", "Linked", "google-sub-1")
+    with pytest.raises(ValueError, match="different Google account"):
+        store.upsert_google_user("linked@example.com", "Linked", "google-sub-2")
+
+
+def test_password_reset_sets_tokens_valid_after(tmp_path):
+    store = AuthStore(tmp_path / "reset.db")
+    user = store.create_user("reset@example.com", "oldpassword1")
+    assert user.tokens_valid_after == 0.0
+    store.create_password_reset(user.id, "token-hash-1", time.time() + 1800)
+    time.sleep(0.01)
+    assert store.consume_password_reset("token-hash-1", "newpassword2") is True
+    updated = store.get_user(user.id)
+    assert updated is not None
+    assert updated.tokens_valid_after > 0
+
+
+def test_consume_ai_quota_accepts_a_limit_override(tmp_path):
+    store = AuthStore(tmp_path / "quota.db")
+    for _ in range(2):
+        ok, _status = store.consume_ai_quota("default:free-ip:1.2.3.4", "free", limit=2)
+        assert ok is True
+    ok, status = store.consume_ai_quota("default:free-ip:1.2.3.4", "free", limit=2)
+    assert ok is False
+    assert status.daily_limit == 2
+
+
+def test_feedback_owner_lookup(tmp_path):
+    store = AuthStore(tmp_path / "feedback.db")
+    assert store.get_feedback_owner("msg-1") == (False, None)
+    store.upsert_feedback("msg-1", "up", user_id="user-1")
+    assert store.get_feedback_owner("msg-1") == (True, "user-1")
+
+
+def test_legacy_database_gets_tokens_valid_after_column(tmp_path):
+    db = tmp_path / "legacy.db"
+    conn = sqlite3.connect(db)
+    conn.executescript(
+        """
+        CREATE TABLE users (
+            id TEXT PRIMARY KEY,
+            tenant_id TEXT NOT NULL,
+            email TEXT NOT NULL,
+            name TEXT NOT NULL DEFAULT '',
+            password_hash TEXT,
+            google_sub TEXT,
+            provider TEXT NOT NULL DEFAULT 'password',
+            tier TEXT NOT NULL DEFAULT 'free',
+            role TEXT NOT NULL DEFAULT 'client',
+            stripe_customer_id TEXT,
+            created_at TEXT NOT NULL,
+            UNIQUE(tenant_id, email)
+        );
+        """
+    )
+    conn.commit()
+    conn.close()
+
+    store = AuthStore(db)
+    user = store.create_user("legacy@example.test", "password123")
+    assert user.tokens_valid_after == 0.0

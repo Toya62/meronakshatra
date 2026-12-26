@@ -262,7 +262,8 @@ export const CalendarView: React.FC<Props> = ({
 
       {/* Selected day panchanga */}
       {loadingDay ? (
-        <div className="card" style={{ padding: "var(--space-5)" }}>
+        <div className="card" role="status" aria-busy="true" style={{ padding: "var(--space-5)" }}>
+          <span className="sr-only">{t.common.loading}</span>
           <Skeleton width="40%" height="20px" />
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", marginTop: "var(--space-3)" }}>
             <Skeleton width="80%" height="14px" />

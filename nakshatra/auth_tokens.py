@@ -109,16 +109,36 @@ def verify_google_id_token(id_token: str, client_id: str | None = None) -> dict[
     tok = (id_token or "").strip()
     if not tok:
         raise ValueError("Missing Google ID token.")
-    resp = httpx.get(
-        "https://oauth2.googleapis.com/tokeninfo",
-        params={"id_token": tok},
-        timeout=8.0,
-    )
+    expected_aud = (
+        client_id
+        or os.environ.get("GOOGLE_OAUTH_CLIENT_ID")
+        or os.environ.get("NEXT_PUBLIC_GOOGLE_CLIENT_ID")
+        or ""
+    ).strip()
+    if not expected_aud:
+        # Fail closed: without a configured audience any Google app's token
+        # could be replayed against this server.
+        raise ValueError("Google sign-in is not configured.")
+    try:
+        resp = httpx.get(
+            "https://oauth2.googleapis.com/tokeninfo",
+            params={"id_token": tok},
+            timeout=8.0,
+        )
+    except httpx.HTTPError as exc:
+        raise ValueError("Could not verify Google ID token.") from exc
     if resp.status_code != 200:
         raise ValueError("Invalid Google ID token.")
-    data = resp.json()
-    expected_aud = (client_id or os.environ.get("GOOGLE_OAUTH_CLIENT_ID") or "").strip()
-    if expected_aud and data.get("aud") != expected_aud:
+    try:
+        data = resp.json()
+    except ValueError as exc:
+        raise ValueError("Could not verify Google ID token.") from exc
+    if not isinstance(data, dict):
+        raise ValueError("Could not verify Google ID token.")
+    issuer = str(data.get("iss") or "")
+    if issuer and issuer not in ("accounts.google.com", "https://accounts.google.com"):
+        raise ValueError("Invalid Google ID token issuer.")
+    if data.get("aud") != expected_aud:
         raise ValueError("Google ID token audience mismatch.")
     if str(data.get("email_verified", "")).lower() != "true":
         raise ValueError("Google account email is not verified.")

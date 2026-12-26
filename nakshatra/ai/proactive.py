@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -33,12 +34,35 @@ from nakshatra.transits import TransitReport
 _SNAPSHOT_ENV_VAR = "NAKSHATRA_ALERT_SNAPSHOTS"
 _DEFAULT_SNAPSHOT_PATH = "data/alert_snapshots.json"
 
+_MAX_SESSION_ID_LEN = 128
+_MAX_CHART_HASH_LEN = 128
+_MAX_STORED_KEY_LEN = 256  # tenant prefix + session id
+_MAX_ALERT_SNAPSHOTS = 2000
+_MAX_REMEDY_PLANS = 1000
+_SNAPSHOT_MIN_WRITE_INTERVAL_SEC = 1.0
+_SNAPSHOT_FIELDS = ("md_lord", "ad_lord", "saturn_sign", "sade_sati_active")
+
 _LAST_ALERT_SNAPSHOT: dict[tuple[str, str], dict[str, Any]] = {}
 _SNAPSHOTS_LOADED = False
+_LAST_SNAPSHOT_WRITE = 0.0
+
+
+def _clean_part(value: str | None, fallback: str = "default", max_len: int = _MAX_SESSION_ID_LEN) -> str:
+    text = (value or "").strip()
+    return (text or fallback)[:max_len]
 
 
 def _snapshot_path() -> Path:
     return Path(os.environ.get(_SNAPSHOT_ENV_VAR, _DEFAULT_SNAPSHOT_PATH))
+
+
+def _store_snapshot(key: tuple[str, str], snapshot: dict[str, Any]) -> None:
+    # Re-insert so the oldest entry is evicted first at the cap.
+    if key in _LAST_ALERT_SNAPSHOT:
+        del _LAST_ALERT_SNAPSHOT[key]
+    _LAST_ALERT_SNAPSHOT[key] = snapshot
+    while len(_LAST_ALERT_SNAPSHOT) > _MAX_ALERT_SNAPSHOTS:
+        _LAST_ALERT_SNAPSHOT.pop(next(iter(_LAST_ALERT_SNAPSHOT)), None)
 
 
 def _load_snapshots() -> None:
@@ -51,21 +75,30 @@ def _load_snapshots() -> None:
     except (OSError, ValueError):
         return
     if isinstance(raw, dict):
-        for key, snap in raw.items():
+        # Only load the newest capped entries and only the fields we use.
+        for key, snap in list(raw.items())[-_MAX_ALERT_SNAPSHOTS:]:
             try:
                 session_id, chart_hash = key.split("|", 1)
             except ValueError:
                 continue
             if isinstance(snap, dict):
-                _LAST_ALERT_SNAPSHOT[(session_id, chart_hash)] = snap
+                _store_snapshot(
+                    (session_id[:_MAX_STORED_KEY_LEN], chart_hash[:_MAX_CHART_HASH_LEN]),
+                    {k: snap.get(k) for k in _SNAPSHOT_FIELDS},
+                )
 
 
-def _save_snapshots() -> None:
+def _save_snapshots(*, force: bool = False) -> None:
+    global _LAST_SNAPSHOT_WRITE
+    now = time.monotonic()
+    if not force and now - _LAST_SNAPSHOT_WRITE < _SNAPSHOT_MIN_WRITE_INTERVAL_SEC:
+        return
     try:
         path = _snapshot_path()
         path.parent.mkdir(parents=True, exist_ok=True)
         data = {f"{sid}|{ch}": snap for (sid, ch), snap in _LAST_ALERT_SNAPSHOT.items()}
         path.write_text(json.dumps(data, sort_keys=True), encoding="utf-8")
+        _LAST_SNAPSHOT_WRITE = now
     except OSError:
         pass
 
@@ -80,12 +113,12 @@ def acknowledge_alerts(
     if not session_id or not isinstance(snapshot, dict):
         return False
     _load_snapshots()
-    scoped_sid = f"{tenant_id}:{session_id}"
-    _LAST_ALERT_SNAPSHOT[(scoped_sid, chart_hash)] = {
-        k: snapshot.get(k)
-        for k in ("md_lord", "ad_lord", "saturn_sign", "sade_sati_active")
-    }
-    _save_snapshots()
+    scoped_sid = f"{tenant_id}:{_clean_part(session_id)}"
+    _store_snapshot(
+        (scoped_sid, _clean_part(chart_hash, max_len=_MAX_CHART_HASH_LEN)),
+        {k: snapshot.get(k) for k in _SNAPSHOT_FIELDS},
+    )
+    _save_snapshots(force=True)
     return True
 
 
@@ -120,8 +153,12 @@ def build_proactive_alerts(
 
     alerts: list[dict[str, str]] = []
     _load_snapshots()
-    key = (f"{tenant_id}:{session_id}" if session_id else f"{tenant_id}:anon", chart_hash)
-    prev = _LAST_ALERT_SNAPSHOT.get(key) if session_id else None
+    clean_session = _clean_part(session_id) if session_id else None
+    key = (
+        f"{tenant_id}:{clean_session}" if clean_session else f"{tenant_id}:anon",
+        _clean_part(chart_hash, max_len=_MAX_CHART_HASH_LEN),
+    )
+    prev = _LAST_ALERT_SNAPSHOT.get(key) if clean_session else None
     baseline_known = prev is not None
 
     if prev is not None:
@@ -158,10 +195,10 @@ def build_proactive_alerts(
                     "detail": f"Sade Sati status: {sade_sati.phase} (Saturn in {sade_sati.saturn_sign}).",
                 }
             )
-    elif session_id:
+    elif clean_session:
         # First check for this session/chart: store the baseline, do not
         # claim any change (there is nothing to compare against yet).
-        _LAST_ALERT_SNAPSHOT[key] = snapshot
+        _store_snapshot(key, snapshot)
         _save_snapshots()
 
     # Always include a concise current-period summary card from engine values.
@@ -216,8 +253,17 @@ def save_remedy_plan(
     tenant_id: str = "default",
 ) -> None:
     """Persist a generated remedy plan for (tenant_id, session_id, chart_hash)."""
-    if session_id:
-        _REMEDY_PLANS[(f"{tenant_id}:{session_id}", chart_hash)] = plan
+    if not session_id:
+        return
+    key = (
+        f"{tenant_id}:{_clean_part(session_id)}",
+        _clean_part(chart_hash, max_len=_MAX_CHART_HASH_LEN),
+    )
+    if key in _REMEDY_PLANS:
+        del _REMEDY_PLANS[key]
+    _REMEDY_PLANS[key] = plan
+    while len(_REMEDY_PLANS) > _MAX_REMEDY_PLANS:
+        _REMEDY_PLANS.pop(next(iter(_REMEDY_PLANS)), None)
 
 
 def get_remedy_plan(
@@ -228,7 +274,12 @@ def get_remedy_plan(
     """Return the saved remedy plan for (tenant_id, session_id, chart_hash), if any."""
     if not session_id:
         return None
-    return _REMEDY_PLANS.get((f"{tenant_id}:{session_id}", chart_hash))
+    return _REMEDY_PLANS.get(
+        (
+            f"{tenant_id}:{_clean_part(session_id)}",
+            _clean_part(chart_hash, max_len=_MAX_CHART_HASH_LEN),
+        )
+    )
 
 
 def build_remedy_plan(

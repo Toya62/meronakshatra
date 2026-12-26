@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { Sun, Clock, Activity, Calendar } from "lucide-react";
 import {
   BirthDataInput,
@@ -34,6 +34,7 @@ const VERDICT_STYLE: Record<string, { color: string; bg: string; border: string 
 
 export const RashiFalView: React.FC<Props> = ({ birth, onCreateChart }: Props) => {
   const { t, lang, num, deg } = useLanguage();
+  const referenceDateId = useId();
   const [report, setReport] = useState<RashiFalReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -175,8 +176,9 @@ export const RashiFalView: React.FC<Props> = ({ birth, onCreateChart }: Props) =
               />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
-              <label style={{ fontSize: "var(--type-label)", color: "var(--text-low)", textTransform: "uppercase" }}>{t.rashiFal.referenceDate}</label>
+              <label htmlFor={referenceDateId} style={{ fontSize: "var(--type-label)", color: "var(--text-low)", textTransform: "uppercase" }}>{t.rashiFal.referenceDate}</label>
               <input
+                id={referenceDateId}
                 type="date"
                 value={referenceDate}
                 onChange={(e) => setReferenceDate(e.target.value)}

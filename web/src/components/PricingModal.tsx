@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { Check, Crown, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { createCheckoutSession } from "@/lib/api";
@@ -60,6 +61,7 @@ export const PricingModal: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="pricing-modal-title"
+        lang="en"
         tabIndex={-1}
         className="card"
         style={{
@@ -162,9 +164,9 @@ export const PricingModal: React.FC = () => {
         <p style={{ fontSize: "var(--type-small)", color: "var(--text-low)", margin: 0, textAlign: "center" }}>
           Cancel anytime. The free chart stays free either way. Payments are handled by Dodo Payments or Stripe.
           {" "}
-          <a href="/terms" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>Terms of Use</a>
+          <Link href="/terms" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>Terms of Use</Link>
           {" · "}
-          <a href="/privacy" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>Privacy Policy</a>
+          <Link href="/privacy" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>Privacy Policy</Link>
         </p>
 
         {error && (

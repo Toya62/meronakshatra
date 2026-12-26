@@ -238,6 +238,7 @@ export const CommandPalette: React.FC<Props> = ({
                 : "Jump to a page, tab or action..."
             }
             role="combobox"
+            aria-label={isNe ? "पृष्ठ, ट्याब वा काम खोज्नुहोस्" : "Search pages, tabs and actions"}
             aria-expanded="true"
             aria-controls="cmdk-list"
             aria-autocomplete="list"
@@ -272,6 +273,7 @@ export const CommandPalette: React.FC<Props> = ({
                   id={`cmdk-option-${index}`}
                   role="option"
                   aria-selected={selected}
+                  tabIndex={-1}
                   className={`cmdk-item${selected ? " is-active" : ""}`}
                   onMouseMove={() => setActive(index)}
                   onClick={() => runItem(item)}

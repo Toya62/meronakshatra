@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import smtplib
+import ssl
 from email.message import EmailMessage
 
 
@@ -46,8 +47,10 @@ def send_password_reset_email(to_email: str, reset_url: str) -> None:
         "If you did not ask for this, ignore this email. Your password will not change.\n"
     )
 
+    # Verify the SMTP server certificate for both implicit TLS and STARTTLS.
+    tls_context = ssl.create_default_context()
     if port == 465:
-        with smtplib.SMTP_SSL(host, port, timeout=15) as smtp:
+        with smtplib.SMTP_SSL(host, port, timeout=15, context=tls_context) as smtp:
             if user:
                 smtp.login(user, password)
             smtp.send_message(msg)
@@ -56,7 +59,7 @@ def send_password_reset_email(to_email: str, reset_url: str) -> None:
     with smtplib.SMTP(host, port, timeout=15) as smtp:
         smtp.ehlo()
         if use_starttls:
-            smtp.starttls()
+            smtp.starttls(context=tls_context)
             smtp.ehlo()
         if user:
             smtp.login(user, password)

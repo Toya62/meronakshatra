@@ -116,8 +116,7 @@ export const WorkspaceTabs: React.FC<Props> = React.memo(({
     <>
       <div
         className={`workspace-tabs${isDense ? " workspace-tabs--dense" : " workspace-tabs--compact"}`}
-        role="tablist"
-        aria-orientation="horizontal"
+        role="group"
         aria-label={ariaLabel}
       >
         {tabs.map((tab, idx) => {
@@ -130,11 +129,9 @@ export const WorkspaceTabs: React.FC<Props> = React.memo(({
                 tabRefs.current[idx] = el;
               }}
               type="button"
-              role="tab"
               id={`workspace-tab-${tab.id}`}
               data-tab-id={tab.id}
-              tabIndex={active ? 0 : -1}
-              aria-selected={active}
+              aria-pressed={active}
               onClick={() => onChange(tab.id)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
               className={`workspace-tab${active ? " active" : ""}`}

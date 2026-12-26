@@ -224,6 +224,13 @@ html[data-theme="light"] .starfield {
   color: var(--text-low);
 }
 
+/* The input hides its own outline, so the search row shows the focus ring. */
+.cmdk-search-row:focus-within {
+  outline: 2px solid var(--gold-vivid);
+  outline-offset: -2px;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
 .cmdk-esc,
 .cmdk-footer kbd {
   font-family: var(--font-mono);
@@ -775,10 +782,12 @@ textarea:hover {
   transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
 }
 
-.snap-card-link:hover {
-  border-color: var(--accent-border);
-  box-shadow: var(--card-shadow-hover);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .snap-card-link:hover {
+    border-color: var(--accent-border);
+    box-shadow: var(--card-shadow-hover);
+    transform: translateY(-1px);
+  }
 }
 
 .snap-icon {
@@ -1049,12 +1058,13 @@ html[lang="ne"] .snap-label {
   padding-right: 10px;
   padding-left: 10px;
   border-radius: var(--radius-sm);
-  transition: background-color 140ms ease, padding-left 140ms ease;
+  transition: background-color 140ms ease;
 }
 
-.landing-index-item:hover {
-  padding-left: 16px;
-  background: var(--bg-subtle);
+@media (hover: hover) and (pointer: fine) {
+  .landing-index-item:hover {
+    background: var(--bg-subtle);
+  }
 }
 
 .empty-state-card {
@@ -1132,12 +1142,37 @@ html[lang="ne"] .snap-label {
   outline: none;
 }
 
-/* Chart controls: visible focus ring and bigger token hit areas. */
-.north-indian-svg .chart-house:focus-visible,
-.north-indian-svg .chart-token-layer > g:focus-visible {
-  outline: 2px solid var(--gold-vivid);
-  outline-offset: 2px;
-  border-radius: 6px;
+/* Returning-user restore: hide the landing page while a cached chart restores,
+   so the workspace does not replace the landing page after first paint. */
+.app-restore-skeleton {
+  display: none;
+}
+html[data-restore="pending"] [data-landing-root] {
+  display: none !important;
+}
+html[data-restore="pending"] .app-restore-skeleton {
+  display: block;
+  min-height: 60vh;
+  max-width: 980px;
+  margin: var(--space-5) auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+/* Chart controls: shaped keyboard focus ring and bigger token hit areas.
+   The SVG groups never draw the browser's rectangular focus box, so a mouse
+   tap leaves only the selected-house highlight. Keyboard focus is shown by a
+   ring that follows the chamber shape (or the token pill border). */
+.north-indian-svg .chart-house,
+.north-indian-svg .chart-token-layer > g {
+  outline: none;
+}
+.north-indian-svg .chart-focus-ring {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.north-indian-svg .chart-house:focus-visible .chart-focus-ring {
+  opacity: 1;
 }
 .north-indian-svg .chart-token-layer > g:focus-visible .token-settle rect:nth-child(2) {
   stroke: var(--gold-bright);

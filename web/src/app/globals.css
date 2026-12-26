@@ -18,6 +18,17 @@
   --font-mono:    var(--font-mono-jb), 'JetBrains Mono', monospace;
 }
 
+/* Native form controls and scrollbars follow the active theme. */
+:root {
+  color-scheme: dark;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
 html[lang="ne"] {
   --font-sans: var(--font-devanagari), 'Noto Sans Devanagari', var(--font-ibm-plex-sans), 'Mukta', system-ui, -apple-system, sans-serif;
   font-size: 17.5px;
@@ -281,6 +292,10 @@ html, body {
   height: 100%;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background-color: var(--bg-void);
   color: var(--text-high);
@@ -328,7 +343,7 @@ html.theme-transitioning *::after {
     "header"
     "main";
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh;
   position: relative;
   z-index: 2;
 }
@@ -1376,7 +1391,7 @@ button[aria-label*="OpenUI"] {
 }
 
 .transition-smooth {
-  transition: all 300ms ease-out;
+  transition: transform 160ms ease-out, opacity 160ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out;
 }
 
 
@@ -1966,7 +1981,7 @@ table th {
   color: var(--text-high);
 }
 
-.segmented-tab[aria-selected="true"] {
+.segmented-tab[aria-pressed="true"] {
   background: var(--bg-card);
   color: var(--accent);
   font-weight: 600;
@@ -2014,6 +2029,7 @@ table th {
   position: fixed;
   inset: 0;
   z-index: 300;
+  overscroll-behavior: contain;
   background: var(--bg-overlay);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -2627,7 +2643,7 @@ html[lang="ne"] .dasha-level{letter-spacing:normal;text-transform:none}
 .chart-export-btn svg{color:var(--gold-vivid)}
 .chart-export-error{margin:0;font-size:var(--type-micro);color:var(--rose)}
 .chart-panel-canvas{display:flex;justify-content:center;width:100%;min-width:0}
-.kundali-inspector{min-width:0;position:sticky;top:var(--space-4);align-self:start}
+.kundali-inspector{min-width:0;position:sticky;top:calc(var(--header-h) + var(--space-4));align-self:start}
 .kundali-inspector aside{position:static !important;top:auto !important;width:100%}
 @media (min-width:1180px){
   .kundali-chart-layout.has-inspector{grid-template-columns:minmax(0,1fr) 330px}

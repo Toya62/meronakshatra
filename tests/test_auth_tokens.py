@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import httpx
 import pytest
 
 from nakshatra.auth_store import UserRecord
@@ -39,6 +40,7 @@ def test_verify_google_id_token_validates_claims(monkeypatch):
                 "email_verified": "true",
                 "name": "Seeker",
                 "aud": "client-id-1",
+                "iss": "https://accounts.google.com",
             }
 
     monkeypatch.setattr("nakshatra.auth_tokens.httpx.get", lambda *a, **kw: _FakeResp())
@@ -48,3 +50,19 @@ def test_verify_google_id_token_validates_claims(monkeypatch):
 
     with pytest.raises(ValueError, match="audience"):
         verify_google_id_token("fake-id-token", client_id="wrong-client")
+
+
+def test_verify_google_id_token_fails_closed_without_audience(monkeypatch):
+    monkeypatch.delenv("GOOGLE_OAUTH_CLIENT_ID", raising=False)
+    monkeypatch.delenv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", raising=False)
+    with pytest.raises(ValueError, match="not configured"):
+        verify_google_id_token("fake-id-token")
+
+
+def test_verify_google_id_token_network_error_is_value_error(monkeypatch):
+    def boom(*args, **kwargs):
+        raise httpx.ConnectError("tokeninfo unreachable")
+
+    monkeypatch.setattr("nakshatra.auth_tokens.httpx.get", boom)
+    with pytest.raises(ValueError, match="Could not verify"):
+        verify_google_id_token("fake-id-token", client_id="client-id-1")

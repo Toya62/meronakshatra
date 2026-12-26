@@ -5,6 +5,14 @@ import { useLanguage } from "@/context/LanguageContext";
 import { adYearToBsYear, formatBsDate, isoToBs, type DateMode } from "@/lib/bsDate";
 
 const STORAGE_KEY = "nakshatra_date_mode";
+const COOKIE_MAX_AGE = 31536000;
+
+function writeDateModeCookie(value: DateMode): void {
+  if (typeof document === "undefined") return;
+  try {
+    document.cookie = `${STORAGE_KEY}=${value}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`;
+  } catch {}
+}
 
 interface DateModeContextType {
   /** "ad" shows Gregorian dates; "bs" shows Bikram Sambat dates. */
@@ -25,22 +33,37 @@ interface DateModeContextType {
 
 const DateModeContext = createContext<DateModeContextType | undefined>(undefined);
 
-export const DateModeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const DateModeProvider: React.FC<{
+  children: React.ReactNode;
+  /** Server-read cookie value; keeps BS users on BS from the first paint. */
+  initialDateMode?: DateMode;
+}> = ({ children, initialDateMode }) => {
   const { lang, num } = useLanguage();
-  const [mode, setModeState] = useState<DateMode>("ad");
+  const [mode, setModeState] = useState<DateMode>(initialDateMode ?? "ad");
 
   useEffect(() => {
     try {
+      if (initialDateMode) {
+        if (localStorage.getItem(STORAGE_KEY) !== initialDateMode) {
+          localStorage.setItem(STORAGE_KEY, initialDateMode);
+        }
+        writeDateModeCookie(initialDateMode);
+        return;
+      }
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === "ad" || saved === "bs") setModeState(saved);
+      if (saved === "ad" || saved === "bs") {
+        setModeState(saved);
+        writeDateModeCookie(saved);
+      }
     } catch {}
-  }, []);
+  }, [initialDateMode]);
 
   const setMode = useCallback((next: DateMode) => {
     setModeState(next);
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {}
+    writeDateModeCookie(next);
   }, []);
 
   const toggleMode = useCallback(() => {

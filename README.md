@@ -52,7 +52,7 @@ license: agpl-3.0
 - **GDPR Zero-Log Ephemeral Privacy Policy**:
   - Strict in-memory processing: zero persistence of seeker names, questions, or exact birth coordinates.
   - Automatic scrubbing of latitude, longitude, and personal identifiers from application logs (`PrivacySanitizerFilter`).
-  - Automatic injection of `X-Data-Policy: ephemeral-zero-retention` header.
+  - Automatic injection of `X-Data-Policy: ephemeral-compute` header.
 - **Shodashavarga (Divisional Charts)**:
   - All 16 vargas: D1 (Rasi), D2 (Hora), D3 (Drekkana), D4 (Chaturthamsa), D7 (Saptamsa), D9 (Navamsa), D10 (Dasamsa), D12 (Dvadasamsa), D16 (Shodasamsa), D20 (Vimsamsa), D24 (Chaturvimsamsa), D27 (Bhamsa), D30 (Trimsamsa), D40 (Khavedamsa), D45 (Akshavedamsa), D60 (Shastiamsa).
 - **Ashtakavarga**:
@@ -285,7 +285,7 @@ Add to `claude_desktop_config.json`:
 
 > [!TIP]
 > **Looking for upcoming product expansion plans?**  
-> See [ROADMAP.md](ROADMAP.md) for our detailed future roadmap covering the **Astrology Knowledge Hub**, **KP & Western Astrology**, and **10 Specialized Diagnostic Report Modules** (Mangal Dosha, Kalsarp, Pitra Dosha, Videsh Yoga, Gemstones, Raj Yoga).
+> Open an issue in the project issue tracker to discuss the **Astrology Knowledge Hub**, **KP & Western Astrology**, and **10 Specialized Diagnostic Report Modules** (Mangal Dosha, Kalsarp, Pitra Dosha, Videsh Yoga, Gemstones, Raj Yoga).
 
 ---
 

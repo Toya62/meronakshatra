@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import type { AuthUser, UsageStatus } from "@/lib/authHelpers";
 import {
   fetchAuthMe,
+  getAuthToken,
   loginUser,
   loginWithGoogle,
   registerUser,
@@ -60,7 +61,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
-    refreshAuth();
+    // Guests have no token, so skip the /auth/me round-trip on first load.
+    let token: string | null = null;
+    try {
+      token = getAuthToken();
+    } catch {}
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    void refreshAuth();
   }, [refreshAuth]);
 
   const login = useCallback(async (email: string, password: string) => {

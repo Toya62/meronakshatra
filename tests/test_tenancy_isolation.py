@@ -67,3 +67,40 @@ def test_rate_limit_global_disable_wins_over_tenant_config(monkeypatch):
     client = TestClient(app)
     for _ in range(5):
         assert client.get("/ping", headers={"X-Tenant-Id": "a"}).status_code == 200
+
+
+def test_rate_limit_rotating_invalid_tenant_header_uses_fixed_bucket(monkeypatch):
+    monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "2")
+    reg = TenantRegistry(
+        tenants={"a": TenantConfig(tenant_id="a", rpm_limit=60)}
+    )
+    app = FastAPI()
+    app.add_middleware(RateLimitMiddleware, registry=reg)
+
+    @app.get("/ping")
+    def ping():
+        return {"ok": True}
+
+    client = TestClient(app)
+    codes = [
+        client.get("/ping", headers={"X-Tenant-Id": f"bogus-{i}"}).status_code
+        for i in range(4)
+    ]
+    assert codes == [200, 200, 429, 429]
+
+
+def test_rate_limit_global_rpm_is_ceiling_over_tenant_limit(monkeypatch):
+    monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "1")
+    reg = TenantRegistry(
+        tenants={"a": TenantConfig(tenant_id="a", rpm_limit=60)}
+    )
+    app = FastAPI()
+    app.add_middleware(RateLimitMiddleware, registry=reg)
+
+    @app.get("/ping")
+    def ping():
+        return {"ok": True}
+
+    client = TestClient(app)
+    assert client.get("/ping", headers={"X-Tenant-Id": "a"}).status_code == 200
+    assert client.get("/ping", headers={"X-Tenant-Id": "a"}).status_code == 429

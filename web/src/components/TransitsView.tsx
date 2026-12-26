@@ -210,7 +210,8 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
       </div>
 
       {loading && (
-        <div className="timing-column-lg">
+        <div className="timing-column-lg" role="status" aria-busy="true">
+          <span className="sr-only">{t.common.loading}</span>
           <div className="timing-grid-wide">
             <div className="card timing-card timing-column">
               <Skeleton width="40%" height="16px" />
@@ -528,7 +529,8 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
             </div>
 
             {windowLoading && (
-              <div className="timing-column">
+              <div className="timing-column" role="status" aria-busy="true">
+                <span className="sr-only">{t.common.loading}</span>
                 {[1, 2, 3].map((i) => (
                   <Skeleton key={i} width="100%" height="32px" />
                 ))}
@@ -596,7 +598,8 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
             </div>
 
             {scanLoading && (
-              <div className="timing-column">
+              <div className="timing-column" role="status" aria-busy="true">
+                <span className="sr-only">{t.common.loading}</span>
                 {[1, 2, 3].map((i) => (
                   <Skeleton key={i} width="100%" height="32px" />
                 ))}

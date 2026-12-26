@@ -15,24 +15,52 @@ export interface LanguageContextType {
 }
 
 const STORAGE_KEY = "nakshatra_language";
+const COOKIE_MAX_AGE = 31536000;
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [lang, setLangState] = useState<Language>("en");
+function writeLanguageCookie(value: Language): void {
+  if (typeof document === "undefined") return;
+  try {
+    document.cookie = `${STORAGE_KEY}=${value}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`;
+  } catch {}
+}
+
+export const LanguageProvider: React.FC<{
+  children: React.ReactNode;
+  /** Server-read cookie value; lets Nepali render on the first HTML paint. */
+  initialLang?: Language;
+}> = ({ children, initialLang }) => {
+  const [lang, setLangState] = useState<Language>(initialLang ?? "en");
 
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === "en" || saved === "ne") {
-      setLangState(saved);
-      document.documentElement.lang = saved;
-    }
-  }, []);
+    try {
+      if (initialLang) {
+        document.documentElement.lang = initialLang;
+        if (localStorage.getItem(STORAGE_KEY) !== initialLang) {
+          localStorage.setItem(STORAGE_KEY, initialLang);
+        }
+        writeLanguageCookie(initialLang);
+        return;
+      }
+      // No cookie yet (first visit after this change): restore from the
+      // older localStorage preference and write the cookie for next time.
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === "en" || saved === "ne") {
+        setLangState(saved);
+        document.documentElement.lang = saved;
+        writeLanguageCookie(saved);
+      }
+    } catch {}
+  }, [initialLang]);
 
   const setLang = useCallback((newLang: Language) => {
     setLangState(newLang);
     if (typeof window !== "undefined") {
-      localStorage.setItem(STORAGE_KEY, newLang);
+      try {
+        localStorage.setItem(STORAGE_KEY, newLang);
+      } catch {}
+      writeLanguageCookie(newLang);
       document.documentElement.lang = newLang;
       window.dispatchEvent(new CustomEvent("languageChanged", { detail: newLang }));
     }
@@ -65,7 +93,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 export function useLanguage(): LanguageContextType {
   const context = useContext(LanguageContext);
   if (!context) {
-    // Fallback if rendered outside provider (e.g. testing or static pass)
+    // Fallback if rendered outside provider (e.g., testing or static pass)
     return {
       lang: "en",
       setLang: () => {},

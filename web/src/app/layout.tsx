@@ -1,11 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, Marcellus, JetBrains_Mono, Noto_Sans_Devanagari } from "next/font/google";
-import { LanguageProvider } from "@/context/LanguageContext";
-import { AuthProvider } from "@/context/AuthContext";
-import { ChartProvider } from "@/context/ChartContext";
-import { DateModeProvider } from "@/context/DateModeContext";
-import { AuthModal } from "@/components/AuthModal";
-import { PricingModal } from "@/components/PricingModal";
 import { Starfield } from "@/components/Starfield";
 import "./globals.css";
 import "./patrika.css";
@@ -42,11 +36,15 @@ const ibmPlexSans = IBM_Plex_Sans({
   display: "swap",
 });
 
+// Mono and Devanagari faces are loaded on demand (display: swap) instead of
+// preloading on every route, so English legal/admin pages do not fetch the
+// ~117 KB Devanagari file before they render.
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono-jb",
   weight: ["400", "500", "600"],
   display: "swap",
+  preload: false,
 });
 
 const notoSansDevanagari = Noto_Sans_Devanagari({
@@ -54,10 +52,11 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
   variable: "--font-devanagari",
   weight: ["400", "500", "600", "700"],
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://nakshatra-light.duckdns.org"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://meronakshatra.tech"),
   title: "Mero Nakshatra | Vedic Astrology & Ephemeris",
   description: "Swiss Ephemeris Birth Charts, Shodashavarga, Gochar Transits, Vimshottari Dashas, and Scripture-Grounded AI Consultations",
   openGraph: {
@@ -107,11 +106,19 @@ export default function RootLayout({
               (function() {
                 try {
                   var savedTheme = localStorage.getItem('nakshatra_theme');
-                  var theme = savedTheme || 'light';
+                  var theme = savedTheme;
+                  if (theme !== 'light' && theme !== 'dark') {
+                    theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                  }
                   document.documentElement.setAttribute('data-theme', theme);
                   var savedLang = localStorage.getItem('nakshatra_language');
-                  if (savedLang) {
+                  if (savedLang === 'en' || savedLang === 'ne') {
                     document.documentElement.lang = savedLang;
+                  }
+                  var savedBirth = localStorage.getItem('nakshatra_birth_data');
+                  var savedChart = localStorage.getItem('nakshatra_chart_data');
+                  if (savedBirth && savedChart) {
+                    document.documentElement.setAttribute('data-restore', 'pending');
                   }
                 } catch (e) {}
               })();
@@ -121,17 +128,7 @@ export default function RootLayout({
       </head>
       <body suppressHydrationWarning>
         <Starfield />
-        <LanguageProvider>
-          <DateModeProvider>
-            <AuthProvider>
-              <ChartProvider>
-                {children}
-                <AuthModal />
-                <PricingModal />
-              </ChartProvider>
-            </AuthProvider>
-          </DateModeProvider>
-        </LanguageProvider>
+        {children}
       </body>
     </html>
   );

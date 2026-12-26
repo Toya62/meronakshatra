@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { BirthDataInput, ChartData, PanchangaData } from "@/lib/types";
 import { fetchPanchanga } from "@/lib/api";
@@ -211,7 +212,7 @@ export const LandingHome: React.FC<Props> = ({
     : ["Swiss Ephemeris verified", "No account needed to begin", "English and Nepali throughout"];
 
   return (
-    <div className="landing-page">
+    <div className="landing-page" data-landing-root>
       {/* Front page: headline and birth form */}
       <section className="landing-masthead" aria-label={isNe ? "जन्म कुण्डली सुरुवात" : "Birth chart calculator"}>
         <div className="landing-masthead-copy">
@@ -309,19 +310,27 @@ export const LandingHome: React.FC<Props> = ({
             )}
           </div>
 
-          {sampleChart && (
-            <>
-              <p className="landing-chart-caption">{houseSummary}</p>
-              <div className="hero-house-labels" aria-label={isNe ? "भाव अर्थहरू" : "House meanings"}>
-                {labels.map((label, i) => (
-                  <span key={label} className="hero-house-label">
-                    <b>H{i + 1}</b>
-                    <span>{label}</span>
-                  </span>
-                ))}
-              </div>
-            </>
-          )}
+          {/* Always keep the caption and house-key footprint in flow so the
+              sample chart loading in does not push the almanac and content
+              below it. The placeholder copy stays hidden until the chart is ready. */}
+          <div
+            className={`landing-chart-meta${sampleChart ? "" : " is-placeholder"}`}
+            aria-hidden={sampleChart ? undefined : true}
+          >
+            <p className="landing-chart-caption">{sampleChart ? houseSummary : "\u00a0"}</p>
+            <div
+              className="hero-house-labels"
+              role="group"
+              aria-label={isNe ? "भाव अर्थहरू" : "House meanings"}
+            >
+              {labels.map((label, i) => (
+                <span key={label} className="hero-house-label">
+                  <b>H{i + 1}</b>
+                  <span>{label}</span>
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="landing-almanac">
@@ -384,12 +393,12 @@ export const LandingHome: React.FC<Props> = ({
               <button type="button" className="text-link text-link-muted" onClick={onOpenLegal}>
                 {isNe ? "गणना स्रोत र लाइसेन्स" : "Calculation sources and licensing"}
               </button>
-              <a href="/privacy" className="text-link text-link-muted">
+              <Link href="/privacy" className="text-link text-link-muted">
                 {isNe ? "गोपनीयता नीति" : "Privacy Policy"}
-              </a>
-              <a href="/terms" className="text-link text-link-muted">
+              </Link>
+              <Link href="/terms" className="text-link text-link-muted">
                 {isNe ? "प्रयोग सर्तहरू" : "Terms of Use"}
-              </a>
+              </Link>
             </div>
           </div>
         </div>

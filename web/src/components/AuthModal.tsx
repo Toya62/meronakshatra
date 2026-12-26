@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Eye, EyeOff, Lock, Mail, User, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { requestPasswordReset, resetPassword } from "@/lib/api";
@@ -233,6 +234,7 @@ export const AuthModal: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-modal-title"
+        lang="en"
         tabIndex={-1}
         className="card"
         style={{
@@ -275,6 +277,7 @@ export const AuthModal: React.FC = () => {
           <div style={{ display: "flex", gap: "8px" }}>
             <button
               type="button"
+              aria-pressed={mode === "login"}
               className={mode === "login" ? "btn-primary" : "native-btn"}
               style={{ flex: 1, padding: "10px", minHeight: "44px", justifyContent: "center" }}
               onClick={() => switchMode("login")}
@@ -283,6 +286,7 @@ export const AuthModal: React.FC = () => {
             </button>
             <button
               type="button"
+              aria-pressed={mode === "register"}
               className={mode === "register" ? "btn-primary" : "native-btn"}
               style={{ flex: 1, padding: "10px", minHeight: "44px", justifyContent: "center" }}
               onClick={() => switchMode("register")}
@@ -495,13 +499,13 @@ export const AuthModal: React.FC = () => {
 
         <p style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", textAlign: "center", margin: 0 }}>
           By continuing, you agree to the{" "}
-          <a href="/terms" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>
+          <Link href="/terms" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>
             Terms of Use
-          </a>{" "}
+          </Link>{" "}
           and{" "}
-          <a href="/privacy" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>
+          <Link href="/privacy" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>
             Privacy Policy
-          </a>
+          </Link>
           .
         </p>
       </div>

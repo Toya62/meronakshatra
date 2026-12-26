@@ -12,6 +12,16 @@ import {
 import { EMPTY_BIRTH_DATA, SAMPLE_BIRTH_DATA, isPersonalDob } from "@/lib/sampleBirth";
 import { decodeChartHash } from "@/lib/chartShare";
 
+const SAMPLE_CACHE_KEY = "nakshatra_sample_chart";
+const SAMPLE_CACHE_VERSION_KEY = "nakshatra_sample_chart_version";
+
+/** Reveal the app once the saved-chart restore decision is made. */
+function clearRestoreFlag(): void {
+  if (typeof document !== "undefined") {
+    document.documentElement.removeAttribute("data-restore");
+  }
+}
+
 interface ChartContextValue {
   birthData: BirthDataInput;
   chartData: ChartData | null;
@@ -118,7 +128,10 @@ export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     } catch {}
 
-    if (hasCachedChart) return;
+    if (hasCachedChart) {
+      clearRestoreFlag();
+      return;
+    }
 
     if (savedBirth) {
       setLoadingChart(true);
@@ -137,14 +150,40 @@ export const ChartProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         })
         .finally(() => {
           setLoadingChart(false);
+          clearRestoreFlag();
         });
     } else {
       // No saved chart: keep birthData empty so the form has no preselected
-      // city, and fetch the fixed sample chart for the landing preview only.
+      // city, and reuse or fetch the fixed sample chart for the landing preview.
       setBirthData(EMPTY_BIRTH_DATA);
+      let cachedSample: ChartData | null = null;
+      try {
+        const rawSample = localStorage.getItem(SAMPLE_CACHE_KEY);
+        const sampleVersion = localStorage.getItem(SAMPLE_CACHE_VERSION_KEY);
+        if (rawSample) {
+          const parsedSample = JSON.parse(rawSample);
+          const normalizedSample =
+            parsedSample && parsedSample.planets ? normalizeChartData(parsedSample) : null;
+          if (normalizedSample && isCachedChartFresh(normalizedSample, sampleVersion)) {
+            cachedSample = normalizedSample;
+          }
+        }
+      } catch {}
+      if (cachedSample) {
+        setSampleChart(cachedSample);
+        clearRestoreFlag();
+        return;
+      }
+      // The landing view is final for this visitor, so reveal it now; the
+      // sample chart fills its reserved slot when it arrives.
+      clearRestoreFlag();
       fetchChart(SAMPLE_BIRTH_DATA)
         .then((chart) => {
           setSampleChart(chart);
+          try {
+            localStorage.setItem(SAMPLE_CACHE_KEY, JSON.stringify(chart));
+            localStorage.setItem(SAMPLE_CACHE_VERSION_KEY, String(CHART_CACHE_VERSION));
+          } catch {}
         })
         .catch(() => {});
     }

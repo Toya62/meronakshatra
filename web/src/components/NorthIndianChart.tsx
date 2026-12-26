@@ -329,7 +329,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
         height="100%"
         viewBox={`0 0 ${w} ${h}`}
         role={interactive ? "group" : "img"}
-        aria-label={`North Indian ${varga} Kundali chart`}
+        aria-label={lang === "ne" ? `उत्तर भारतीय ${varga} कुण्डली चार्ट` : `North Indian ${varga} Kundali chart`}
         style={{
           width: "100%",
           maxWidth: `${size}px`,
@@ -426,7 +426,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
               onMouseEnter={() => setHoveredHouse(ch.house)}
               onMouseLeave={() => setHoveredHouse(null)}
               onClick={onSelectHouse ? () => handleHouseTap(ch.house) : undefined}
-              style={{ cursor: onSelectHouse ? "pointer" : "default", transition: "all 0.2s ease" }}
+              style={{ cursor: onSelectHouse ? "pointer" : "default", transition: "fill 0.2s ease, stroke 0.2s ease, stroke-width 0.2s ease" }}
               pointerEvents="all"
             />
           );
@@ -516,6 +516,19 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
               {/* Full-chamber hit and focus area so the target covers the whole house. */}
               {onSelectHouse && (
                 <polygon points={ch.polygon} fill="transparent" pointerEvents="all" aria-hidden="true" />
+              )}
+              {/* Shaped keyboard focus ring (shown only for :focus-visible). */}
+              {onSelectHouse && (
+                <polygon
+                  className="chart-focus-ring"
+                  points={ch.polygon}
+                  fill="none"
+                  stroke="var(--gold-bright)"
+                  strokeWidth="3"
+                  strokeLinejoin="round"
+                  pointerEvents="none"
+                  aria-hidden="true"
+                />
               )}
               {/* Rashi Zodiac Number (Clean classical numeral, no white ball) */}
               <g transform={`translate(${ch.signPos.x}, ${ch.signPos.y})`}>
@@ -644,7 +657,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                   data-pill-width={pillWidth}
                   role={onSelectPlanet ? "button" : undefined}
                   tabIndex={onSelectPlanet ? 0 : undefined}
-                  aria-label={onSelectPlanet ? `${pillAria}. Show details` : undefined}
+                  aria-label={onSelectPlanet ? `${pillAria}. ${lang === "ne" ? "विवरण हेर्नुहोस्" : "Show details"}` : undefined}
                   aria-pressed={onSelectPlanet ? isSelectedToken : undefined}
                   style={{
                     cursor: onSelectPlanet ? "pointer" : undefined,
@@ -744,7 +757,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
           width: "100%",
           maxWidth: `${size}px`,
           minHeight: "46px",
-          transition: "all 0.2s ease",
+          transition: "border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease",
         }}
       >
         {activeHouseData && activeBhavaMeta ? (

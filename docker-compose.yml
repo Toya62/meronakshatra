@@ -19,13 +19,15 @@ services:
       dockerfile: Dockerfile
     container_name: nakshatra-backend
     restart: unless-stopped
-    ports:
-      - "8004:8004"
+    # Not published on the host: only the frontend container reaches the API.
+    expose:
+      - "8004"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
       - PORT=8004
       - HOST=0.0.0.0
+      - ENVIRONMENT=production
       - GOOGLE_OAUTH_CLIENT_ID=421778890449-l6mae2vlq61tips9sbcgop3jhgjus1u7.apps.googleusercontent.com
     env_file:
       - path: .env

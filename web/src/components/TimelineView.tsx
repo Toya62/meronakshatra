@@ -18,9 +18,9 @@ const GRAHA_COLORS: Record<string, { bg: string; border: string; text: string }>
   Mercury: { bg: "var(--emerald-dim)", border: "var(--graha-mercury)", text: "var(--graha-mercury)" },
   Jupiter: { bg: "var(--gold-dim)", border: "var(--graha-jupiter)", text: "var(--graha-jupiter)" },
   Venus: { bg: "var(--rose-dim)", border: "var(--graha-venus)", text: "var(--graha-venus)" },
-  Saturn: { bg: "rgba(99, 102, 241, 0.15)", border: "var(--graha-saturn)", text: "var(--graha-saturn)" },
-  Rahu: { bg: "rgba(168, 85, 247, 0.15)", border: "var(--graha-rahu)", text: "var(--graha-rahu)" },
-  "North Node": { bg: "rgba(168, 85, 247, 0.15)", border: "var(--graha-rahu)", text: "var(--graha-rahu)" },
+  Saturn: { bg: "var(--cyan-dim)", border: "var(--graha-saturn)", text: "var(--graha-saturn)" },
+  Rahu: { bg: "var(--bg-subtle)", border: "var(--graha-rahu)", text: "var(--graha-rahu)" },
+  "North Node": { bg: "var(--bg-subtle)", border: "var(--graha-rahu)", text: "var(--graha-rahu)" },
   Ketu: { bg: "var(--bg-subtle)", border: "var(--graha-ketu)", text: "var(--graha-ketu)" },
   "South Node": { bg: "var(--bg-subtle)", border: "var(--graha-ketu)", text: "var(--graha-ketu)" },
 };
@@ -272,16 +272,16 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
                   style={{
                     width: `${widthPct}%`,
                     height: "100%",
-                    background: isSelected ? style.border : style.bg,
+                    background: isSelected ? "var(--accent)" : style.bg,
                     borderRight: "1px solid var(--border-subtle)",
-                    borderTop: isSelected ? `4px solid var(--text-high)` : "none",
+                    borderTop: isSelected ? "4px solid var(--text-high)" : "4px solid transparent",
                     cursor: "pointer",
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "center",
                     justifyContent: "center",
                     padding: "4px",
-                    transition: "all 0.15s ease",
+                    transition: "background-color 150ms ease, border-color 150ms ease, color 150ms ease",
                     outline: "none",
                   }}
                 >
@@ -289,7 +289,7 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
                     style={{
                       fontSize: "0.82rem",
                       fontWeight: 700,
-                      color: isSelected ? "#ffffff" : style.text,
+                      color: isSelected ? "var(--accent-fg)" : style.text,
                       whiteSpace: "nowrap",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
@@ -300,7 +300,8 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
                   <span
                     style={{
                       fontSize: "0.68rem",
-                      color: isSelected ? "rgba(255,255,255,0.9)" : "var(--text-dim)",
+                      color: isSelected ? "var(--accent-fg)" : "var(--text-dim)",
+                      opacity: isSelected ? 0.85 : 1,
                       fontFamily: "var(--font-mono)",
                     }}
                   >
@@ -435,7 +436,7 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
                     padding: "var(--space-3) var(--space-4)",
                     cursor: "pointer",
                     position: "relative",
-                    transition: "all 0.18s ease",
+                    transition: "background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease",
                   }}
                   role="button"
                   aria-pressed={isSelectedAd}

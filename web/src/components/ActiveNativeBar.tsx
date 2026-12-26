@@ -49,17 +49,17 @@ export const ActiveNativeBar: React.FC<Props> = ({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
   const autoLoadedUserRef = useRef<string | null>(null);
+  const onSelectChartRef = useRef(onSelectChart);
+  const userRef = useRef(user);
   const [compareOpen, setCompareOpen] = useState(false);
   const closeCompare = useCallback(() => setCompareOpen(false), []);
-  // On phones the bar collapses to one line after the page scrolls down.
-  const [scrolled, setScrolled] = useState(false);
 
+  // Keep the latest callbacks in refs so reloading saved charts depends only
+  // on the signed-in user, not on parent render identity.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 80);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    onSelectChartRef.current = onSelectChart;
+    userRef.current = user;
+  }, [onSelectChart, user]);
 
   const handleCopyShareLink = async () => {
     if (typeof window === "undefined") return;
@@ -74,7 +74,8 @@ export const ActiveNativeBar: React.FC<Props> = ({
   };
 
   const loadSaved = useCallback(async () => {
-    if (!user) {
+    const currentUser = userRef.current;
+    if (!currentUser) {
       setSavedCharts([]);
       setSelectedSavedId("");
       autoLoadedUserRef.current = null;
@@ -89,16 +90,23 @@ export const ActiveNativeBar: React.FC<Props> = ({
       setSaveError(isNe ? "सुरक्षित कुण्डलीहरू लोड हुन सकेनन्।" : "Saved charts could not be loaded.");
       return;
     }
-    if (items.length > 0 && autoLoadedUserRef.current !== user.id && onSelectChart) {
-      autoLoadedUserRef.current = user.id;
+    const selectChart = onSelectChartRef.current;
+    if (items.length > 0 && autoLoadedUserRef.current !== currentUser.id && selectChart) {
+      autoLoadedUserRef.current = currentUser.id;
       setSelectedSavedId(items[0].id);
-      onSelectChart(items[0].birth);
+      selectChart(items[0].birth);
     }
-  }, [user, onSelectChart, isNe]);
+  }, [isNe]);
 
   useEffect(() => {
-    loadSaved();
-  }, [loadSaved]);
+    if (!user?.id) {
+      setSavedCharts([]);
+      setSelectedSavedId("");
+      autoLoadedUserRef.current = null;
+      return;
+    }
+    void loadSaved();
+  }, [user?.id, loadSaved]);
 
   const handleQuickSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -176,7 +184,7 @@ export const ActiveNativeBar: React.FC<Props> = ({
     .replace("Swiss Ephemeris", isNe ? "स्विस एफेमेरिस" : "Swiss Ephemeris");
 
   return (
-    <div className={`active-native-bar${scrolled ? " is-compact" : ""}`} role="region" aria-label={isNe ? "सक्रिय जन्म विवरण" : "Active native summary"}>
+    <div className="active-native-bar" role="region" aria-label={isNe ? "सक्रिय जन्म विवरण" : "Active native summary"}>
       <div className="active-native-facts">
         <span className="native-place">
           {birthData.place_name || `${birthData.latitude.toFixed(2)}, ${birthData.longitude.toFixed(2)}`}
@@ -292,10 +300,10 @@ export const ActiveNativeBar: React.FC<Props> = ({
               type="text"
               value={saveLabel}
               onChange={(e) => setSaveLabel(e.target.value)}
+              aria-label={isNe ? "कुण्डली नाम" : "Chart name"}
               placeholder={isNe ? "कुण्डली नाम..." : "Chart name..."}
               className="obs-input"
               style={{ width: "130px", padding: "4px 8px", fontSize: "var(--type-micro)" }}
-              autoFocus
             />
             <button type="submit" disabled={saving} className="native-btn native-btn-accent">
               {saving ? "..." : (isNe ? "थप्नुहोस्" : "Save")}
@@ -340,12 +348,34 @@ export const ActiveNativeBar: React.FC<Props> = ({
           type="button"
           onClick={handleCopyShareLink}
           className="native-btn"
-          aria-label={isNe ? "कुण्डली लिङ्क कपी गर्नुहोस्" : "Copy shareable chart link"}
+          aria-label={
+            copiedShare
+              ? isNe ? "कुण्डली लिङ्क कपी भयो" : "Chart link copied"
+              : isNe ? "कुण्डली लिङ्क कपी गर्नुहोस्" : "Copy shareable chart link"
+          }
           title={isNe ? "कुण्डली लिङ्क कपी गर्नुहोस्" : "Copy shareable chart link"}
         >
           {copiedShare ? <Check size={13} aria-hidden="true" /> : <Share2 size={13} aria-hidden="true" />}
           <span className="native-btn-label">{copiedShare ? (isNe ? "कपी भयो" : "Copied") : (isNe ? "सेयर" : "Share")}</span>
         </button>
+        {copiedShare && (
+          <span
+            role="status"
+            style={{
+              position: "absolute",
+              width: "1px",
+              height: "1px",
+              padding: 0,
+              margin: "-1px",
+              overflow: "hidden",
+              clip: "rect(0, 0, 0, 0)",
+              whiteSpace: "nowrap",
+              border: 0,
+            }}
+          >
+            {isNe ? "कुण्डली लिङ्क कपी भयो" : "Chart link copied"}
+          </span>
+        )}
         <button
           type="button"
           onClick={onEditBirth}

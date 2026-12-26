@@ -54,7 +54,7 @@ export const ThemeToggle: React.FC = () => {
         className="btn-icon theme-toggle-btn"
         aria-label="Theme toggle"
         disabled
-        style={{ opacity: 0.6 }}
+        style={{ opacity: 0.6, width: "44px", height: "44px" }}
       >
         <Moon size={16} aria-hidden="true" />
       </button>
@@ -75,8 +75,8 @@ export const ThemeToggle: React.FC = () => {
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
-        width: "36px",
-        height: "36px",
+        width: "44px",
+        height: "44px",
         borderRadius: "var(--radius-md)",
         background: "var(--bg-subtle)",
         border: "1px solid var(--border-subtle)",

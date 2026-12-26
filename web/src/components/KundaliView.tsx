@@ -99,7 +99,7 @@ export const KundaliView: React.FC<Props> = ({
       {(title || showVargaSelector) && (
         <header className="chart-panel-head">
           <div className="chart-panel-heading">
-            {title && <h3 className="chart-panel-title">{title}</h3>}
+            {title && <h2 className="chart-panel-title">{title}</h2>}
             <span className="chart-panel-varga">
               <b>{selectedVarga}</b>
               <span>{vargaName}</span>

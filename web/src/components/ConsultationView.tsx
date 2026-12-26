@@ -18,6 +18,7 @@ import { useAuth } from "@/context/AuthContext";
 import { formatUsageLabel } from "@/lib/authHelpers";
 import { BookOpen, Send, MessageSquare, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity, Copy, Check, RotateCcw, ThumbsUp, ThumbsDown, AlertTriangle, GraduationCap, Baby, Plane, Bell, ChevronDown, Languages } from "lucide-react";
 import { OpenUIMessageRenderer } from "@/components/OpenUIMessageRenderer";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 interface Message {
   id?: string;
@@ -257,6 +258,10 @@ export const ConsultationView: React.FC<Props> = ({
 
   // Explainable "Why" Inspection Modal State
   const [inspectingMessage, setInspectingMessage] = useState<Message | null>(null);
+  const inspectorDialogRef = useDialogFocus<HTMLDivElement>(
+    Boolean(inspectingMessage),
+    () => setInspectingMessage(null),
+  );
   const { user, usage, refreshAuth, openAuthModal, openPricingModal } = useAuth();
 
   const sessionIdRef = useRef<string | undefined>(undefined);
@@ -318,16 +323,6 @@ export const ConsultationView: React.FC<Props> = ({
       cancelled = true;
     };
   }, [birth, sessionId, currentChartKey, alertsReloadKey]);
-
-  // Close the inspection dialog with Escape.
-  useEffect(() => {
-    if (!inspectingMessage) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setInspectingMessage(null);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [inspectingMessage]);
 
   // Auto-scroll & streaming abort refs
   const threadEndRef = useRef<HTMLDivElement>(null);
@@ -640,9 +635,9 @@ export const ConsultationView: React.FC<Props> = ({
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: "1180px", margin: "0 auto", width: "100%", minWidth: 0 }}>
+    <div className="consult-page" style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: "1180px", margin: "0 auto", width: "100%", minWidth: 0 }}>
       {/* Consultation Header Banner */}
-      <div className="card" style={{ padding: "var(--space-4) var(--space-5)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)" }}>
+      <div className="card consult-header-card" style={{ padding: "var(--space-4) var(--space-5)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)" }}>
         <div>
           <h2 style={{ fontSize: "var(--type-heading)", fontWeight: 700, display: "flex", alignItems: "center", gap: "var(--space-2)", color: "var(--text-high)" }}>
             <BookOpen size={18} color="var(--gold-vivid)" aria-hidden="true" />
@@ -821,7 +816,7 @@ export const ConsultationView: React.FC<Props> = ({
 
       {/* 5-Step Hierarchical Prediction Domain Selector */}
       {birth && (
-        <div className="card" style={{ padding: "var(--space-3) var(--space-4)" }}>
+        <div className="card consult-domains-card" style={{ padding: "var(--space-3) var(--space-4)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-2)", flexWrap: "wrap", gap: "var(--space-2)" }}>
             <span style={{ fontSize: "var(--type-micro)", fontWeight: 700, color: "var(--gold-vivid)", textTransform: "uppercase", letterSpacing: "0.06em", display: "flex", alignItems: "center", gap: "6px" }}>
               <Compass size={13} aria-hidden="true" />
@@ -1182,6 +1177,7 @@ export const ConsultationView: React.FC<Props> = ({
 
       {usage && (
         <div
+          className="consult-usage"
           style={{
             display: "flex",
             alignItems: "center",
@@ -1218,7 +1214,7 @@ export const ConsultationView: React.FC<Props> = ({
       <div
         ref={chatContainerRef}
         onScroll={handleScroll}
-        className="card"
+        className="card consult-thread"
         style={{
           position: "relative",
           // Tall enough to fill the viewport instead of leaving half the
@@ -1754,11 +1750,13 @@ export const ConsultationView: React.FC<Props> = ({
             padding: "var(--space-4)",
           }}
           onClick={() => setInspectingMessage(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="inspector-modal-title"
         >
           <div
+            ref={inspectorDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="inspector-modal-title"
+            tabIndex={-1}
             className="card"
             style={{
               width: "100%",
@@ -1786,10 +1784,10 @@ export const ConsultationView: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setInspectingMessage(null)}
-                style={{ background: "transparent", border: "none", color: "var(--text-mid)", cursor: "pointer", padding: "4px" }}
+                style={{ background: "transparent", border: "none", color: "var(--text-mid)", cursor: "pointer", padding: "0", width: "44px", height: "44px", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
                 aria-label={isNe ? "जाँच प्यानल बन्द गर्नुहोस्" : "Close inspection panel"}
               >
-                <X size={18} />
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 

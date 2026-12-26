@@ -38,7 +38,7 @@ export const ConsultWorkspace: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      <WorkspaceHeader workspace="consult" subTab={activeSub} />
+      <WorkspaceHeader workspace="consult" subTab={activeSub} compact={hasChart} />
       <div className="workspace-tabs-shell">
         <WorkspaceTabs
           tabs={tabs}

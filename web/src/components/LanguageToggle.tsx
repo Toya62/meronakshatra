@@ -14,7 +14,7 @@ export const LanguageToggle: React.FC = () => {
         display: "inline-flex",
         alignItems: "center",
         padding: "2px",
-        height: "28px",
+        minHeight: "36px",
         borderRadius: "999px",
         background: "var(--bg-subtle)",
         border: "1px solid var(--border-subtle)",
@@ -28,12 +28,13 @@ export const LanguageToggle: React.FC = () => {
         aria-pressed={lang === "en"}
         title="English"
         style={{
-          height: "22px",
-          padding: "0 6px",
+          minWidth: "36px",
+          minHeight: "32px",
+          padding: "0 8px",
           borderRadius: "999px",
           border: "none",
           cursor: "pointer",
-          fontSize: "10px",
+          fontSize: "11px",
           fontWeight: lang === "en" ? 700 : 500,
           letterSpacing: "0.04em",
           background: lang === "en" ? "var(--gold-primary)" : "transparent",
@@ -49,12 +50,13 @@ export const LanguageToggle: React.FC = () => {
         aria-pressed={lang === "ne"}
         title="नेपाली (Nepali)"
         style={{
-          height: "22px",
-          padding: "0 6px",
+          minWidth: "36px",
+          minHeight: "32px",
+          padding: "0 8px",
           borderRadius: "999px",
           border: "none",
           cursor: "pointer",
-          fontSize: "10px",
+          fontSize: "11px",
           fontWeight: lang === "ne" ? 700 : 500,
           letterSpacing: "0.04em",
           background: lang === "ne" ? "var(--gold-primary)" : "transparent",

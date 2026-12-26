@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, Lock, Mail, User, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { requestPasswordReset, resetPassword } from "@/lib/api";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 declare global {
   interface Window {
@@ -55,6 +56,7 @@ export const AuthModal: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const googleBtnRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useDialogFocus<HTMLDivElement>(authModalOpen, closeAuthModal);
 
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
 
@@ -72,15 +74,6 @@ export const AuthModal: React.FC = () => {
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    if (!authModalOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeAuthModal();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [authModalOpen, closeAuthModal]);
 
   useEffect(() => {
     const showGoogle = mode === "login" || mode === "register";
@@ -221,9 +214,6 @@ export const AuthModal: React.FC = () => {
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="auth-modal-title"
       style={{
         position: "fixed",
         inset: 0,
@@ -239,6 +229,11 @@ export const AuthModal: React.FC = () => {
       }}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-modal-title"
+        tabIndex={-1}
         className="card"
         style={{
           width: "100%",
@@ -259,7 +254,7 @@ export const AuthModal: React.FC = () => {
           aria-label="Close sign in dialog"
           title="Close"
           className="native-btn"
-          style={{ position: "absolute", top: "14px", right: "14px", padding: "6px" }}
+          style={{ position: "absolute", top: "8px", right: "8px", width: "44px", height: "44px", padding: "0", justifyContent: "center" }}
         >
           <X size={16} aria-hidden="true" />
         </button>
@@ -281,7 +276,7 @@ export const AuthModal: React.FC = () => {
             <button
               type="button"
               className={mode === "login" ? "btn-primary" : "native-btn"}
-              style={{ flex: 1, padding: "8px" }}
+              style={{ flex: 1, padding: "10px", minHeight: "44px", justifyContent: "center" }}
               onClick={() => switchMode("login")}
             >
               Sign In
@@ -289,7 +284,7 @@ export const AuthModal: React.FC = () => {
             <button
               type="button"
               className={mode === "register" ? "btn-primary" : "native-btn"}
-              style={{ flex: 1, padding: "8px" }}
+              style={{ flex: 1, padding: "10px", minHeight: "44px", justifyContent: "center" }}
               onClick={() => switchMode("register")}
             >
               Register
@@ -338,10 +333,13 @@ export const AuthModal: React.FC = () => {
                 <User size={13} aria-hidden="true" /> Name
               </span>
               <input
+                id="auth-name"
+                name="name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
+                autoComplete="name"
                 className="obs-input"
               />
             </label>
@@ -352,11 +350,17 @@ export const AuthModal: React.FC = () => {
               <Mail size={13} aria-hidden="true" /> Email
             </span>
             <input
+              id="auth-email"
+              name="email"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
+              autoComplete="email"
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
               className="obs-input"
             />
           </label>
@@ -368,6 +372,8 @@ export const AuthModal: React.FC = () => {
               </span>
               <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
                 <input
+                  id="auth-password"
+                  name="password"
                   type={showPassword ? "text" : "password"}
                   required
                   minLength={8}
@@ -375,23 +381,27 @@ export const AuthModal: React.FC = () => {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 8 characters"
                   className="obs-input"
-                  style={{ paddingRight: "38px" }}
+                  style={{ paddingRight: "48px" }}
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
                   style={{
                     position: "absolute",
-                    right: "8px",
+                    right: "2px",
+                    width: "44px",
+                    height: "44px",
                     background: "transparent",
                     border: "none",
                     color: "var(--text-low)",
                     cursor: "pointer",
-                    padding: "4px",
+                    padding: "0",
                     display: "flex",
                     alignItems: "center",
+                    justifyContent: "center",
                   }}
                 >
                   {showPassword ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
@@ -406,6 +416,8 @@ export const AuthModal: React.FC = () => {
                 <Lock size={13} aria-hidden="true" /> Confirm new password
               </span>
               <input
+                id="auth-confirm-password"
+                name="confirm_password"
                 type={showPassword ? "text" : "password"}
                 required
                 minLength={8}
@@ -430,7 +442,8 @@ export const AuthModal: React.FC = () => {
                   cursor: "pointer",
                   fontSize: "var(--type-micro)",
                   textDecoration: "underline",
-                  padding: 0,
+                  padding: "10px 4px",
+                  minHeight: "40px",
                 }}
               >
                 Forgot password?
@@ -460,7 +473,7 @@ export const AuthModal: React.FC = () => {
             </div>
           )}
 
-          <button type="submit" disabled={submitting} className="btn-primary" style={{ padding: "10px", fontWeight: 600 }}>
+          <button type="submit" disabled={submitting} className="btn-primary" style={{ padding: "10px", minHeight: "44px", fontWeight: 600 }}>
             {submitLabel}
           </button>
 
@@ -468,7 +481,7 @@ export const AuthModal: React.FC = () => {
             <button
               type="button"
               className="native-btn"
-              style={{ padding: "8px", justifyContent: "center" }}
+              style={{ padding: "10px", minHeight: "44px", justifyContent: "center" }}
               onClick={() => {
                 clearResetTokenFromUrl();
                 setResetToken("");

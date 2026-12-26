@@ -793,7 +793,7 @@ html.theme-transitioning *::after {
 
 [data-theme="light"] .badge-emerald {
   background: var(--emerald-dim);
-  color: #047857;
+  color: #065f46;
   border-color: rgba(5, 150, 105, 0.25);
 }
 

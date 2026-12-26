@@ -9,6 +9,7 @@ import { fetchChart } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { canonicalPlanetName } from "@/lib/dashaTree";
 import { formatDateByLang, formatDegree, formatNakshatra, formatNumber } from "@/lib/i18n/formatters";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 interface Props {
   open: boolean;
@@ -194,24 +195,10 @@ export const SavedChartCompare: React.FC<Props> = ({ open, onClose, charts, init
     };
   }, [open, aId, bId, attempt, itemA, itemB]);
 
-  // Escape closes, body scroll locks, and focus returns to the trigger.
-  useEffect(() => {
-    if (!open) return;
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    const focusTimer = window.setTimeout(() => closeBtnRef.current?.focus(), 0);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKeyDown);
-      window.clearTimeout(focusTimer);
-      previousFocus?.focus?.();
-    };
-  }, [open, onClose]);
+  // Escape closes, Tab stays inside, body scroll locks, and focus returns to the trigger.
+  const dialogRef = useDialogFocus<HTMLDivElement>(open, onClose, {
+    initialFocusRef: closeBtnRef,
+  });
 
   const columns: CompareColumn[] = useMemo(() => {
     const cols: CompareColumn[] = [];
@@ -231,6 +218,8 @@ export const SavedChartCompare: React.FC<Props> = ({ open, onClose, charts, init
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="card saved-compare-dialog"
         role="dialog"
         aria-modal="true"
@@ -252,6 +241,7 @@ export const SavedChartCompare: React.FC<Props> = ({ open, onClose, charts, init
             className="native-btn"
             aria-label={L("Close chart comparison", "कुण्डली तुलना बन्द गर्नुहोस्")}
             title={L("Close", "बन्द गर्नुहोस्")}
+            style={{ width: "44px", height: "44px", padding: 0, justifyContent: "center", flexShrink: 0 }}
           >
             <X size={16} aria-hidden="true" />
           </button>

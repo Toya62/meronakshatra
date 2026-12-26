@@ -328,7 +328,7 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
         width="100%"
         height="100%"
         viewBox={`0 0 ${w} ${h}`}
-        role="img"
+        role={interactive ? "group" : "img"}
         aria-label={`North Indian ${varga} Kundali chart`}
         style={{
           width: "100%",
@@ -481,13 +481,25 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
           const data = houseData[ch.house - 1];
           const planets = data ? data.planets : [];
           const isHovered = hoveredHouse === ch.house;
+          const signAria = lang === "ne"
+            ? (t.zodiac.signs[data.signName as keyof typeof t.zodiac.signs] || data.signName)
+            : data.signName;
+          const planetAria = planets.map((p) =>
+            lang === "ne"
+              ? (t.planets.names[p.name as keyof typeof t.planets.names] || p.name)
+              : p.name,
+          );
+          const houseAria = `${lang === "ne" ? "भाव" : "House"} ${ch.house}, ${signAria}${
+            planetAria.length > 0 ? `: ${planetAria.join(", ")}` : ""
+          }`;
 
           return (
             <g
               key={`content-${ch.house}`}
+              className="chart-house"
               role={onSelectHouse ? "button" : undefined}
               tabIndex={onSelectHouse ? 0 : undefined}
-              aria-label={onSelectHouse ? `House ${ch.house}` : undefined}
+              aria-label={onSelectHouse ? houseAria : undefined}
               onMouseEnter={() => setHoveredHouse(ch.house)}
               onMouseLeave={() => setHoveredHouse(null)}
               onClick={onSelectHouse ? () => handleHouseTap(ch.house) : undefined}
@@ -499,8 +511,12 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
               } : undefined}
               onFocus={() => setHoveredHouse(ch.house)}
               onBlur={() => setHoveredHouse((prev) => prev === ch.house ? null : prev)}
-              style={{ cursor: onSelectHouse ? "pointer" : "default", pointerEvents: "all", outline: "none" }}
+              style={{ cursor: onSelectHouse ? "pointer" : "default", pointerEvents: "all" }}
             >
+              {/* Full-chamber hit and focus area so the target covers the whole house. */}
+              {onSelectHouse && (
+                <polygon points={ch.polygon} fill="transparent" pointerEvents="all" aria-hidden="true" />
+              )}
               {/* Rashi Zodiac Number (Clean classical numeral, no white ball) */}
               <g transform={`translate(${ch.signPos.x}, ${ch.signPos.y})`}>
                 {(isHovered || selectedHouse === ch.house) && (
@@ -558,142 +574,157 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                 </g>
               )}
 
-              {/* Planet Tokens: soft pill chips with density breakpoints.
-                  Keyed by varga so tokens settle in on D1/D9/D10 switch
-                  while the frame and labels never move. */}
-              <g
-                key={`tokens-${vKey}-${ch.house}`}
-                transform={`translate(${ch.contentPos.x}, ${ch.contentPos.y})`}
-              >
-                <g className="token-settle">
-                {(() => {
-                  const n = planets.length;
-                  if (n === 0) return null;
-
-                  const layout = getNorthIndianTokenLayout(ch.house, n, vKey);
-                  const tightSide = ch.house === 3 || ch.house === 5 || ch.house === 9 || ch.house === 11;
-                  const half = Math.ceil(n / 2);
-                  const rowCount = layout.dense ? half : n;
-
-                  return planets.map((p, pIdx) => {
-                    const col = layout.dense ? (pIdx < half ? 0 : 1) : 0;
-                    const row = layout.dense ? (pIdx < half ? pIdx : pIdx - half) : pIdx;
-                    const posX = layout.dense ? (col === 0 ? -layout.colOffsetX : layout.colOffsetX) : 0;
-                    const posY = (row - (rowCount - 1) / 2) * layout.stepY;
-                    const style = GRAHA_STYLES[p.key] || {
-                      abbr: p.label, name: p.name, color: "var(--text-high)", bg: "var(--bg-subtle)", border: "var(--border-subtle)"
-                    };
-
-                    const labelText = lang === "ne"
-                      ? (t.planets.abbreviations[p.name as keyof typeof t.planets.abbreviations] || p.label)
-                      : p.label;
-                    const degreeText = layout.showDegrees && n <= 2 && p.degree ? num(p.degree) : undefined;
-                    const baseParts = {
-                      label: labelText,
-                      retro: p.isRetro || undefined,
-                      degree: degreeText,
-                    };
-                    // Text only pills: abbreviation, degree, R for retrograde.
-                    // The dignity word joins only when the pill still fits the
-                    // chamber; otherwise it is named in the inspector below.
-                    const dignityWord = p.dignity?.label || undefined;
-                    const widthBudget = layout.dense ? 0 : tightSide ? 92 : 118;
-                    const withDignity = dignityWord
-                      ? estimateNorthIndianTokenWidth(layout.fontSize, { ...baseParts, dignity: dignityWord })
-                      : 0;
-                    const shownDignity = dignityWord && withDignity <= widthBudget ? dignityWord : undefined;
-                    const pillWidth = estimateNorthIndianTokenWidth(layout.fontSize, {
-                      ...baseParts,
-                      dignity: shownDignity,
-                    });
-                    const pillAria = [
-                      p.name,
-                      p.degree ? `${p.degree}` : "",
-                      p.isRetro ? "retrograde" : "",
-                      p.dignity?.label || "",
-                    ].filter(Boolean).join(", ");
-                    const isSelectedToken = selectedPlanet === p.name;
-
-                    return (
-                      <g
-                        key={pIdx}
-                        transform={`translate(${posX}, ${posY})`}
-                        data-planet={p.name}
-                        data-pill-width={pillWidth}
-                        role={onSelectPlanet ? "button" : undefined}
-                        tabIndex={onSelectPlanet ? 0 : undefined}
-                        aria-label={onSelectPlanet ? `${pillAria}. Show details` : undefined}
-                        aria-pressed={onSelectPlanet ? isSelectedToken : undefined}
-                        style={{ cursor: onSelectPlanet ? "pointer" : undefined, outline: "none" }}
-                        onClick={(e) => {
-                          if (!onSelectPlanet) return;
-                          e.stopPropagation();
-                          onSelectPlanet(isSelectedToken ? null : p.name);
-                        }}
-                        onKeyDown={(e) => {
-                          if (!onSelectPlanet) return;
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            onSelectPlanet(isSelectedToken ? null : p.name);
-                          }
-                        }}
-                      >
-                        <rect
-                          x={-pillWidth / 2}
-                          y={-layout.pillH / 2}
-                          width={pillWidth}
-                          height={layout.pillH}
-                          rx={layout.pillH / 2}
-                          fill={style.bg}
-                          stroke={isSelectedToken ? "var(--gold-bright)" : style.border}
-                          strokeWidth={isSelectedToken ? 1.8 : 0.9}
-                          pointerEvents="none"
-                        />
-                        <text
-                          x="0"
-                          y={layout.fontSize * 0.36}
-                          textAnchor="middle"
-                          fontSize={layout.fontSize}
-                          fontWeight="700"
-                          fontFamily="var(--font-sans)"
-                          pointerEvents="none"
-                        >
-                          <tspan fill={style.color}>{labelText}</tspan>
-                          {p.isRetro && (
-                            <tspan fill="var(--amber)" fontSize={layout.fontSize - 1.5} fontWeight="800">
-                              {" R"}
-                            </tspan>
-                          )}
-                          {shownDignity && (
-                            <tspan
-                              fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
-                              fontSize={Math.max(9.5, layout.fontSize - 2.5)}
-                              fontWeight="700"
-                            >
-                              {` ${shownDignity}`}
-                            </tspan>
-                          )}
-                          {degreeText && (
-                            <tspan
-                              fill="var(--text-mid)"
-                              fontSize={Math.max(9.5, layout.fontSize - 2.2)}
-                              fontWeight="500"
-                              fontFamily="var(--font-mono)"
-                            >
-                              {` ${degreeText}`}
-                            </tspan>
-                          )}
-                        </text>
-                      </g>
-                    );
-                  });
-                })()}
-                </g>
-              </g>
             </g>
           );
         })}
+
+        {/* 4. Planet Tokens: soft pill chips in a sibling layer.
+            They are not nested inside the house buttons, so no interactive
+            element sits inside another interactive element. Keyed by varga
+            so tokens settle in on D1/D9/D10 switch. */}
+        <g className="chart-token-layer">
+          {chambers.flatMap((ch) => {
+            const data = houseData[ch.house - 1];
+            const planets = data ? data.planets : [];
+            const n = planets.length;
+            if (n === 0) return [];
+
+            const layout = getNorthIndianTokenLayout(ch.house, n, vKey);
+            const tightSide = ch.house === 3 || ch.house === 5 || ch.house === 9 || ch.house === 11;
+            const half = Math.ceil(n / 2);
+            const rowCount = layout.dense ? half : n;
+
+            return planets.map((p, pIdx) => {
+              const col = layout.dense ? (pIdx < half ? 0 : 1) : 0;
+              const row = layout.dense ? (pIdx < half ? pIdx : pIdx - half) : pIdx;
+              const posX = layout.dense ? (col === 0 ? -layout.colOffsetX : layout.colOffsetX) : 0;
+              const posY = (row - (rowCount - 1) / 2) * layout.stepY;
+              const style = GRAHA_STYLES[p.key] || {
+                abbr: p.label, name: p.name, color: "var(--text-high)", bg: "var(--bg-subtle)", border: "var(--border-subtle)"
+              };
+
+              const labelText = lang === "ne"
+                ? (t.planets.abbreviations[p.name as keyof typeof t.planets.abbreviations] || p.label)
+                : p.label;
+              const degreeText = layout.showDegrees && n <= 2 && p.degree ? num(p.degree) : undefined;
+              const baseParts = {
+                label: labelText,
+                retro: p.isRetro || undefined,
+                degree: degreeText,
+              };
+              // Text only pills: abbreviation, degree, R for retrograde.
+              // The dignity word joins only when the pill still fits the
+              // chamber; otherwise it is named in the inspector below.
+              const dignityWord = p.dignity?.label || undefined;
+              const widthBudget = layout.dense ? 0 : tightSide ? 92 : 118;
+              const withDignity = dignityWord
+                ? estimateNorthIndianTokenWidth(layout.fontSize, { ...baseParts, dignity: dignityWord })
+                : 0;
+              const shownDignity = dignityWord && withDignity <= widthBudget ? dignityWord : undefined;
+              const pillWidth = estimateNorthIndianTokenWidth(layout.fontSize, {
+                ...baseParts,
+                dignity: shownDignity,
+              });
+              // Invisible hit area keeps each token easy to tap.
+              const hitWidth = Math.max(pillWidth + 12, 48);
+              const hitHeight = Math.max(layout.pillH + 14, 40);
+              const pillAria = [
+                p.name,
+                p.degree ? `${p.degree}` : "",
+                p.isRetro ? "retrograde" : "",
+                p.dignity?.label || "",
+              ].filter(Boolean).join(", ");
+              const isSelectedToken = selectedPlanet === p.name;
+
+              return (
+                <g
+                  key={`${vKey}-${ch.house}-${pIdx}`}
+                  transform={`translate(${ch.contentPos.x + posX}, ${ch.contentPos.y + posY})`}
+                  data-planet={p.name}
+                  data-pill-width={pillWidth}
+                  role={onSelectPlanet ? "button" : undefined}
+                  tabIndex={onSelectPlanet ? 0 : undefined}
+                  aria-label={onSelectPlanet ? `${pillAria}. Show details` : undefined}
+                  aria-pressed={onSelectPlanet ? isSelectedToken : undefined}
+                  style={{
+                    cursor: onSelectPlanet ? "pointer" : undefined,
+                    pointerEvents: onSelectPlanet ? "all" : "none",
+                  }}
+                  onClick={(e) => {
+                    if (!onSelectPlanet) return;
+                    e.stopPropagation();
+                    onSelectPlanet(isSelectedToken ? null : p.name);
+                  }}
+                  onKeyDown={(e) => {
+                    if (!onSelectPlanet) return;
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onSelectPlanet(isSelectedToken ? null : p.name);
+                    }
+                  }}
+                >
+                  <g className="token-settle">
+                    <rect
+                      x={-hitWidth / 2}
+                      y={-hitHeight / 2}
+                      width={hitWidth}
+                      height={hitHeight}
+                      fill="transparent"
+                      pointerEvents="all"
+                    />
+                    <rect
+                      x={-pillWidth / 2}
+                      y={-layout.pillH / 2}
+                      width={pillWidth}
+                      height={layout.pillH}
+                      rx={layout.pillH / 2}
+                      fill={style.bg}
+                      stroke={isSelectedToken ? "var(--gold-bright)" : style.border}
+                      strokeWidth={isSelectedToken ? 1.8 : 0.9}
+                      pointerEvents="none"
+                    />
+                    <text
+                      x="0"
+                      y={layout.fontSize * 0.36}
+                      textAnchor="middle"
+                      fontSize={layout.fontSize}
+                      fontWeight="700"
+                      fontFamily="var(--font-sans)"
+                      pointerEvents="none"
+                    >
+                      <tspan fill={style.color}>{labelText}</tspan>
+                      {p.isRetro && (
+                        <tspan fill="var(--amber)" fontSize={layout.fontSize - 1.5} fontWeight="800">
+                          {" R"}
+                        </tspan>
+                      )}
+                      {shownDignity && (
+                        <tspan
+                          fill={p.dignity.isExalted ? "var(--emerald)" : p.dignity.isDebilitated ? "var(--rose)" : "var(--gold-vivid)"}
+                          fontSize={Math.max(9.5, layout.fontSize - 2.5)}
+                          fontWeight="700"
+                        >
+                          {` ${shownDignity}`}
+                        </tspan>
+                      )}
+                      {degreeText && (
+                        <tspan
+                          fill="var(--text-mid)"
+                          fontSize={Math.max(9.5, layout.fontSize - 2.2)}
+                          fontWeight="500"
+                          fontFamily="var(--font-mono)"
+                        >
+                          {` ${degreeText}`}
+                        </tspan>
+                      )}
+                    </text>
+                  </g>
+                </g>
+              );
+            });
+          })}
+        </g>
       </svg>
 
       {/* Interactive Bhava Inspector Strip */}

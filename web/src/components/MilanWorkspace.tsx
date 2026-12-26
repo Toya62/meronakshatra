@@ -38,7 +38,7 @@ export const MilanWorkspace: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      <WorkspaceHeader workspace="milan" subTab={activeSub} />
+      <WorkspaceHeader workspace="milan" subTab={activeSub} compact={hasChart} />
       <div className="workspace-tabs-shell">
         <WorkspaceTabs
           tabs={tabs}

@@ -18,6 +18,7 @@ import type { WorkspaceId } from "@/lib/workspaceRouting";
 import { WORKSPACE_DEFAULT_SUBTAB } from "@/lib/workspaceRouting";
 import { WORKSPACE_META, WORKSPACE_ORDER } from "@/lib/workspaceMeta";
 import { useLanguage } from "@/context/LanguageContext";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 interface Props {
   open: boolean;
@@ -67,6 +68,7 @@ export const CommandPalette: React.FC<Props> = ({
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const dialogRef = useDialogFocus<HTMLDivElement>(open, onClose, { initialFocusRef: inputRef });
 
   const items = useMemo<PaletteItem[]>(() => {
     const out: PaletteItem[] = [];
@@ -166,13 +168,6 @@ export const CommandPalette: React.FC<Props> = ({
     if (!open) return;
     setQuery("");
     setActive(0);
-    const timer = window.setTimeout(() => inputRef.current?.focus(), 30);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.clearTimeout(timer);
-      document.body.style.overflow = previousOverflow;
-    };
   }, [open]);
 
   useEffect(() => {
@@ -194,11 +189,6 @@ export const CommandPalette: React.FC<Props> = ({
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
-      return;
-    }
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setActive((prev) => (filtered.length === 0 ? 0 : (prev + 1) % filtered.length));
@@ -226,6 +216,8 @@ export const CommandPalette: React.FC<Props> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="cmdk-panel"
         role="dialog"
         aria-modal="true"

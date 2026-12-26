@@ -59,7 +59,7 @@
 
   --text-high: #f4ede1;
   --text-mid: #c9bfae;
-  --text-low: #9c9080;
+  --text-low: #c4baa8;
   --text-main: var(--text-high);
   --text-bright: var(--text-high);
   --text-muted: var(--text-mid);
@@ -147,16 +147,16 @@
   --cyan-dim: rgba(47, 109, 128, 0.08);
   --cyan-border: rgba(47, 109, 128, 0.26);
 
-  --emerald: #2f7a5a;
-  --emerald-dim: rgba(47, 122, 90, 0.1);
+  --emerald: #1f5e45;
+  --emerald-dim: rgba(31, 94, 69, 0.1);
   --rose: #a83a3a;
   --rose-dim: rgba(168, 58, 58, 0.1);
-  --amber: #8a5414;
+  --amber: #7a4a10;
   --amber-dim: rgba(138, 84, 20, 0.12);
 
   --text-high: #1e1914;
   --text-mid: #544a3f;
-  --text-low: #71665a;
+  --text-low: #5c5349;
 
   --border-subtle: rgba(68, 48, 28, 0.14);
   --border-card: #d9cbb5;
@@ -846,6 +846,7 @@ summary:focus-visible,
   text-align: center;
   line-height: 1.25;
 }
+.birth-form-head h2,
 .birth-form-head h3 {
   margin: 0;
   font-family: var(--font-serif);

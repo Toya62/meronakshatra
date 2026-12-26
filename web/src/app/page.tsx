@@ -19,6 +19,7 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { BirthDataInput } from "@/lib/types";
 import { SAMPLE_BIRTH_DATA } from "@/lib/sampleBirth";
 import { checkApiHealth } from "@/lib/api";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 import { useChart } from "@/context/ChartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
@@ -47,6 +48,9 @@ export default function Home() {
   const [apiStatus, setApiStatus] = useState<"connected" | "offline" | "checking">("checking");
   const [selectedVarga, setSelectedVarga] = useState("D1");
   const [legalModalOpen, setLegalModalOpen] = useState(false);
+  const legalDialogRef = useDialogFocus<HTMLDivElement>(legalModalOpen, () =>
+    setLegalModalOpen(false),
+  );
   const [showBirthEditor, setShowBirthEditor] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [billingNotice, setBillingNotice] = useState<"success" | "cancelled" | null>(null);
@@ -242,6 +246,9 @@ export default function Home() {
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content">
+        {isNe ? "मुख्य सामग्रीमा जानुहोस्" : "Skip to main content"}
+      </a>
       <Navbar
         apiStatus={apiStatus}
         activeWorkspace={route.workspace}
@@ -253,7 +260,7 @@ export default function Home() {
         }}
       />
 
-      <main className="app-main fade-up" key={route.workspace}>
+      <main id="main-content" tabIndex={-1} className="app-main fade-up" key={route.workspace}>
         {chartData && (
           <ActiveNativeBar
             birthData={birthData}
@@ -432,7 +439,7 @@ export default function Home() {
               type="button"
               className="native-btn"
               onClick={() => setPrintNotice(null)}
-              style={{ padding: "2px 8px" }}
+              style={{ padding: "6px 12px", minHeight: "36px" }}
             >
               {isNe ? "बन्द गर्नुहोस्" : "Dismiss"}
             </button>
@@ -546,6 +553,11 @@ export default function Home() {
           onClick={() => setLegalModalOpen(false)}
         >
           <div
+            ref={legalDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="legal-modal-title"
+            tabIndex={-1}
             className="card"
             style={{
               maxWidth: "680px",
@@ -564,15 +576,17 @@ export default function Home() {
                 marginBottom: "var(--space-4)",
               }}
             >
-              <h3
+              <h2
+                id="legal-modal-title"
                 style={{ fontSize: "1.15rem", fontWeight: 600, color: "var(--text-high)", display: "flex", alignItems: "center", gap: "var(--space-2)" }}
               >
                 <BookOpen size={18} color="var(--gold-vivid)" aria-hidden="true" />
                 Legal, Licensing &amp; Classical Rights
-              </h3>
+              </h2>
               <button
+                type="button"
                 onClick={() => setLegalModalOpen(false)}
-                className="btn-ghost"
+                className="btn-ghost legal-modal-close"
                 aria-label={isNe ? "कानुनी सूचना बन्द गर्नुहोस्" : "Close legal notice"}
                 title={isNe ? "बन्द गर्नुहोस्" : "Close"}
               >

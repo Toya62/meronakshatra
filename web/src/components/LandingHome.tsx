@@ -234,7 +234,6 @@ export const LandingHome: React.FC<Props> = ({
             <li>Swiss Ephemeris</li>
             <li>{isNe ? "झोरा लहिरी अयनांश" : "JHora Lahiri ayanamsa"}</li>
             <li>{isNe ? "खाता चाहिँदैन" : "No account needed"}</li>
-            <li>{isNe ? "निःशुल्क प्रयास" : "Free to try"}</li>
           </ul>
         </div>
         <div className="landing-form">
@@ -242,6 +241,7 @@ export const LandingHome: React.FC<Props> = ({
             initialData={birthData}
             onSubmit={onSubmitBirth}
             loading={loadingChart}
+            headingLevel={2}
           />
         </div>
       </section>
@@ -324,7 +324,7 @@ export const LandingHome: React.FC<Props> = ({
           )}
         </div>
 
-        <aside className="landing-almanac" aria-label={isNe ? "आजको पञ्चाङ्ग" : "Today's panchanga"}>
+        <div className="landing-almanac">
           <div className="landing-panel-head">
             <div>
               <p className="editorial-kicker">{isNe ? "आजको पञ्चाङ्ग" : "Today's panchanga"}</p>
@@ -392,7 +392,7 @@ export const LandingHome: React.FC<Props> = ({
               </a>
             </div>
           </div>
-        </aside>
+        </div>
       </section>
 
       {/* Workspace index */}

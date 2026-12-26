@@ -9,6 +9,8 @@ import { useLanguage } from "@/context/LanguageContext";
 interface Props {
   workspace: WorkspaceId;
   subTab: string;
+  /** Slim header on phones once the workspace content is ready. */
+  compact?: boolean;
 }
 
 const WORKSPACE_ICONS: Record<WorkspaceId, React.ElementType> = {
@@ -24,7 +26,7 @@ const WORKSPACE_ICONS: Record<WorkspaceId, React.ElementType> = {
  * explains the active tab in one line, and keeps the section number as a
  * quiet typographic mark so inner pages read like pages of one publication.
  */
-export const WorkspaceHeader: React.FC<Props> = ({ workspace, subTab }) => {
+export const WorkspaceHeader: React.FC<Props> = ({ workspace, subTab, compact = false }) => {
   const { lang } = useLanguage();
   const isNe = lang === "ne";
   const meta = getWorkspaceMeta(workspace);
@@ -32,7 +34,7 @@ export const WorkspaceHeader: React.FC<Props> = ({ workspace, subTab }) => {
   const Icon = WORKSPACE_ICONS[workspace];
 
   return (
-    <header className="ws-hero">
+    <header className={`ws-hero${compact ? " is-compact" : ""}`}>
       <span className="ws-hero-seal" aria-hidden="true">
         <Icon size={21} strokeWidth={1.65} />
       </span>

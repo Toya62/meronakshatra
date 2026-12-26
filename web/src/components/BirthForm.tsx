@@ -37,6 +37,8 @@ interface Props {
   onLoadSample?: () => void;
   onCancel?: () => void;
   loading?: boolean;
+  /** Heading level for the form title so page heading order stays valid. */
+  headingLevel?: 2 | 3;
 }
 
 // IANA names and UTC offsets are language-neutral; no country names are
@@ -87,7 +89,7 @@ function localizeValidationError(message: string, isNe: boolean): string {
   return map[message] || "जन्म विवरण मान्य छैन। मिति, समय र स्थान जाँच्नुहोस्।";
 }
 
-export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample, onCancel, loading }) => {
+export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample, onCancel, loading, headingLevel = 3 }) => {
   const { t, lang, num } = useLanguage();
   const isNe = lang === "ne";
   const L = (en: string, ne: string) => (isNe ? ne : en);
@@ -761,7 +763,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
   return (
     <form ref={formRef} onSubmit={handleFormSubmit} className="card birth-form-card" noValidate>
       <div className="birth-form-head">
-        <h3>{t.birthForm.title}</h3>
+        {headingLevel === 2 ? <h2>{t.birthForm.title}</h2> : <h3>{t.birthForm.title}</h3>}
         <button
           type="button"
           onClick={handleUseNow}

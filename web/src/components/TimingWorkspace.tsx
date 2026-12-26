@@ -210,7 +210,7 @@ export const TimingWorkspace: React.FC<Props> = ({
       className="timing-stack"
       style={{ "--timing-bar-h": `${showStickyBar ? stickyBarHeight : 0}px` } as React.CSSProperties}
     >
-      <WorkspaceHeader workspace="timing" subTab={activeSub} />
+      <WorkspaceHeader workspace="timing" subTab={activeSub} compact={Boolean(chartData)} />
       {stripItems.length > 0 && (
         <details className="card timing-summary" open>
           <summary>{t.dasha.timingSummary}</summary>

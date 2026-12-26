@@ -1104,6 +1104,331 @@ html[lang="ne"] .snap-label {
   }
 }
 
+/* ── Accessibility and mobile polish (UI review fixes) ───────────────────── */
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  padding: 10px 16px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-high);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform 140ms ease;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#main-content:focus {
+  outline: none;
+}
+
+/* Chart controls: visible focus ring and bigger token hit areas. */
+.north-indian-svg .chart-house:focus-visible,
+.north-indian-svg .chart-token-layer > g:focus-visible {
+  outline: 2px solid var(--gold-vivid);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.north-indian-svg .chart-token-layer > g:focus-visible .token-settle rect:nth-child(2) {
+  stroke: var(--gold-bright);
+  stroke-width: 2;
+}
+
+/* Scrollable regions show a focus ring for keyboard users. */
+.ephemeris-table-wrap:focus-visible,
+.transit-table-wrap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Dialog close buttons: full 44px targets. */
+.legal-modal-close,
+.reading-modal-close {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 44px !important;
+  height: 44px !important;
+  min-height: 44px;
+  padding: 0 !important;
+  flex-shrink: 0;
+}
+.birth-editor-close {
+  width: 44px;
+  height: 44px;
+}
+.dasha-detail-close {
+  width: 40px;
+  height: 40px;
+}
+.dasha-info-btn {
+  min-width: 40px;
+  min-height: 40px;
+}
+.dasha-info-btn.compact {
+  min-width: 36px;
+  padding: 0 8px;
+}
+
+/* Micro text stays at 12px or larger. */
+.badge,
+.landing-dateline,
+.panchanga-cell dt,
+.snap-label,
+.dasha-now-badge,
+.hero-house-label b,
+.landing-index-num,
+.editorial-kicker,
+.app-footer,
+.kundali-stage-facts,
+.eyebrow,
+.navbar-tagline {
+  font-size: 0.75rem;
+}
+
+/* Slim workspace header on phones once content is ready. */
+@media (max-width: 768px) {
+  .ws-hero.is-compact {
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .ws-hero.is-compact .ws-hero-seal {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  .ws-hero.is-compact .ws-hero-kicker,
+  .ws-hero.is-compact .ws-hero-desc {
+    display: none;
+  }
+  .ws-hero.is-compact .ws-hero-title {
+    font-size: 1.2rem;
+  }
+}
+
+/* Kundali overview on phones: chart first, summary and notes after it. */
+@media (max-width: 900px) {
+  .kundali-overview > .kundali-overview-bar {
+    order: -4;
+  }
+  .kundali-overview > .kundali-chart-layout {
+    order: -3;
+  }
+  .kundali-overview > .kundali-stage-foot {
+    order: -2;
+  }
+}
+@media (max-width: 768px) {
+  .kundali-overview {
+    gap: var(--space-3);
+  }
+  .kundali-overview-bar {
+    gap: var(--space-2);
+  }
+  .kundali-tap-hint {
+    font-size: var(--type-micro);
+  }
+  .kundali-rectify-bar .chip,
+  .kundali-rectify-bar .native-btn {
+    min-height: 36px;
+    padding: 6px 10px !important;
+  }
+}
+
+/* Consultation on phones: conversation and input come before extra panels. */
+@media (max-width: 768px) {
+  .consult-page > .consult-header-card {
+    order: 1;
+  }
+  .consult-page > .consult-meta-bar {
+    order: 2;
+  }
+  .consult-page > .consult-layout {
+    order: 3;
+  }
+  .consult-page > .consult-starters {
+    order: 4;
+  }
+  .consult-page > .consult-alert-strip,
+  .consult-page > .consult-alert-error-row {
+    order: 5;
+  }
+  .consult-page > .consult-usage {
+    order: 6;
+  }
+  .consult-page > .consult-domains-card {
+    order: 7;
+  }
+  .consult-page {
+    gap: 10px !important;
+  }
+  .consult-header-card {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+  .consult-header-card h2 {
+    font-size: var(--type-body) !important;
+  }
+  /* Subtitle and disclaimer repeat below the input on phones. */
+  .consult-header-card > div:first-child > p {
+    display: none;
+  }
+  /* The session chip below already says the chat is saved on this device. */
+  .consult-header-card > div:nth-child(2) > div:first-child {
+    display: none !important;
+  }
+  .consult-thread {
+    min-height: 160px !important;
+    max-height: 46vh !important;
+    padding: var(--space-4) !important;
+  }
+}
+
+/* Boundary banner: compact one-row alert on phones. */
+@media (max-width: 768px) {
+  .lagna-banner {
+    gap: 8px !important;
+    padding: 10px 12px !important;
+  }
+  .lagna-banner .native-btn {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+}
+
+/* Active chart bar: drop separators when facts wrap on phones. */
+@media (max-width: 768px) {
+  .active-native-bar:not(.is-compact) .native-sep {
+    display: none;
+  }
+  .active-native-bar:not(.is-compact) .active-native-facts {
+    gap: 4px 12px;
+  }
+}
+
+/* Touch targets and header controls on small screens. */
+@media (max-width: 768px) {
+  .chip,
+  .native-btn,
+  .btn-ghost,
+  .btn-secondary,
+  .text-link,
+  .mobile-subtab-trigger,
+  .mobile-subtab-option {
+    min-height: 40px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+  }
+  .chart-export-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .chart-varga-select {
+    min-height: 40px;
+  }
+  .chart-varga-chip {
+    min-height: 36px !important;
+  }
+  .calc-note > summary,
+  .kundali-guide > summary,
+  .timing-summary > summary {
+    min-height: 44px;
+  }
+  .app-footer a,
+  .app-footer button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+  .consult-thread .chip {
+    min-height: 36px;
+  }
+  .landing-form .birth-form-head h2,
+  .landing-form .birth-form-head h3 {
+    font-size: 1.2rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .app-header {
+    gap: 6px;
+  }
+  .brand-lockup {
+    gap: 5px;
+  }
+  .brand-lockup svg {
+    width: 24px;
+    height: 24px;
+  }
+  .brand-wordmark {
+    font-size: 0.84rem;
+    letter-spacing: 0.06em;
+  }
+  .header-actions {
+    gap: 3px;
+  }
+  .header-actions .cmdk-trigger {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+  .app-header .date-mode-toggle {
+    min-height: 38px;
+    padding: 4px 6px;
+  }
+  .header-actions [role="group"] {
+    height: 38px !important;
+  }
+  .header-actions [role="group"] button {
+    min-width: 32px;
+    height: 34px !important;
+    padding: 0 5px !important;
+    font-size: 11px !important;
+  }
+  .header-actions .header-btn,
+  .header-actions .header-icon-btn,
+  .header-actions .theme-toggle-btn,
+  .header-actions .btn-icon {
+    width: 38px !important;
+    height: 38px !important;
+    min-height: 38px;
+    padding: 0 !important;
+    justify-content: center;
+  }
+  .header-actions .header-user {
+    max-width: 38px;
+  }
+}
+
+@media (pointer: coarse) {
+  .chip,
+  .native-btn,
+  .btn-ghost,
+  .btn-secondary {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skip-link {
+    transition: none !important;
+  }
+}
+
 /* Printing must stay clean: hide palette chrome and decorative layers. */
 @media print {
   .cmdk-overlay,

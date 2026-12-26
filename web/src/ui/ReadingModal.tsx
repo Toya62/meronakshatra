@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
 import { X } from "lucide-react";
 import { Eyebrow } from "./Eyebrow";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 interface ReadingModalProps {
   open: boolean;
@@ -19,14 +20,7 @@ export const ReadingModal: React.FC<ReadingModalProps> = ({
   eyebrow,
   children,
 }) => {
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  const dialogRef = useDialogFocus<HTMLDivElement>(open, onClose);
 
   if (!open) return null;
 
@@ -38,6 +32,8 @@ export const ReadingModal: React.FC<ReadingModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="modal-dialog"
         role="dialog"
         aria-modal="true"
@@ -60,7 +56,7 @@ export const ReadingModal: React.FC<ReadingModalProps> = ({
           </div>
           <button
             type="button"
-            className="btn-icon"
+            className="btn-icon reading-modal-close"
             aria-label="Close"
             title="Close"
             onClick={onClose}

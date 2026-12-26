@@ -187,10 +187,10 @@ export const PlanetsTable: React.FC<Props> = ({ chart, birth, varga = "D1" }) =>
       {/* Header */}
       <div className="ephemeris-head">
         <div className="ephemeris-title-wrap">
-          <h4 className="ephemeris-title">
+          <h3 className="ephemeris-title">
             <Table size={15} color="var(--gold-vivid)" aria-hidden="true" />
             <span>{lang === "ne" ? "ग्रह स्थिति तालिका" : "Planetary Ephemeris"}</span>
-          </h4>
+          </h3>
           <span className="ephemeris-badges">
             <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)" }}>
               {lang === "ne" ? "निरयण" : "Nirayana"}
@@ -229,7 +229,12 @@ export const PlanetsTable: React.FC<Props> = ({ chart, birth, varga = "D1" }) =>
 
       {/* Table: sticky first column on small screens; scrolls sideways so no
           column is crushed. Nakshatra wraps; padding is compact. */}
-      <div className="ephemeris-table-wrap">
+      <div
+        className="ephemeris-table-wrap"
+        role="region"
+        tabIndex={0}
+        aria-label={lang === "ne" ? "ग्रह स्थिति तालिका" : "Planetary positions table"}
+      >
         <table
           className="stagger-rows ephemeris-table"
           style={{

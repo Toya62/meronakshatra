@@ -184,9 +184,9 @@ function LifeTimelineStrip({
             <span>{labels.back}</span>
           </button>
           <div className="life-zoom-title">
-            <h4 className="timing-section-title">
+            <h3 className="timing-section-title">
               {shortTitle} · {labels.level}
-            </h4>
+            </h3>
             <span className="timing-muted timing-mono">
               {fmtDate(zoomed.start)} → {fmtDate(zoomed.end)}
             </span>
@@ -253,7 +253,7 @@ function LifeTimelineStrip({
   return (
     <div className="card timing-card">
       <div className="life-timeline-head">
-        <h4 className="timing-section-title">{labels.title}</h4>
+        <h3 className="timing-section-title">{labels.title}</h3>
         <span className="today-marker" aria-label={`${labels.today}: ${fmtDate(today)}`}>
           {labels.today} · {fmtDate(today)}
         </span>
@@ -369,7 +369,7 @@ function PeriodDetailCard({
           <X size={14} aria-hidden="true" />
         </button>
       </div>
-      <h4 className="dasha-detail-title">{detail.name}</h4>
+      <h3 className="dasha-detail-title">{detail.name}</h3>
       <p className="timing-date dasha-detail-dates">
         {fmtDate(detail.start)} → {fmtDate(detail.end)}
       </p>
@@ -1147,10 +1147,10 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
           <div className="card timing-card">
             <div className="timing-row-between">
               <div>
-                <h3 className="timing-heading">
+                <h2 className="timing-heading">
                   <Clock size={18} color="var(--gold-vivid)" aria-hidden="true" />
                   {systemTitle}
-                </h3>
+                </h2>
                 <p className="timing-subtitle">{t.dasha.runningNow}</p>
               </div>
               {system === "vimshottari" && (
@@ -1202,9 +1202,9 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
                       <span className="dasha-level">{card.label.replace(/ \(.*\)$/, "")}</span>
                       {running && <span className="badge badge-gold">{t.dasha.activeNow}</span>}
                     </div>
-                    <h4 className="current-period-lord" style={{ color: card.color }}>
+                    <h3 className="current-period-lord" style={{ color: card.color }}>
                       {card.lord}
-                    </h4>
+                    </h3>
                     {running ? (
                       <>
                         <div
@@ -1244,7 +1244,7 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
 
           <div className="card timing-card">
             <div className="timing-row-between dasha-tree-head">
-              <h4 className="timing-section-title">{t.dasha.timelineTree}</h4>
+              <h3 className="timing-section-title">{t.dasha.timelineTree}</h3>
               <div className="dasha-tree-tools">
                 <div
                   className="dasha-view-switch segmented"
@@ -1309,7 +1309,7 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
               <div
                 className="dasha-tree"
                 id="dasha-tree"
-                role="tree"
+                role="group"
                 aria-label={t.dasha.timelineTree}
                 ref={treeRef}
                 onKeyDown={handleTreeKeyDown}
@@ -1333,12 +1333,9 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
                         <button
                           type="button"
                           data-dasha-toggle="true"
-                          role="treeitem"
-                          aria-level={1}
                           className="dasha-row-button"
                           onClick={() => toggleExpanded(setExpandedMds, row.key)}
                           aria-expanded={isExpanded}
-                          aria-selected={row.isCurrent}
                           aria-current={row.isCurrent ? "true" : undefined}
                           aria-label={(isExpanded ? t.dasha.collapsePeriod : t.dasha.expandPeriod).replace(
                             "{name}",
@@ -1421,12 +1418,9 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
                                     <button
                                       type="button"
                                       data-dasha-toggle="true"
-                                      role="treeitem"
-                                      aria-level={2}
                                       className="dasha-row-button compact"
                                       onClick={() => toggleExpanded(setExpandedSubs, subKey)}
                                       aria-expanded={subOpen}
-                                      aria-selected={sub.isCurrent}
                                       aria-current={sub.isCurrent ? "true" : undefined}
                                       aria-label={(subOpen ? t.dasha.collapsePeriod : t.dasha.expandPeriod).replace(
                                         "{name}",
@@ -1508,12 +1502,9 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
                                               <button
                                                 type="button"
                                                 data-dasha-toggle="true"
-                                                role="treeitem"
-                                                aria-level={3}
                                                 className="dasha-row-button compact"
                                                 onClick={() => toggleExpanded(setExpandedPds, pdKey)}
                                                 aria-expanded={pdOpen}
-                                                aria-selected={pd.isCurrent}
                                                 aria-current={pd.isCurrent ? "true" : undefined}
                                                 aria-label={(pdOpen ? t.dasha.collapsePeriod : t.dasha.expandPeriod).replace(
                                                   "{name}",

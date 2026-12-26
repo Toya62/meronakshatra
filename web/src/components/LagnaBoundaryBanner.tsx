@@ -131,7 +131,7 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
 
       {info && (
         <div
-          className="card"
+          className="card lagna-banner"
           role="region"
           aria-label={isNe ? "लग्न सीमा चेतावनी" : "Lagna boundary warning"}
           style={{
@@ -157,15 +157,13 @@ export const LagnaBoundaryBanner: React.FC<Props> = ({
           <span style={{ color: "var(--text-high)" }}>
             {isNe ? (
               <>
-                <strong>सीमा नजिक:</strong> {signLabel(info.currentSign)} लग्न{" "}
-                <span className="tabular-nums">{deg(info.degreeInSign)}</span> मा छ
-                ({signLabel(info.adjacentSign)} बाट <span className="tabular-nums">{deg(info.distanceDeg)}</span> मात्र टाढा)।
+                <strong>{signLabel(info.currentSign)} लग्न</strong>{" "}
+                {signLabel(info.adjacentSign)} सीमादेखि <span className="tabular-nums">{deg(info.distanceDeg)}</span> मात्र टाढा।
               </>
             ) : (
               <>
-                <strong>Boundary detected:</strong> {info.currentSign} Lagna at{" "}
-                <span className="tabular-nums">{deg(info.degreeInSign)}</span> (only{" "}
-                <span className="tabular-nums">{deg(info.distanceDeg)}</span> from {info.adjacentSign}).
+                <strong>{info.currentSign} Lagna</strong>:{" "}
+                <span className="tabular-nums">{deg(info.distanceDeg)}</span> from {info.adjacentSign}.
               </>
             )}
           </span>

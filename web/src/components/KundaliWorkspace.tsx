@@ -269,7 +269,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      <WorkspaceHeader workspace="kundali" subTab={activeSub} />
+      <WorkspaceHeader workspace="kundali" subTab={activeSub} compact />
       <div className="workspace-tabs-shell">
         <WorkspaceTabs
           tabs={tabs}
@@ -312,6 +312,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
 
           {/* Time-Travel / Rectification Scrubber & Placement Delta Pills */}
           <div
+            className="kundali-rectify-bar"
             style={{
               display: "flex",
               alignItems: "center",

@@ -1,23 +1,16 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Check, Crown, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { createCheckoutSession } from "@/lib/api";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 export const PricingModal: React.FC = () => {
   const { pricingModalOpen, closePricingModal, user, openAuthModal } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!pricingModalOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closePricingModal();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pricingModalOpen, closePricingModal]);
+  const dialogRef = useDialogFocus<HTMLDivElement>(pricingModalOpen, closePricingModal);
 
   if (!pricingModalOpen) return null;
 
@@ -48,9 +41,6 @@ export const PricingModal: React.FC = () => {
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="pricing-modal-title"
       style={{
         position: "fixed",
         inset: 0,
@@ -66,6 +56,11 @@ export const PricingModal: React.FC = () => {
       }}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pricing-modal-title"
+        tabIndex={-1}
         className="card"
         style={{
           width: "100%",
@@ -86,7 +81,7 @@ export const PricingModal: React.FC = () => {
           aria-label="Close plans dialog"
           title="Close"
           className="native-btn"
-          style={{ position: "absolute", top: "14px", right: "14px", padding: "6px" }}
+          style={{ position: "absolute", top: "8px", right: "8px", width: "44px", height: "44px", padding: "0", justifyContent: "center" }}
         >
           <X size={16} aria-hidden="true" />
         </button>
@@ -130,7 +125,7 @@ export const PricingModal: React.FC = () => {
               <li style={{ display: "flex", gap: "8px", alignItems: "center" }}><Check size={14} color="var(--emerald)" /> 5 AI consultations / day</li>
             </ul>
             {!user && (
-              <button type="button" onClick={() => { closePricingModal(); openAuthModal(); }} className="native-btn" style={{ marginTop: "auto", padding: "9px", justifyContent: "center" }}>
+              <button type="button" onClick={() => { closePricingModal(); openAuthModal(); }} className="native-btn" style={{ marginTop: "auto", padding: "10px", minHeight: "44px", justifyContent: "center" }}>
                 Sign in free
               </button>
             )}
@@ -157,7 +152,7 @@ export const PricingModal: React.FC = () => {
               onClick={handleUpgrade}
               disabled={loading || user?.tier === "pro"}
               className="btn-primary"
-              style={{ marginTop: "auto", padding: "10px", fontWeight: 600 }}
+              style={{ marginTop: "auto", padding: "10px", minHeight: "44px", fontWeight: 600, justifyContent: "center" }}
             >
               {user?.tier === "pro" ? "Active Plan" : loading ? "Opening checkout..." : user ? "Upgrade to Pro" : "Sign in to Upgrade"}
             </button>

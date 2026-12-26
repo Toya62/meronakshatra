@@ -345,7 +345,11 @@ def _default_synthesizer() -> BaseSynthesizer:
     is_session_token = bool(google_key and google_key.startswith("AQ."))
     if google_key and not is_session_token and _module_available("google.genai"):
         providers.append(
-            LLMSynthesizer(provider="google", model="gemini-3.8-flash", api_key=google_key)
+            LLMSynthesizer(
+                provider="google",
+                model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
+                api_key=google_key,
+            )
         )
 
     if (ai_provider == "openai" or openai_api_key) and not openai_base_url and _module_available("openai"):

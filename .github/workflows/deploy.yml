@@ -7,6 +7,10 @@ on:
     types: [completed]
   workflow_dispatch:
 
+concurrency:
+  group: deploy-oci
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: Deploy to OCI VM

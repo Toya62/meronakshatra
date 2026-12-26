@@ -12,6 +12,11 @@ from pathlib import Path
 # Disable API rate limiting during pytest test sessions
 os.environ.setdefault("RATE_LIMIT_PER_MINUTE", "0")
 
+# /rag/ingest fails closed unless the server is explicitly in a development or
+# test environment (or ADMIN_API_KEY is set). Keep the suite on the open
+# test-only path; ingest-gate tests override this with monkeypatch.
+os.environ.setdefault("ENVIRONMENT", "test")
+
 # Guest AI quota is 2/day in production, but the golden-eval suite makes many
 # unauthenticated /rag/ask calls in one session against the shared guest
 # subject key, so the quota is exhausted after the first two calls and the

@@ -5,6 +5,8 @@ const BACKEND_CANDIDATES = process.env.BACKEND_URL
   ? [process.env.BACKEND_URL]
   : ["http://127.0.0.1:8004", "http://127.0.0.1:8000"];
 
+const MAX_BODY_BYTES = 1024 * 1024;
+
 const FORWARDED_HEADERS = [
   "authorization",
   "x-tenant-id",
@@ -32,6 +34,20 @@ function buildForwardHeaders(req: NextRequest, withJsonContentType = false): Rec
   return out;
 }
 
+function bodyTooLargeResponse(): NextResponse {
+  return NextResponse.json(
+    { detail: "Request body is too large (1 MB limit)." },
+    { status: 413 }
+  );
+}
+
+function forwardResponse(res: Response): Response {
+  return new Response(res.body, {
+    status: res.status,
+    headers: { "Content-Type": res.headers.get("Content-Type") || "application/json" },
+  });
+}
+
 async function fetchBackend(pathWithQuery: string, init: RequestInit): Promise<Response> {
   let lastError: unknown;
   for (const base of BACKEND_CANDIDATES) {
@@ -53,11 +69,7 @@ export async function GET(
     const res = await fetchBackend(`${path.join("/")}${req.nextUrl.search}`, {
       headers: buildForwardHeaders(req),
     });
-    const text = await res.text();
-    return new NextResponse(text, {
-      status: res.status,
-      headers: { "Content-Type": res.headers.get("Content-Type") || "application/json" },
-    });
+    return forwardResponse(res);
   } catch (err: unknown) {
     return NextResponse.json(
       { detail: `Proxy GET failed: ${(err as Error).message}` },
@@ -78,8 +90,15 @@ export async function POST(
       { status: 403 }
     );
   }
+  const declaredLength = Number(req.headers.get("content-length") || "0");
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+    return bodyTooLargeResponse();
+  }
   try {
     const bodyText = await req.text();
+    if (new TextEncoder().encode(bodyText).byteLength > MAX_BODY_BYTES) {
+      return bodyTooLargeResponse();
+    }
     const res = await fetchBackend(`${joined}${req.nextUrl.search}`, {
       method: "POST",
       headers: buildForwardHeaders(req, true),
@@ -96,11 +115,7 @@ export async function POST(
       });
     }
 
-    const text = await res.text();
-    return new NextResponse(text, {
-      status: res.status,
-      headers: { "Content-Type": res.headers.get("Content-Type") || "application/json" },
-    });
+    return forwardResponse(res);
   } catch (err: unknown) {
     return NextResponse.json(
       { detail: `Proxy POST failed: ${(err as Error).message}` },
@@ -119,11 +134,7 @@ export async function DELETE(
       method: "DELETE",
       headers: buildForwardHeaders(req),
     });
-    const text = await res.text();
-    return new NextResponse(text, {
-      status: res.status,
-      headers: { "Content-Type": res.headers.get("Content-Type") || "application/json" },
-    });
+    return forwardResponse(res);
   } catch (err: unknown) {
     return NextResponse.json(
       { detail: `Proxy DELETE failed: ${(err as Error).message}` },

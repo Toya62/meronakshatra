@@ -147,7 +147,7 @@ export default function PrivacyPage() {
         </p>
 
         <p style={{ marginTop: "24px", fontSize: "var(--type-small)" }}>
-          See also the <a href="/terms" style={linkStyle}>Terms of Use</a>.
+          See also the <Link href="/terms" style={linkStyle}>Terms of Use</Link>.
         </p>
       </article>
     </main>

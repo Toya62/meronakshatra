@@ -22,6 +22,11 @@ logger = logging.getLogger("nakshatra.privacy")
 LAT_LON_PATTERN = re.compile(r"(latitude|longitude|lat|lon)=[-+]?\d*\.?\d+", re.IGNORECASE)
 PERSON_NAME_PATTERN = re.compile(r"(place_name|bride_name|groom_name)=[^&]+", re.IGNORECASE)
 SEARCH_QUERY_PATTERN = re.compile(r"(\b(?:q|query)=)[^&\s]+", re.IGNORECASE)
+# Birth date and time fields appear on GET /chart, /muhurtha and /ai routes.
+DOB_QUERY_PATTERN = re.compile(
+    r"(?<![A-Za-z0-9_])((?:year|month|day|hour|minute|second|timezone)=)[^&\s]+",
+    re.IGNORECASE,
+)
 
 # JSON patterns: "latitude": 27.7172, "place_name": "Kathmandu", "q": "Kathmandu"
 JSON_COORD_PATTERN = re.compile(
@@ -36,15 +41,21 @@ JSON_SEARCH_PATTERN = re.compile(
     r'("(?:q|query)"\s*:\s*)"[^"]*"',
     re.IGNORECASE,
 )
+JSON_DOB_PATTERN = re.compile(
+    r'("(?:year|month|day|hour|minute|second|timezone)"\s*:\s*)(?:"[^"]*"|[-+]?\d*\.?\d+)',
+    re.IGNORECASE,
+)
 
 
 def _sanitize_string(text: str) -> str:
     text = LAT_LON_PATTERN.sub(r"\1=[SCRUBBED_GDPR]", text)
     text = PERSON_NAME_PATTERN.sub(r"\1=[SCRUBBED_GDPR]", text)
     text = SEARCH_QUERY_PATTERN.sub(r"\1[SCRUBBED_GDPR]", text)
+    text = DOB_QUERY_PATTERN.sub(r"\1[SCRUBBED_GDPR]", text)
     text = JSON_COORD_PATTERN.sub(r'\1"[SCRUBBED_GDPR]"', text)
     text = JSON_NAME_PATTERN.sub(r'\1"[SCRUBBED_GDPR]"', text)
     text = JSON_SEARCH_PATTERN.sub(r'\1"[SCRUBBED_GDPR]"', text)
+    text = JSON_DOB_PATTERN.sub(r'\1"[SCRUBBED_GDPR]"', text)
     return text
 
 

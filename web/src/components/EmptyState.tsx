@@ -61,9 +61,9 @@ export const EmptyState: React.FC<Props> = ({
         <Icon size={24} strokeWidth={1.75} style={{ position: "relative", zIndex: 1 }} />
       </div>
 
-      <h3 className="serif-section" style={{ fontSize: "var(--type-heading)", fontWeight: 700, color: "var(--text-high)" }}>
+      <h2 className="serif-section" style={{ fontSize: "var(--type-heading)", fontWeight: 700, color: "var(--text-high)" }}>
         {title}
-      </h3>
+      </h2>
 
       <p style={{ fontSize: "var(--type-body)", color: "var(--text-mid)", maxWidth: "420px", lineHeight: 1.55 }}>
         {description}

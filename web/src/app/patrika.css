@@ -238,7 +238,8 @@ button[aria-label*="OpenUI"] {
 .app-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: 100vh;
+  min-height: 100svh;
   width: 100%;
   max-width: 100%;
   position: relative;
@@ -1338,7 +1339,7 @@ summary:focus-visible,
 
 .chart-placeholder {
   width: 100%;
-  max-width: 420px;
+  max-width: 470px;
   aspect-ratio: 1 / 1;
   display: flex;
   flex-direction: column;
@@ -1362,12 +1363,28 @@ summary:focus-visible,
   background: var(--bg-subtle);
 }
 
+.landing-chart-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.landing-chart-meta.is-placeholder {
+  visibility: hidden;
+}
+
 .landing-chart-caption {
   margin: 0;
+  min-height: 1.5em;
   font-family: var(--font-mono);
   font-size: 0.73rem;
   line-height: 1.5;
   color: var(--text-mid);
+}
+@media (max-width: 640px) {
+  .landing-chart-caption {
+    min-height: 3em;
+  }
 }
 
 .landing-almanac {
@@ -1544,12 +1561,14 @@ summary:focus-visible,
   color: var(--text-low);
   transition: transform 170ms ease, color 170ms ease;
 }
-.landing-index-item:hover .landing-index-title {
-  color: var(--accent);
-}
-.landing-index-item:hover .landing-index-arrow {
-  color: var(--accent);
-  transform: translateX(3px);
+@media (hover: hover) and (pointer: fine) {
+  .landing-index-item:hover .landing-index-title {
+    color: var(--accent);
+  }
+  .landing-index-item:hover .landing-index-arrow {
+    color: var(--accent);
+    transform: translateX(3px);
+  }
 }
 
 .landing-method {

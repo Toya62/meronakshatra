@@ -1113,15 +1113,13 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
   return (
     <div className="timing-stack">
       <div className="timing-toolbar">
-        <div className="segmented" role="tablist" aria-label={t.dasha.dashaSystem}>
+        <div className="segmented" role="group" aria-label={t.dasha.dashaSystem}>
           {systems.map((item, index) => (
             <button
               key={item.id}
               id={`dasha-system-${item.id}`}
               type="button"
-              role="tab"
-              aria-selected={system === item.id}
-              tabIndex={system === item.id ? 0 : -1}
+              aria-pressed={system === item.id}
               onClick={() => setSystem(item.id)}
               onKeyDown={(event) => onSystemKeyDown(event, index)}
               className={`chip${system === item.id ? " active" : ""}`}

@@ -63,7 +63,7 @@ class HeaderTrackerHook(BaseModel):
         start_pattern: str | Pattern[str],
         end_pattern: str | Pattern[str],
         **kwargs: Any,
-    ):
+    ) -> None:
         flags = 0 if kwargs.get("case_sensitive", True) else re.IGNORECASE
         if isinstance(start_pattern, str):
             start_pattern = re.compile(start_pattern, flags | re.DOTALL)
@@ -280,7 +280,7 @@ class TextSplitter(BaseModel, Generic[T]):
         separators: list[str] | None = None,
         protected_regex: list[str] | None = None,
         length_function: Callable[[str], int] = len,
-    ):
+    ) -> None:
         if chunk_overlap > chunk_size:
             raise ValueError(
                 f"chunk_overlap ({chunk_overlap}) cannot exceed chunk_size ({chunk_size})"

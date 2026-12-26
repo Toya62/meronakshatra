@@ -72,14 +72,21 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                     authorization=request.headers.get("authorization"),
                 )
                 tenant_id = t_ctx.tenant_id
-                # The global disable (RATE_LIMIT_PER_MINUTE=0, used by the
-                # test suite) wins over the tenant config. Without this the
-                # tenant default of 60 rpm silently re-enables limiting
-                # even when the global limit is disabled.
+                # The global limit is a ceiling: a tenant config may lower
+                # it, but it cannot raise it. The global disable
+                # (RATE_LIMIT_PER_MINUTE=0, used by the test suite) also wins
+                # over the tenant config, so tenant defaults never re-enable
+                # limiting when the global limit is disabled.
                 if self.rpm > 0:
-                    rpm_limit = t_ctx.config.rpm_limit
+                    tenant_rpm = t_ctx.config.rpm_limit
+                    rpm_limit = tenant_rpm if 0 < tenant_rpm < self.rpm else self.rpm
             except Exception:
-                tenant_id = (request.headers.get("x-tenant-id") or "default").strip() or "default"
+                # Never key the limiter by an unverified client header: a
+                # caller could rotate unknown tenant IDs to get fresh buckets.
+                # Every unresolved request shares one fixed bucket per IP and
+                # the global limit.
+                tenant_id = "__unresolved__"
+                rpm_limit = self.rpm
 
         if rpm_limit <= 0:
             return await call_next(request)

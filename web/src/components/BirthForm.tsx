@@ -134,6 +134,23 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
     if (scroller) scroller.scrollTop = 0;
   }, [step, formError]);
 
+  // Each step change mounts a new panel (the Next button unmounts on step 3),
+  // so move focus to the first field of the new step instead of letting it
+  // fall back to the document. Skip the first render so we never steal focus.
+  const initialStepRef = useRef(true);
+  useEffect(() => {
+    if (initialStepRef.current) {
+      initialStepRef.current = false;
+      return;
+    }
+    const panel = formRef.current?.querySelector<HTMLElement>(".birth-step-panel");
+    if (!panel) return;
+    const first = panel.querySelector<HTMLElement>(
+      "input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])",
+    );
+    (first ?? panel).focus({ preventScroll: true });
+  }, [step]);
+
   // Calendar System state (Gregorian AD or Bikram Sambat BS)
   const [calendarSystem, setCalendarSystemState] = useState<CalendarSystem>("gregorian");
   const [bsYear, setBsYear] = useState("2056");
@@ -808,6 +825,14 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
         })}
       </ol>
 
+      <p role="status" className="sr-only">
+        {step === 1
+          ? L("Step 1 of 3: Date", `चरण ${num(1)} / ३: मिति`)
+          : step === 2
+            ? L("Step 2 of 3: Time", `चरण ${num(2)} / ३: समय`)
+            : L("Step 3 of 3: Place", `चरण ${num(3)} / ३: स्थान`)}
+      </p>
+
       <div className="birth-stepper-track" aria-hidden="true">
         <span style={{ width: `${(step / 3) * 100}%` }} />
       </div>
@@ -820,7 +845,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
 
       <div className="birth-form-grid birth-form-step">
         {step === 1 && (
-        <div className="birth-step-panel">
+        <div className="birth-step-panel" tabIndex={-1}>
         {/* Date */}
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "var(--space-1)" }}>
@@ -859,8 +884,9 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
           {calendarSystem === "gregorian" ? (
             <div className="birth-date-grid">
               <div className="birth-field">
-                <span className="birth-mini-label">{L("YYYY", "वर्ष")}</span>
+                <label htmlFor="birth-year" className="birth-mini-label">{L("YYYY", "वर्ष")}</label>
                 <input
+                  id="birth-year"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -868,15 +894,16 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                   onChange={(e) => handleYearChange(e.target.value)}
                   onBlur={handleYearBlur}
                   placeholder="YYYY"
-                  aria-label={L("Birth year", "जन्म वर्ष")}
+                  aria-label={L("Birth year (YYYY)", "जन्म वर्ष")}
                   className="tabular-nums"
                   style={{ fontVariantNumeric: "tabular-nums" }}
                   required
                 />
               </div>
               <div className="birth-field">
-                <span className="birth-mini-label">{L("MM", "महिना")}</span>
+                <label htmlFor="birth-month" className="birth-mini-label">{L("MM", "महिना")}</label>
                 <input
+                  id="birth-month"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -884,15 +911,16 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                   onChange={(e) => handleMonthChange(e.target.value)}
                   onBlur={handleMonthBlur}
                   placeholder="MM"
-                  aria-label={L("Birth month", "जन्म महिना")}
+                  aria-label={L("Birth month (MM)", "जन्म महिना")}
                   className="tabular-nums"
                   style={{ fontVariantNumeric: "tabular-nums" }}
                   required
                 />
               </div>
               <div className="birth-field">
-                <span className="birth-mini-label">{L("DD", "गते")}</span>
+                <label htmlFor="birth-day" className="birth-mini-label">{L("DD", "गते")}</label>
                 <input
+                  id="birth-day"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -900,7 +928,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                   onChange={(e) => handleDayChange(e.target.value)}
                   onBlur={handleDayBlur}
                   placeholder="DD"
-                  aria-label={L("Birth day", "जन्म गते")}
+                  aria-label={L("Birth day (DD)", "जन्म गते")}
                   className="tabular-nums"
                   style={{ fontVariantNumeric: "tabular-nums" }}
                   required
@@ -910,8 +938,9 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
           ) : (
             <div className="birth-date-grid birth-date-grid-bs">
               <div className="birth-field">
-                <span className="birth-mini-label">{L("YYYY", "वर्ष")}</span>
+                <label htmlFor="bs-birth-year" className="birth-mini-label">{L("YYYY", "वर्ष")}</label>
                 <input
+                  id="bs-birth-year"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -919,19 +948,20 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                   onChange={(e) => handleBsYearChange(e.target.value)}
                   onBlur={handleBsYearBlur}
                   placeholder="YYYY"
-                  aria-label={L("Bikram Sambat birth year", "विक्रम संवत् जन्म वर्ष")}
+                  aria-label={L("Bikram Sambat birth year (YYYY)", "विक्रम संवत् जन्म वर्ष")}
                   className="tabular-nums"
                   style={{ fontVariantNumeric: "tabular-nums" }}
                   required
                 />
               </div>
               <div className="birth-field">
-                <span className="birth-mini-label">{L("MM", "महिना")}</span>
+                <label htmlFor="bs-birth-month" className="birth-mini-label">{L("MM", "महिना")}</label>
                 <select
+                  id="bs-birth-month"
                   value={bsMonth}
                   onChange={(e) => handleBsMonthChange(e.target.value)}
                   className="birth-select"
-                  aria-label={L("Bikram Sambat birth month", "विक्रम संवत् जन्म महिना")}
+                  aria-label={L("Bikram Sambat birth month (MM)", "विक्रम संवत् जन्म महिना")}
                 >
                   {NEPALI_MONTHS.map((m) => (
                     <option key={m.index} value={String(m.index)}>
@@ -941,8 +971,9 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                 </select>
               </div>
               <div className="birth-field">
-                <span className="birth-mini-label">{L("DD", "गते")}</span>
+                <label htmlFor="bs-birth-day" className="birth-mini-label">{L("DD", "गते")}</label>
                 <input
+                  id="bs-birth-day"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -950,7 +981,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                   onChange={(e) => handleBsDayChange(e.target.value)}
                   onBlur={handleBsDayBlur}
                   placeholder="DD"
-                  aria-label={L("Bikram Sambat birth day", "विक्रम संवत् जन्म गते")}
+                  aria-label={L("Bikram Sambat birth day (DD)", "विक्रम संवत् जन्म गते")}
                   className="tabular-nums"
                   style={{ fontVariantNumeric: "tabular-nums" }}
                   required
@@ -1007,7 +1038,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
         )}
 
         {step === 2 && (
-        <div className="birth-step-panel">
+        <div className="birth-step-panel" tabIndex={-1}>
         {/* Time */}
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "var(--space-1)", gap: "8px", flexWrap: "wrap" }}>
@@ -1047,8 +1078,9 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
           </div>
           <div className="birth-time-grid">
             <div className="birth-field">
-              <span className="birth-mini-label">{L("HH", "घण्टा")}</span>
+              <label htmlFor="birth-hour" className="birth-mini-label">{L("HH", "घण्टा")}</label>
               <input
+                id="birth-hour"
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
@@ -1056,7 +1088,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                 onChange={(e) => handleHourChange(e.target.value)}
                 onBlur={handleHourBlur}
                 placeholder="HH"
-                aria-label={L("Birth hour", "जन्म घण्टा")}
+                aria-label={L("Birth hour (HH)", "जन्म घण्टा")}
                 className="tabular-nums"
                 style={{ fontVariantNumeric: "tabular-nums" }}
                 disabled={birthTimeUnknown || confidence === "unknown"}
@@ -1064,8 +1096,9 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               />
             </div>
             <div className="birth-field">
-              <span className="birth-mini-label">{L("MM", "मिनेट")}</span>
+              <label htmlFor="birth-minute" className="birth-mini-label">{L("MM", "मिनेट")}</label>
               <input
+                id="birth-minute"
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
@@ -1073,7 +1106,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                 onChange={(e) => handleMinuteChange(e.target.value)}
                 onBlur={handleMinuteBlur}
                 placeholder="MM"
-                aria-label={L("Birth minute", "जन्म मिनेट")}
+                aria-label={L("Birth minute (MM)", "जन्म मिनेट")}
                 className="tabular-nums"
                 style={{ fontVariantNumeric: "tabular-nums" }}
                 disabled={birthTimeUnknown || confidence === "unknown"}
@@ -1081,8 +1114,9 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
               />
             </div>
             <div className="birth-field">
-              <span className="birth-mini-label">{L("SS", "सेकेन्ड")}</span>
+              <label htmlFor="birth-second" className="birth-mini-label">{L("SS", "सेकेन्ड")}</label>
               <input
+                id="birth-second"
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
@@ -1090,7 +1124,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                 onChange={(e) => handleSecondChange(e.target.value)}
                 onBlur={handleSecondBlur}
                 placeholder="SS"
-                aria-label={L("Birth second", "जन्म सेकेन्ड")}
+                aria-label={L("Birth second (SS)", "जन्म सेकेन्ड")}
                 className="tabular-nums"
                 style={{ fontVariantNumeric: "tabular-nums" }}
                 disabled={birthTimeUnknown || confidence === "unknown"}
@@ -1124,7 +1158,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
         )}
 
         {step === 3 && (
-        <div className="birth-field-place birth-step-panel">
+        <div className="birth-field-place birth-step-panel" tabIndex={-1}>
         {/* Place search */}
           <PlacePicker
             inputId="birth-place-search"

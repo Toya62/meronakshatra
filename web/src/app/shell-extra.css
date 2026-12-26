@@ -13,7 +13,7 @@
   }
 }
 
-/* ─── Compact header on scroll (mobile) ─────────────────────────────────── */
+/* ─── Mobile shell header ───────────────────────────────────────────────── */
 @media (max-width: 768px) {
   /* clip (not hidden) keeps the shell from becoming a scroll container, so the
      sticky header and the sticky Timing path bar work on phones. */
@@ -21,61 +21,14 @@
     overflow-x: clip !important;
     overflow-y: visible !important;
   }
+  /* Keep the header height and control sizes fixed while scrolling. Only the
+     background, rule and shadow change, so content below never moves and tap
+     targets never shrink. */
   .app-header {
     transition:
-      height 180ms ease,
-      min-height 180ms ease,
-      padding 180ms ease,
-      gap 180ms ease,
       background-color 180ms ease,
       border-color 180ms ease,
       box-shadow 180ms ease;
-  }
-
-  /* After scrolling, the header shrinks to a thin utility bar. */
-  .app-header.is-scrolled {
-    height: calc(46px + var(--safe-top)) !important;
-    min-height: calc(46px + var(--safe-top)) !important;
-  }
-  .app-header.is-scrolled .brand-lockup {
-    gap: 6px;
-  }
-  .app-header.is-scrolled .brand-lockup svg {
-    width: 24px;
-    height: 24px;
-  }
-  .app-header.is-scrolled .brand-wordmark {
-    font-size: 0.92rem;
-    letter-spacing: 0.09em;
-  }
-  .app-header.is-scrolled .navbar-tagline {
-    display: none;
-  }
-  .app-header.is-scrolled .header-actions {
-    gap: 3px;
-  }
-  .app-header.is-scrolled .header-actions .header-btn {
-    min-height: 30px;
-    padding-block: 4px;
-  }
-  .app-header.is-scrolled .header-actions .header-icon-btn {
-    width: 30px;
-    height: 30px;
-    min-height: 30px;
-  }
-  .app-header.is-scrolled .header-actions .btn-icon {
-    width: 30px !important;
-    height: 30px !important;
-  }
-  .app-header.is-scrolled .header-actions [role="group"] {
-    height: 28px !important;
-  }
-  .app-header.is-scrolled .header-actions [role="group"] button {
-    height: 22px !important;
-  }
-  .app-header.is-scrolled .date-mode-toggle {
-    padding: 3px 6px;
-    min-height: 28px;
   }
 }
 

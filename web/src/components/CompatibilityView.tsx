@@ -507,6 +507,11 @@ Recommendation: ${report.recommendation}
                 <Copy size={14} aria-hidden="true" />
                 {copied ? (lang === "ne" ? "कपी भयो!" : "Copied!") : (lang === "ne" ? "विवरण कपी" : "Copy Report")}
               </button>
+              {copied && (
+                <span role="status" className="sr-only">
+                  {lang === "ne" ? "विवरण कपी भयो" : "Report copied to clipboard"}
+                </span>
+              )}
             </div>
           </div>
 

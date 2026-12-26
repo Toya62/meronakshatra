@@ -134,7 +134,6 @@ export const Sidebar: React.FC<Props> = ({
         aria-label={isNe ? "मुख्य कार्यक्षेत्र" : "Primary workspaces"}
         style={{
           position: "fixed",
-          top: "56px",
           left: 0,
           bottom: 0,
           width: slim ? "72px" : "248px",
@@ -142,7 +141,7 @@ export const Sidebar: React.FC<Props> = ({
           borderRight: "1px solid var(--border-subtle)",
           display: "flex",
           flexDirection: "column",
-          transition: "width 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 180ms cubic-bezier(0.16, 1, 0.3, 1)",
+          transition: "transform 180ms cubic-bezier(0.16, 1, 0.3, 1)",
           overflowY: "auto",
           overflowX: "hidden",
         }}
@@ -226,8 +225,7 @@ export const Sidebar: React.FC<Props> = ({
 
         {/* 5 Workspaces */}
         <nav
-          role="tablist"
-          aria-label="Workspaces"
+          aria-label={isNe ? "कार्यक्षेत्रहरू" : "Workspaces"}
           style={{
             flex: 1,
             padding: "10px 10px",
@@ -244,8 +242,7 @@ export const Sidebar: React.FC<Props> = ({
               <button
                 key={id}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
                 onClick={() => {
                   onWorkspaceChange(id);
                   onCloseMobile();

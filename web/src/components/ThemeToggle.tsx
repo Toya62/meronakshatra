@@ -82,7 +82,7 @@ export const ThemeToggle: React.FC = () => {
         border: "1px solid var(--border-subtle)",
         color: "var(--gold-vivid)",
         cursor: "pointer",
-        transition: "all 0.22s cubic-bezier(0.16, 1, 0.3, 1)",
+        transition: "background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s cubic-bezier(0.16, 1, 0.3, 1), color 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1)",
         overflow: "hidden",
       }}
     >
@@ -91,7 +91,7 @@ export const ThemeToggle: React.FC = () => {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          transform: isDark ? "rotate(0deg) scale(1)" : "rotate(180deg) scale(0)",
+          transform: isDark ? "rotate(0deg) scale(1)" : "rotate(180deg) scale(0.85)",
           transition: "transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease",
           opacity: isDark ? 1 : 0,
           position: "absolute",
@@ -105,7 +105,7 @@ export const ThemeToggle: React.FC = () => {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          transform: !isDark ? "rotate(0deg) scale(1)" : "rotate(-180deg) scale(0)",
+          transform: !isDark ? "rotate(0deg) scale(1)" : "rotate(-180deg) scale(0.85)",
           transition: "transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease",
           opacity: !isDark ? 1 : 0,
           position: "absolute",

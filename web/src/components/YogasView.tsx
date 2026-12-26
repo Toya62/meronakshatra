@@ -149,9 +149,10 @@ export const YogasView: React.FC<Props> = ({ birth }) => {
 
       {/* Loading skeleton */}
       {loading && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="skeleton" style={{ height: "44px", borderRadius: "var(--radius-md)" }} />
+        <div role="status" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+          <span className="sr-only">{t.common.loading}</span>
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="skeleton" style={{ height: "56px", borderRadius: "var(--radius-md)" }} />
           ))}
         </div>
       )}

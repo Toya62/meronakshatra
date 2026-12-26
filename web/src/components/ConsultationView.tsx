@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { BirthDataInput, DomainPrediction, RAGAnswer, SearchReference, ValidationResult, getBirthKey } from "@/lib/types";
 import {
   askConsultationStream,
@@ -17,8 +18,23 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { formatUsageLabel } from "@/lib/authHelpers";
 import { BookOpen, Send, MessageSquare, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity, Copy, Check, RotateCcw, ThumbsUp, ThumbsDown, AlertTriangle, GraduationCap, Baby, Plane, Bell, ChevronDown, Languages } from "lucide-react";
-import { OpenUIMessageRenderer } from "@/components/OpenUIMessageRenderer";
 import { useDialogFocus } from "@/lib/useDialogFocus";
+
+// Markdown/OpenUI parsing is heavy. Load it only when an assistant answer
+// needs to render, so the consult workspace does not ship it in its first chunk.
+const OpenUIMessageRenderer = dynamic(
+  () => import("@/components/OpenUIMessageRenderer").then((mod) => mod.OpenUIMessageRenderer),
+  {
+    ssr: false,
+    loading: () => (
+      <div aria-hidden="true" style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+        <div className="skeleton" style={{ height: "14px", width: "70%" }} />
+        <div className="skeleton" style={{ height: "14px", width: "90%" }} />
+        <div className="skeleton" style={{ height: "14px", width: "40%" }} />
+      </div>
+    ),
+  },
+);
 
 interface Message {
   id?: string;
@@ -157,6 +173,107 @@ const ServiceNoticeBanner: React.FC<{
   );
 };
 
+interface ComposerProps {
+  loading: boolean;
+  isNe: boolean;
+  placeholder: string;
+  sendLabel: string;
+  stopLabel: string;
+  resetKey: number;
+  onSend: (question: string) => void;
+  onStop: () => void;
+}
+
+/**
+ * The text box keeps its own state so typing never rerenders the message
+ * thread (and never re-parses completed markdown/OpenUI answers).
+ */
+const ConsultComposer: React.FC<ComposerProps> = ({
+  loading,
+  isNe,
+  placeholder,
+  sendLabel,
+  stopLabel,
+  resetKey,
+  onSend,
+  onStop,
+}) => {
+  const [value, setValue] = useState("");
+
+  useEffect(() => {
+    setValue("");
+  }, [resetKey]);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = value.trim();
+    if (!q || loading) return;
+    setValue("");
+    onSend(q);
+  };
+
+  return (
+    <form
+      onSubmit={submit}
+      style={{ display: "flex", flexDirection: "column", gap: "6px", width: "100%", maxWidth: "100%", minWidth: 0 }}
+    >
+      <div style={{ display: "flex", gap: "var(--space-2)", width: "100%", maxWidth: "100%", minWidth: 0 }}>
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder={placeholder}
+          style={{ flex: 1, padding: "12px 16px", borderRadius: "var(--radius-md)", fontSize: "var(--type-body)", minWidth: 0 }}
+          disabled={loading}
+          aria-label={isNe ? "ज्योतिषीय परामर्श प्रश्न" : "Astrological consultation question"}
+        />
+        {loading ? (
+          <button
+            type="button"
+            onClick={onStop}
+            className="btn-danger"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "0 18px",
+              height: "44px",
+              borderRadius: "var(--radius-md)",
+              background: "rgba(239, 68, 68, 0.15)",
+              border: "1px solid rgba(239, 68, 68, 0.4)",
+              color: "var(--rose, #f87171)",
+              cursor: "pointer",
+              fontWeight: 600,
+              fontSize: "var(--type-small)",
+              flexShrink: 0,
+            }}
+            aria-label={stopLabel}
+            title={stopLabel}
+          >
+            <Square size={13} fill="currentColor" aria-hidden="true" />
+            <span>{stopLabel}</span>
+          </button>
+        ) : (
+          <button
+            type="submit"
+            disabled={!value.trim()}
+            className="btn-primary"
+            style={{ height: "44px", padding: "0 18px", flexShrink: 0 }}
+            aria-label={sendLabel}
+          >
+            <Send size={16} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", lineHeight: 1.5 }}>
+        {isNe
+          ? "नेपाली वा अंग्रेजीमा सोध्नुहोस्। उत्तर अंग्रेजीमा आउँछ। ज्योतिषीय मार्गदर्शन आत्मचिन्तनका लागि हो; यो चिकित्सकीय, कानुनी वा आर्थिक सल्लाह होइन।"
+          : "Ask in Nepali or English. Answers come in English. Astrological guidance is for reflection; it is not medical, legal, or financial advice."}
+      </div>
+    </form>
+  );
+};
+
 export const ConsultationView: React.FC<Props> = ({
   birth,
   initialQuestion,
@@ -166,7 +283,7 @@ export const ConsultationView: React.FC<Props> = ({
   const currentChartKey = getBirthKey(birth);
   const initialText = INITIAL_TEXT;
   const [messages, setMessages] = useState<Message[]>([{ role: "assistant", text: INITIAL_TEXT }]);
-  const [input, setInput] = useState("");
+  const [composerResetKey, setComposerResetKey] = useState(0);
   const [includeChart, setIncludeChart] = useState(Boolean(birth));
   const [uiMode, setUiMode] = useState<"openui" | "markdown">("openui");
   const [loading, setLoading] = useState(false);
@@ -342,7 +459,7 @@ export const ConsultationView: React.FC<Props> = ({
         localStorage.removeItem("nakshatra_consultation_messages");
         localStorage.setItem("nakshatra_consult_chart_key", currentChartKey);
         setMessages([INITIAL_MESSAGE]);
-        setInput("");
+        setComposerResetKey((n) => n + 1);
         setError(null);
         setSelectedDomain(null);
       } else {
@@ -390,7 +507,7 @@ export const ConsultationView: React.FC<Props> = ({
     stopThinking();
     setLoading(false);
     setMessages([INITIAL_MESSAGE]);
-    setInput("");
+    setComposerResetKey((n) => n + 1);
     setError(null);
     try {
       localStorage.removeItem("nakshatra_consultation_messages");
@@ -449,10 +566,9 @@ export const ConsultationView: React.FC<Props> = ({
   };
 
   const handleSend = async (questionText?: string) => {
-    const q = (questionText || input).trim();
+    const q = (questionText || "").trim();
     if (!q || loading) return;
 
-    setInput("");
     setError(null);
     setLoading(true);
     userScrolledUpRef.current = false;
@@ -578,6 +694,19 @@ export const ConsultationView: React.FC<Props> = ({
   useEffect(() => {
     handleSendRef.current = handleSend;
   });
+
+  // Stable callbacks for memoized/lazy children: read the latest handlers
+  // through refs so typing or a new render does not invalidate them.
+  const loadingRef = useRef(loading);
+  useEffect(() => {
+    loadingRef.current = loading;
+  }, [loading]);
+  const handleFollowUp = useCallback((followUp: string) => {
+    if (!loadingRef.current) handleSendRef.current(followUp);
+  }, []);
+  const handleComposerSend = useCallback((question: string) => {
+    void handleSendRef.current(question);
+  }, []);
 
   useEffect(() => {
     const trimmed = initialQuestion?.trim();
@@ -1228,7 +1357,8 @@ export const ConsultationView: React.FC<Props> = ({
           gap: "var(--space-4)",
         }}
         role="log"
-        aria-live={loading ? "off" : "polite"}
+        aria-live="polite"
+        aria-busy={loading}
         aria-label={isNe ? "परामर्श कुराकानी" : "Consultation conversation"}
       >
         {(!birth || !includeChart) && (
@@ -1302,9 +1432,7 @@ export const ConsultationView: React.FC<Props> = ({
                       <OpenUIMessageRenderer
                         text={m.text}
                         isStreaming={Boolean(m.isStreaming)}
-                        onFollowUp={(followUp) => {
-                          if (!loading) handleSend(followUp);
-                        }}
+                        onFollowUp={handleFollowUp}
                       />
                     ) : (
                       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
@@ -1321,11 +1449,11 @@ export const ConsultationView: React.FC<Props> = ({
                               }}
                               aria-hidden="true"
                             />
-                            <span>{THINKING_STAGES[Math.floor(thinkingSeconds / 4) % THINKING_STAGES.length]}</span>
-                            <span style={{ color: "var(--text-low)", fontSize: "var(--type-micro)" }}>{thinkingSeconds}s</span>
+                            <span role="status">{THINKING_STAGES[Math.floor(thinkingSeconds / 4) % THINKING_STAGES.length]}</span>
+                            <span aria-hidden="true" style={{ color: "var(--text-low)", fontSize: "var(--type-micro)" }}>{thinkingSeconds}s</span>
                           </div>
                         ) : (
-                          <span style={{ color: "var(--text-low)", fontSize: "var(--type-body)" }}>Thinking...</span>
+                          <span role="status" style={{ color: "var(--text-low)", fontSize: "var(--type-body)" }}>Thinking...</span>
                         )}
                         <div className="skeleton" style={{ height: "14px", width: "70%" }} />
                         <div className="skeleton" style={{ height: "14px", width: "90%" }} />
@@ -1377,6 +1505,7 @@ export const ConsultationView: React.FC<Props> = ({
                       flexWrap: "wrap",
                       gap: "6px",
                     }}
+                    role="group"
                     aria-label={isNe ? "उद्धृत शास्त्रीय स्रोतहरू" : "Cited scriptural sources"}
                   >
                     {m.citations.map((c, idx) => (
@@ -1430,11 +1559,20 @@ export const ConsultationView: React.FC<Props> = ({
                         }}
                         className="chip"
                         style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "var(--type-micro)", padding: "3px 8px" }}
-                        aria-label={isNe ? "उत्तर कपी गर्नुहोस्" : "Copy answer"}
+                        aria-label={
+                          copiedIdx === idx
+                            ? isNe ? "उत्तर कपी भयो" : "Answer copied"
+                            : isNe ? "उत्तर कपी गर्नुहोस्" : "Copy answer"
+                        }
                       >
                         {copiedIdx === idx ? <Check size={12} color="var(--emerald)" aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
                         <span>{copiedIdx === idx ? (isNe ? "कपी भयो" : "Copied") : (isNe ? "कपी" : "Copy")}</span>
                       </button>
+                      {copiedIdx === idx && (
+                        <span role="status" className="sr-only">
+                          {isNe ? "उत्तर कपी भयो" : "Answer copied"}
+                        </span>
+                      )}
                       {idx === messages.length - 1 && (
                         <button
                           type="button"
@@ -1453,8 +1591,8 @@ export const ConsultationView: React.FC<Props> = ({
                       <button
                         type="button"
                         onClick={() => handleFeedback(m, idx, "up")}
-                        className="chip"
-                        style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "3px 8px", color: m.feedback === "up" ? "var(--emerald)" : undefined }}
+                        className="chip consult-feedback-btn"
+                        style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "8px", color: m.feedback === "up" ? "var(--emerald)" : undefined }}
                         aria-label={isNe ? "राम्रो उत्तर" : "Good answer"}
                         aria-pressed={m.feedback === "up"}
                       >
@@ -1463,8 +1601,8 @@ export const ConsultationView: React.FC<Props> = ({
                       <button
                         type="button"
                         onClick={() => handleFeedback(m, idx, "down")}
-                        className="chip"
-                        style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "3px 8px", color: m.feedback === "down" ? "var(--rose)" : undefined }}
+                        className="chip consult-feedback-btn"
+                        style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "8px", color: m.feedback === "down" ? "var(--rose)" : undefined }}
                         aria-label={isNe ? "कमजोर उत्तर" : "Bad answer"}
                         aria-pressed={m.feedback === "down"}
                       >
@@ -1593,68 +1731,17 @@ export const ConsultationView: React.FC<Props> = ({
         )}
       </div>
 
-      {/* Input Form */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleSend();
-        }}
-        style={{ display: "flex", flexDirection: "column", gap: "6px", width: "100%", maxWidth: "100%", minWidth: 0 }}
-      >
-        <div style={{ display: "flex", gap: "var(--space-2)", width: "100%", maxWidth: "100%", minWidth: 0 }}>
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={t.consultation.inputPlaceholder}
-            style={{ flex: 1, padding: "12px 16px", borderRadius: "var(--radius-md)", fontSize: "var(--type-body)", minWidth: 0 }}
-            disabled={loading}
-            aria-label={isNe ? "ज्योतिषीय परामर्श प्रश्न" : "Astrological consultation question"}
-          />
-        {loading ? (
-          <button
-            type="button"
-            onClick={handleStop}
-            className="btn-danger"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: "0 18px",
-              height: "44px",
-              borderRadius: "var(--radius-md)",
-              background: "rgba(239, 68, 68, 0.15)",
-              border: "1px solid rgba(239, 68, 68, 0.4)",
-              color: "var(--rose, #f87171)",
-              cursor: "pointer",
-              fontWeight: 600,
-              fontSize: "var(--type-small)",
-              flexShrink: 0,
-            }}
-            aria-label={t.consultation.stopBtn}
-            title={t.consultation.stopBtn}
-          >
-            <Square size={13} fill="currentColor" aria-hidden="true" />
-            <span>{t.consultation.stopBtn}</span>
-          </button>
-        ) : (
-          <button
-            type="submit"
-            disabled={!input.trim()}
-            className="btn-primary"
-            style={{ height: "44px", padding: "0 18px", flexShrink: 0 }}
-            aria-label={t.consultation.sendBtn}
-          >
-            <Send size={16} aria-hidden="true" />
-          </button>
-        )}
-        </div>
-        <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", lineHeight: 1.5 }}>
-          {isNe
-            ? "नेपाली वा अंग्रेजीमा सोध्नुहोस्। उत्तर अंग्रेजीमा आउँछ। ज्योतिषीय मार्गदर्शन आत्मचिन्तनका लागि हो; यो चिकित्सकीय, कानुनी वा आर्थिक सल्लाह होइन।"
-            : "Ask in Nepali or English. Answers come in English. Astrological guidance is for reflection; it is not medical, legal, or financial advice."}
-        </div>
-      </form>
+      {/* Input Form (own state so typing never rerenders the thread) */}
+      <ConsultComposer
+        loading={loading}
+        isNe={isNe}
+        placeholder={t.consultation.inputPlaceholder}
+        sendLabel={t.consultation.sendBtn}
+        stopLabel={t.consultation.stopBtn}
+        resetKey={composerResetKey}
+        onSend={handleComposerSend}
+        onStop={handleStop}
+      />
         </div>
 
         {/* Citations panel for the latest assistant answer */}

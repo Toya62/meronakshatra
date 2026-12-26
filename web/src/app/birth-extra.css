@@ -315,6 +315,7 @@
   position: fixed;
   inset: 0;
   z-index: 400;
+  overscroll-behavior: contain;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -486,69 +487,8 @@
   }
 }
 
-/* ─── Compact native bar on phones after scroll ─────────────────────────── */
-@media (max-width: 768px) {
-  .active-native-bar.is-compact {
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    transition: padding 0.2s ease;
-  }
-  .active-native-bar.is-compact::-webkit-scrollbar {
-    display: none;
-  }
-  .active-native-bar.is-compact .active-native-facts {
-    flex: 1 1 auto;
-    flex-wrap: nowrap;
-    min-width: 0;
-    gap: 4px;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  .active-native-bar.is-compact .active-native-facts > * {
-    flex: 0 0 auto;
-  }
-  .active-native-bar.is-compact .active-native-facts > *:not(.native-place):not(.tabular-nums) {
-    display: none;
-  }
-  .active-native-bar.is-compact .native-place {
-    max-width: 40vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .active-native-bar.is-compact .active-native-actions {
-    display: flex;
-    flex: 0 0 auto;
-    flex-wrap: nowrap;
-    gap: 4px;
-    width: auto;
-  }
-  .active-native-bar.is-compact .active-native-actions .native-btn {
-    flex: 0 0 auto;
-    width: auto;
-    height: 34px;
-    min-height: 34px;
-    padding: 6px 8px;
-    border-radius: 8px;
-    font-size: 0.75rem;
-    grid-column: auto;
-  }
-  .active-native-bar.is-compact .active-native-actions .native-btn-accent {
-    min-height: 34px;
-    font-size: 0.75rem;
-    grid-column: auto;
-  }
-  .active-native-bar.is-compact .active-native-actions .native-btn-label {
-    display: none;
-  }
-  .active-native-bar.is-compact .active-native-actions select.native-btn {
-    max-width: 84px !important;
-    padding-right: 14px !important;
-  }
-}
+/* The active native bar keeps its full height and 44px targets on phones.
+   It no longer collapses on scroll, so the page below never jumps. */
 
 /* ─── Small chart labels at 320px ───────────────────────────────────────── */
 @media (max-width: 380px) {
@@ -589,6 +529,7 @@
   position: fixed;
   inset: 0;
   z-index: 400;
+  overscroll-behavior: contain;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -905,7 +846,6 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--gold-primary), var(--gold-vivid));
-  transition: width 0.32s var(--motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 /* Fields: larger touch targets, clear labels, soft gold focus. */

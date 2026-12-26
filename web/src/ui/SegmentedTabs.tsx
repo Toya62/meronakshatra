@@ -21,16 +21,25 @@ export function SegmentedTabs<T extends string>({
   ariaLabel,
 }: SegmentedTabsProps<T>) {
   return (
-    <div className="segmented-tabs" role="tablist" aria-label={ariaLabel}>
+    <div className="segmented-tabs" role="group" aria-label={ariaLabel}>
       {options.map((opt) => {
         const selected = opt.value === value;
         return (
           <button
             key={opt.value}
             type="button"
-            role="tab"
-            aria-selected={selected}
-            className="segmented-tab"
+            aria-pressed={selected}
+            className={`segmented-tab${selected ? " is-active" : ""}`}
+            style={
+              selected
+                ? {
+                    background: "var(--bg-card)",
+                    color: "var(--accent)",
+                    fontWeight: 600,
+                    boxShadow: "var(--card-shadow)",
+                  }
+                : undefined
+            }
             onClick={() => onChange(opt.value)}
           >
             {opt.label}

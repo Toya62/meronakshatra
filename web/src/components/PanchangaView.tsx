@@ -170,7 +170,8 @@ export const PanchangaView: React.FC<Props> = ({
       )}
 
       {loading && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+        <div role="status" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+          <span className="sr-only">{t.common.loading}</span>
           <div className="card" style={{ padding: "var(--space-4) var(--space-5)" }}>
             <Skeleton width="60%" height="24px" />
           </div>

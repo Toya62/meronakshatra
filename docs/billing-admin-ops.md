@@ -14,13 +14,13 @@ Set these variables on the server:
 - `DODO_PRODUCT_ID`: product id for the $9/month Pro plan.
 - `DODO_PAYMENTS_ENVIRONMENT`: `test_mode` or `live_mode`.
 - `DODO_PAYMENTS_WEBHOOK_KEY`: signing secret for the webhook endpoint (starts with `whsec_`).
-- `BILLING_SUCCESS_URL`: where the buyer returns after payment. Use `https://nakshatra-light.duckdns.org/?upgraded=1`.
-- `BILLING_CANCEL_URL`: optional cancel URL. Use `https://nakshatra-light.duckdns.org/?upgrade_cancelled=1`.
+- `BILLING_SUCCESS_URL`: where the buyer returns after payment. Use `https://meronakshatra.tech/?upgraded=1`.
+- `BILLING_CANCEL_URL`: optional cancel URL. Use `https://meronakshatra.tech/?upgrade_cancelled=1`.
 
 Create a webhook in the Dodo dashboard with endpoint:
 
 ```
-https://nakshatra-light.duckdns.org/api/py/billing/dodo-webhook
+https://meronakshatra.tech/api/py/billing/dodo-webhook
 ```
 
 Subscribe it to these events:
@@ -54,7 +54,7 @@ Set these variables:
 - `STRIPE_WEBHOOK_SECRET`
 - `BILLING_SUCCESS_URL` and `BILLING_CANCEL_URL` as above.
 
-Create a Stripe webhook with endpoint `https://nakshatra-light.duckdns.org/api/py/billing/stripe-webhook` and events:
+Create a Stripe webhook with endpoint `https://meronakshatra.tech/api/py/billing/stripe-webhook` and events:
 
 - `checkout.session.completed`
 - `customer.subscription.created`
@@ -71,7 +71,7 @@ The frontend shows a status banner when the buyer returns with `?upgraded=1` or 
 
 Set `ADMIN_API_KEY` on the server (a long random string). Without it, all `/admin/*` endpoints return 503.
 
-Open `https://nakshatra-light.duckdns.org/admin` and enter the key. The key is kept in `sessionStorage` for that browser tab only.
+Open `https://meronakshatra.tech/admin` and enter the key. The key is kept in `sessionStorage` for that browser tab only.
 
 What the admin page can do:
 
@@ -105,7 +105,7 @@ The forgot-password flow needs an SMTP mailbox. Set:
 - `SMTP_PASSWORD`: SMTP password or app password.
 - `SMTP_FROM`: sender line, for example `Nakshatra <no-reply@your-domain>`.
 - `SMTP_STARTTLS`: `true` by default. Set `false` if your server does not use STARTTLS.
-- `APP_BASE_URL`: public site URL used in the reset link. Default `https://nakshatra-light.duckdns.org`.
+- `APP_BASE_URL`: public site URL used in the reset link. Default `https://meronakshatra.tech`.
 
 Without `SMTP_HOST` and `SMTP_FROM`, `/auth/password/forgot` returns 503 and the dialog says password reset email is not set up yet.
 

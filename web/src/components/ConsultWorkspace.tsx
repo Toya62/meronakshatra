@@ -1,13 +1,32 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import { BirthDataInput, getBirthKey } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { WorkspaceTabs, WorkspaceTabItem } from "@/components/WorkspaceTabs";
 import { ConsultationView } from "@/components/ConsultationView";
-import { RemediesView } from "@/components/RemediesView";
-import { SapanaFalView } from "@/components/SapanaFalView";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
+
+// Markdown-heavy tabs load only when opened, not with the consultation.
+function TabLoading() {
+  return (
+    <div
+      className="skeleton"
+      aria-hidden="true"
+      style={{ minHeight: "40vh", width: "100%", borderRadius: "var(--radius-md)" }}
+    />
+  );
+}
+
+const RemediesView = dynamic(
+  () => import("@/components/RemediesView").then((m) => m.RemediesView),
+  { loading: () => <TabLoading /> },
+);
+const SapanaFalView = dynamic(
+  () => import("@/components/SapanaFalView").then((m) => m.SapanaFalView),
+  { loading: () => <TabLoading /> },
+);
 
 interface Props {
   subTab: string;

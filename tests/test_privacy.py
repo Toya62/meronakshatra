@@ -46,6 +46,44 @@ def test_privacy_sanitizer_filter():
     assert "[SCRUBBED_GDPR]" in record.msg
 
 
+def test_privacy_sanitizer_scrubs_birth_date_and_time_fields():
+    log_filter = PrivacySanitizerFilter()
+    record = logging.LogRecord(
+        name="test",
+        level=logging.INFO,
+        pathname="test.py",
+        lineno=11,
+        msg=(
+            "GET /chart?year=1990&month=5&day=15&hour=14&minute=30&second=0"
+            "&timezone=Asia%2FKolkata&days=7 HTTP/1.1"
+        ),
+        args=(),
+        exc_info=None,
+    )
+    assert log_filter.filter(record) is True
+    for leaked in ("1990", "month=5", "day=15", "hour=14", "minute=30", "second=0", "Asia%2FKolkata"):
+        assert leaked not in record.msg
+    # Non-sensitive window parameters stay visible.
+    assert "days=7" in record.msg
+
+    json_record = logging.LogRecord(
+        name="test",
+        level=logging.INFO,
+        pathname="test.py",
+        lineno=12,
+        msg=(
+            '{"year": 1990, "month": 5, "day": 15, "hour": 14, "minute": 30, '
+            '"second": 0, "timezone": "Asia/Kolkata", "days": 7, "latitude": 18.5}'
+        ),
+        args=(),
+        exc_info=None,
+    )
+    assert log_filter.filter(json_record) is True
+    for leaked in ("1990", "Asia/Kolkata", "18.5"):
+        assert leaked not in json_record.msg
+    assert '"days": 7' in json_record.msg
+
+
 def test_privacy_endpoint_and_headers():
     """Verify /privacy endpoint and automatic GDPR privacy response headers."""
     client = TestClient(app)

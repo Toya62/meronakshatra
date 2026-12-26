@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
 import { createPortal } from "react-dom";
 import { Calendar, Clock, MapPin, Sparkles, X } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
@@ -8,14 +10,7 @@ import { ActiveNativeBar } from "@/components/ActiveNativeBar";
 import { LagnaBoundaryBanner } from "@/components/LagnaBoundaryBanner";
 import { BirthForm } from "@/components/BirthForm";
 import { LandingHome } from "@/components/LandingHome";
-import { TodayWorkspace } from "@/components/TodayWorkspace";
-import { KundaliWorkspace } from "@/components/KundaliWorkspace";
-import { TimingWorkspace } from "@/components/TimingWorkspace";
-import { MilanWorkspace } from "@/components/MilanWorkspace";
-import { ConsultWorkspace } from "@/components/ConsultWorkspace";
-import { CheenaPrintView } from "@/components/CheenaPrintView";
 import { BottomNav } from "@/components/BottomNav";
-import { CommandPalette } from "@/components/CommandPalette";
 import { BirthDataInput } from "@/lib/types";
 import { SAMPLE_BIRTH_DATA } from "@/lib/sampleBirth";
 import { checkApiHealth } from "@/lib/api";
@@ -36,6 +31,47 @@ const VARGAS = [
   "D1", "D2", "D3", "D4", "D7", "D9", "D10",
   "D12", "D16", "D20", "D24", "D27", "D30", "D40", "D45", "D60",
 ];
+
+// Workspaces, the print view and the quick-jump palette are split out of the
+// landing bundle and fetched only when the reader opens them.
+function WorkspaceLoading() {
+  return (
+    <div
+      className="skeleton workspace-loading-skeleton"
+      aria-hidden="true"
+      style={{ minHeight: "50vh", width: "100%", borderRadius: "var(--radius-md)" }}
+    />
+  );
+}
+
+const TodayWorkspace = dynamic(
+  () => import("@/components/TodayWorkspace").then((m) => m.TodayWorkspace),
+  { loading: () => <WorkspaceLoading /> },
+);
+const KundaliWorkspace = dynamic(
+  () => import("@/components/KundaliWorkspace").then((m) => m.KundaliWorkspace),
+  { loading: () => <WorkspaceLoading /> },
+);
+const TimingWorkspace = dynamic(
+  () => import("@/components/TimingWorkspace").then((m) => m.TimingWorkspace),
+  { loading: () => <WorkspaceLoading /> },
+);
+const MilanWorkspace = dynamic(
+  () => import("@/components/MilanWorkspace").then((m) => m.MilanWorkspace),
+  { loading: () => <WorkspaceLoading /> },
+);
+const ConsultWorkspace = dynamic(
+  () => import("@/components/ConsultWorkspace").then((m) => m.ConsultWorkspace),
+  { loading: () => <WorkspaceLoading /> },
+);
+const CheenaPrintView = dynamic(
+  () => import("@/components/CheenaPrintView").then((m) => m.CheenaPrintView),
+  { loading: () => null },
+);
+const CommandPalette = dynamic(
+  () => import("@/components/CommandPalette").then((m) => m.CommandPalette),
+  { loading: () => null },
+);
 
 export default function Home() {
   const { lang, num } = useLanguage();
@@ -170,12 +206,15 @@ export default function Home() {
     } catch {}
   };
 
-  const handleCalculateChart = async (data: BirthDataInput) => {
-    const chart = await calculateChart(data);
-    if (chart) {
-      setShowBirthEditor(false);
-    }
-  };
+  const handleCalculateChart = useCallback(
+    async (data: BirthDataInput) => {
+      const chart = await calculateChart(data);
+      if (chart) {
+        setShowBirthEditor(false);
+      }
+    },
+    [calculateChart],
+  );
 
   useEffect(() => {
     const resolvedFromHash = resolveHashToWorkspace(window.location.hash);
@@ -211,7 +250,6 @@ export default function Home() {
     return () => {
       window.removeEventListener("hashchange", onHashChange);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const footerAyanamsa = (birthData.ayanamsa || "jhora_lahiri")
@@ -260,7 +298,9 @@ export default function Home() {
         }}
       />
 
-      <main id="main-content" tabIndex={-1} className="app-main fade-up" key={route.workspace}>
+      <main id="main-content" tabIndex={-1} className="app-main fade-up">
+        {/* Shown by CSS only while a returning visitor's saved chart restores. */}
+        <div className="app-restore-skeleton" aria-hidden="true" />
         {chartData && (
           <ActiveNativeBar
             birthData={birthData}
@@ -619,9 +659,9 @@ export default function Home() {
                   Birth details are used in memory to calculate your chart and are not saved to our database. Guest charts and chat history stay in your browser. Saved charts are stored only when you sign in and choose to save them, and you can delete them at any time. Server logs scrub coordinates, place names and search terms.
                 </p>
                 <p style={{ marginTop: "6px", color: "var(--text-mid)", fontSize: "var(--type-micro)" }}>
-                  <a href="/privacy" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>Read the full Privacy Policy</a>
+                  <Link href="/privacy" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>Read the full Privacy Policy</Link>
                   {" · "}
-                  <a href="/terms" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>Terms of Use</a>
+                  <Link href="/terms" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>Terms of Use</Link>
                 </p>
               </div>
             </div>
@@ -662,12 +702,12 @@ export default function Home() {
           >
             {isNe ? "इजाजतपत्र र कानुनी" : "Licensing & Legal"}
           </button>
-          <a href="/privacy" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>
+          <Link href="/privacy" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>
             {isNe ? "गोपनीयता" : "Privacy"}
-          </a>
-          <a href="/terms" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>
+          </Link>
+          <Link href="/terms" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>
             {isNe ? "सर्तहरू" : "Terms"}
-          </a>
+          </Link>
         </div>
       </footer>
     </div>

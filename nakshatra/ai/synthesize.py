@@ -161,24 +161,36 @@ GOOGLE_PRIMARY_MODEL = "gemini-3.8-flash"
 # already used as a router fallback ("gemini/gemini-3-flash-preview" in the
 # OpenAI-compatible paths), with the "gemini/" router prefix stripped for
 # the direct Google GenAI API. Provider priority order is unchanged.
-GOOGLE_ROTATION_MODELS = (GOOGLE_PRIMARY_MODEL, "gemini-3-flash-preview")
+GOOGLE_ROTATION_MODELS = (
+    GOOGLE_PRIMARY_MODEL,
+    "gemini-3-flash-preview",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+)
 
 
 def _google_generation_config() -> Any:
     """Build the Google GenAI generation config (Task 13 step 5).
 
-    Mirrors the OpenAI decoding controls: temperature 0.35 and
-    max_output_tokens from MAX_OUTPUT_TOKENS (default 4096). Requires the
-    google-genai package; raises ImportError if it is not installed rather
-    than silently sending an uncontrolled call.
+    Mirrors the OpenAI decoding controls: temperature 0.2 and
+    max_output_tokens from MAX_OUTPUT_TOKENS (default 4096). Sets
+    thinking_budget=0 by default (override via GEMINI_THINKING_BUDGET) so
+    Gemini Flash responds with low latency for interactive consultations.
     """
     from google.genai import types  # type: ignore[import-not-found,import-untyped]
 
     max_tokens = int(os.environ.get("MAX_OUTPUT_TOKENS", "4096"))
-    return types.GenerateContentConfig(
-        temperature=GOOGLE_TEMPERATURE,
-        max_output_tokens=max_tokens,
-    )
+    kwargs: dict[str, Any] = {
+        "temperature": GOOGLE_TEMPERATURE,
+        "max_output_tokens": max_tokens,
+    }
+    if hasattr(types, "ThinkingConfig"):
+        try:
+            thinking_budget = int(os.environ.get("GEMINI_THINKING_BUDGET", "0"))
+        except ValueError:
+            thinking_budget = 0
+        kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=thinking_budget)
+    return types.GenerateContentConfig(**kwargs)
 
 
 class Citation(BaseModel):

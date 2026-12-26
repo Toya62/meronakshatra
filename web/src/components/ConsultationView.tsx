@@ -95,6 +95,22 @@ function isGreetingMessage(text: string): boolean {
   return text === INITIAL_TEXT || text === INITIAL_TEXT_NE;
 }
 
+const CHART_FLAG_KINDS = new Set([
+  "placement_mismatch",
+  "date_mismatch",
+  "date_unverifiable",
+  "yoga_mismatch",
+  "sade_sati_mismatch",
+]);
+
+// There is no source check. Only chart consistency corrections are shown to readers.
+function hasChartCorrection(validation: ValidationResult | null | undefined): boolean {
+  if (!validation) return false;
+  return validation.flags.some(
+    (flag) => typeof flag === "object" && CHART_FLAG_KINDS.has(flag.kind)
+  );
+}
+
 function newMessageId(): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
   return `m_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
@@ -306,7 +322,9 @@ export const ConsultationView: React.FC<Props> = ({
   const isNe = lang === "ne";
   const currentChartKey = getBirthKey(birth);
   const isNeRef = useRef(isNe);
-  isNeRef.current = isNe;
+  useEffect(() => {
+    isNeRef.current = isNe;
+  }, [isNe]);
   const [messages, setMessages] = useState<Message[]>([{ role: "assistant", text: isNe ? INITIAL_TEXT_NE : INITIAL_TEXT }]);
   const [composerResetKey, setComposerResetKey] = useState(0);
   const [includeChart, setIncludeChart] = useState(Boolean(birth));
@@ -1867,17 +1885,11 @@ export const ConsultationView: React.FC<Props> = ({
                       })}
                     </ol>
                   )}
-                  {latestAssistant.validation &&
-                    ((latestAssistant.validation.citations_dropped?.length ?? 0) > 0 ||
-                      (latestAssistant.validation.flags?.length ?? 0) > 0) && (
+                  {hasChartCorrection(latestAssistant.validation) && (
                     <p className="consult-sources-warn">
-                      {(latestAssistant.validation.citations_dropped?.length ?? 0) > 0
-                        ? (isNe
-                            ? "केही उद्धरण स्रोत जाँचमा मिलेन र हटाइयो। उत्तर प्रयोग गर्नु अघि उद्धृत स्रोतहरू हेर्नुहोस्।"
-                            : "Some citations did not match the retrieved source texts and were removed. Check the cited sources before you rely on this answer.")
-                        : (isNe
-                            ? "कुण्डलीसँग नमिल्ने केही कथन जाँचमा सुधारिएको छ।"
-                            : "Some statements were checked against your chart and corrected.")}
+                      {isNe
+                        ? "कुण्डलीसँग नमिल्ने केही कथन जाँचमा सुधारिएको छ।"
+                        : "Some statements were checked against your chart and corrected."}
                     </p>
                   )}
                   {latestCitations.length > 0 && (
@@ -1952,22 +1964,15 @@ export const ConsultationView: React.FC<Props> = ({
               </button>
             </div>
 
-            {inspectingMessage.validation && (
+            {hasChartCorrection(inspectingMessage.validation) && (
               <div style={{ marginBottom: "var(--space-4)", padding: "var(--space-3)", borderRadius: "var(--radius-sm)", background: "var(--bg-subtle)", border: "1px solid var(--border-subtle)" }}>
-                <div style={{ fontWeight: 600, fontSize: "var(--type-label)", color: inspectingMessage.validation.valid ? "var(--emerald)" : "var(--amber)", marginBottom: "4px" }}>
-                  {isNe ? "स्रोत जाँच: " : "Source check: "}
-                  {inspectingMessage.validation.valid
-                    ? (isNe ? "सबै उद्धरण मिले" : "All citations matched retrieved texts")
-                    : ((inspectingMessage.validation.citations_dropped?.length ?? 0) > 0
-                        ? (isNe ? "केही उद्धरण हटाइयो" : "Some citations were removed")
-                        : (isNe ? "कुण्डली अनुरूप सुधार लागू भयो" : "Chart consistency corrections applied"))}
+                <div style={{ fontWeight: 600, fontSize: "var(--type-label)", color: "var(--amber)", marginBottom: "4px" }}>
+                  {isNe ? "उत्तर जाँच: कुण्डली अनुरूप सुधार गरियो" : "Answer check: chart corrections applied"}
                 </div>
                 <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)" }}>
-                  {inspectingMessage.validation.valid
-                    ? (isNe ? "उत्तरमा उल्लेख गरिएका श्लोकहरू प्राप्त पाठसँग मिल्छन्।" : "Verses cited in the answer match the retrieved source texts.")
-                    : ((inspectingMessage.validation.citations_dropped?.length ?? 0) > 0
-                        ? (isNe ? "जाँचमा नमिलेका उद्धरण हटाइएका छन्। बाँकी स्रोतहरू ध्यानपूर्वक हेर्नुहोस्।" : "Citations that did not match the retrieved texts were removed. Review the remaining sources carefully.")
-                        : (isNe ? "कथनहरू तपाईंको कुण्डलीसँग मिलाएर सच्याइएका छन्।" : "Statements were corrected to match your birth chart."))}
+                  {isNe
+                    ? "कुण्डलीसँग नमिल्ने कथनहरू सच्याइएका वा हटाइएका छन्।"
+                    : "Statements that did not match your birth chart were corrected or removed."}
                 </div>
               </div>
             )}

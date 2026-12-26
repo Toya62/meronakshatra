@@ -120,6 +120,21 @@ def test_malformed_openui_stream_returns_valid_fallback_program():
     assert validation.cleaned_answer == cleaned
 
 
+def test_in_range_citation_is_kept_without_source_check():
+    """There is no automated source check; only invented markers are dropped."""
+    ref = SimpleNamespace(chunk=SimpleNamespace(text="Hamsa Yoga needs Jupiter in a Kendra."))
+    result = validate_answer(
+        "Mars sits in the 6th house and gives strong rivals [1]. See also [9].",
+        MINI_CTX,
+        [ref],
+    )
+    assert "[1]" in result.cleaned_answer
+    assert "[9]" not in result.cleaned_answer
+    assert result.citations_kept == [1]
+    assert result.citations_dropped == [9]
+    assert {f.kind for f in result.flags} == {"citation_out_of_range"}
+
+
 def test_clean_placement_rule_rejects_conditional_and_palmistry_chunks():
     curse = (
         "There will be no male issue due to the curse of a serpent if at birth - "

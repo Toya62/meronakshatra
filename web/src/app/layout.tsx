@@ -1,5 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans, Marcellus, JetBrains_Mono, Noto_Sans_Devanagari } from "next/font/google";
+import {
+  DM_Sans,
+  IBM_Plex_Sans,
+  Instrument_Serif,
+  Marcellus,
+  JetBrains_Mono,
+  Noto_Sans_Devanagari,
+} from "next/font/google";
 import { Starfield } from "@/components/Starfield";
 import "./globals.css";
 import "./patrika.css";
@@ -10,6 +17,7 @@ import "./birth-extra.css";
 import "./consult-extra.css";
 import "./redesign.css";
 import "./planner.css";
+import "./timing.css";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -18,10 +26,27 @@ export const viewport: Viewport = {
   userScalable: true,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#15120f" },
-    { media: "(prefers-color-scheme: light)", color: "#f4eee1" },
+    { media: "(prefers-color-scheme: dark)", color: "#190d2b" },
+    { media: "(prefers-color-scheme: light)", color: "#eae5f4" },
   ],
 };
+
+// Body and headline faces for the plum and lavender look: DM Sans for UI text,
+// Instrument Serif for the big editorial lines.
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-dm-sans",
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  variable: "--font-instrument",
+  weight: ["400"],
+  style: ["normal", "italic"],
+  display: "swap",
+});
 
 const marcellus = Marcellus({
   subsets: ["latin"],
@@ -95,7 +120,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${marcellus.variable} ${ibmPlexSans.variable} ${jetbrainsMono.variable} ${notoSansDevanagari.variable}`}
+      className={`${marcellus.variable} ${ibmPlexSans.variable} ${jetbrainsMono.variable} ${notoSansDevanagari.variable} ${dmSans.variable} ${instrumentSerif.variable}`}
       suppressHydrationWarning
     >
       <head>

@@ -27,7 +27,7 @@ Confirm `index/` on the server contains:
 - `records.json`
 - `vectors.npy` (non-empty dense vectors when `sentence-transformers` is installed; `(0, 0)` triggers `bm25-only` mode; a never-loaded index reports `not-loaded`)
 - `manifest.json` matching:
-  - `total_chunks`: `7147`
+  - `total_chunks`: `15414`
   - `total_files`: `11`
   - `embedding_model`: `intfloat/multilingual-e5-base`
 

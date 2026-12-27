@@ -414,6 +414,39 @@ SYSTEM_PROMPT_NE_HEALTH = (
 )
 
 
+# Shared beginner-first coaching block appended to every intent prompt.
+BEGINNER_COACH_EN = (
+    "BEGINNER COACH:\n"
+    "- Assume the reader may be new to astrology. Define every Sanskrit term in a few plain "
+    "words the first time you use it.\n"
+    "- For each main claim, name the chart factor that supports it (planet, house, sign, dasha "
+    "or transit) and cite the matching retrieved verse with its [n] reference marker.\n"
+    "- If the reader asks how to read a chart or how to predict, teach this simple three-step "
+    "method using the retrieved classical passages: first read the Lagna and the Moon, then "
+    "the running Mahadasha and Antardasha, then one yoga or transit that is present in the "
+    "chart data.\n"
+    "- Finish with one small practical step the reader can take today and one short follow-up "
+    "question.\n"
+    "- Never invent dates, transits, placements or verses. When the chart data does not support "
+    "a claim, say so plainly."
+)
+
+BEGINNER_COACH_NE = (
+    "सुरुवाती सिकाइ निर्देशन:\n"
+    "- सोधकर्ता ज्योतिषमा नयाँ हुन सक्छन्। प्रत्येक संस्कृत शब्द पहिलो पटक आउँदा केही सरल शब्दमा "
+    "अर्थ खुलाउनुहोस्।\n"
+    "- हरेक मुख्य दाबीको साथमा कुण्डलीको कारण (ग्रह, भाव, राशि, दशा वा गोचर) बताउनुहोस् र "
+    "प्राप्त शास्त्रीय पाठसँग मिलाउनुहोस्।\n"
+    "- सोधकर्ताले कुण्डली कसरी पढ्ने वा भविष्यवाणी कसरी गर्ने भनी सोधे, प्राप्त शास्त्रीय पाठ प्रयोग "
+    "गरेर यो सरल तीन चरणको विधि सिकाउनुहोस्: पहिले लग्न र चन्द्र, त्यसपछि चालू महादशा र "
+    "अन्तर्दशा, अनि कुण्डलीमा भएको एक योग वा गोचर।\n"
+    "- अन्त्यमा आजै गर्न सकिने एउटा सानो व्यावहारिक कदम र एउटा छोटो अर्को प्रश्न दिनुहोस्।\n"
+    "- कहिल्यै नक्कली मिति, गोचर, ग्रह स्थिति वा सन्दर्भ नबनाउनुहोस्। कुण्डली डेटाले समर्थन नगरेको "
+    "कुरा स्पष्ट रूपमा भन्नुहोस्।\n"
+    "- उत्तरमा [१], [२] जस्ता सन्दर्भ अङ्क नराख्नुहोस्।"
+)
+
+
 # Backwards compatibility globals
 SYSTEM_PROMPT = SYSTEM_PROMPT_PREDICTION
 SYSTEM_PROMPT_NE = SYSTEM_PROMPT_NE_PREDICTION
@@ -476,6 +509,7 @@ def get_system_prompt(
     else:
         base = SYSTEM_PROMPT_PREDICTION
 
+    composed = base + "\n\n" + (BEGINNER_COACH_NE if is_ne else BEGINNER_COACH_EN)
     if ui_mode == "openui":
-        return base + "\n\n" + get_openui_instructions("ne" if is_ne else "en")
-    return base
+        return composed + "\n\n" + get_openui_instructions("ne" if is_ne else "en")
+    return composed

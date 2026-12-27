@@ -90,10 +90,11 @@ GOLDEN_QUERIES: list[tuple[str, object]] = [
     ),
 ]
 
-# Off-topic probe queries: no astrology content. At the calibrated floor
-# the first five return nothing at all; the last three keep only their
-# single best chunk (a single rare-word collision: "basil", "share
-# market", "car"), down from 5 results each.
+# Off-topic probe queries: no astrology content. At the calibrated floors
+# the first five return nothing at all (no dense hit clears 0.837 and no
+# lexical hit covers half of the content tokens). The last three are
+# single-term collisions ("basil", "share market", "car") and keep at
+# most their single best chunk, down from 5 results each.
 OFF_TOPIC_EMPTY = [
     "quantum computing qubit entanglement superposition",
     "football world cup 2026 tickets stadium seating",
@@ -386,13 +387,31 @@ class TestOCRReport:
         assert ocr.dropped_fraction == pytest.approx(1 / 3)
 
     def test_real_corpus_drop_rates(self):
-        """BPHS drops ~46.8% of lines, ~32.2% overall (thresholds
-        untouched); ranges pin the behaviour without freezing exact
-        counts to future corpus edits."""
+        """Cleaning stays calibrated per corpus group.
+
+        BPHS drops ~46.8% of lines. The original works (everything except
+        the seven scanned works added 2026-12-27) still drop ~32.2%
+        overall. The seven new scanned works are cleaner (~15.3%) and pull
+        the whole-corpus rate down to ~23.9%, so each group has its own
+        band and the overall band matches the larger corpus. Ranges pin
+        the behaviour without freezing exact counts to future corpus edits.
+        """
         root = Path("corpus")
         assert (root / "bphs").is_dir()
+        new_scanned = {
+            "astrology_and_vedanta",
+            "brihat_jataka",
+            "brihat_samhita",
+            "hindu_astronomy",
+            "hindu_book_of_astrology",
+            "jataka_parijata_notes",
+            "surya_siddhanta",
+        }
         total = dropped = 0
+        legacy_total = legacy_dropped = 0
+        new_total = new_dropped = 0
         bphs_total = bphs_dropped = 0
+        seen_new: set[str] = set()
         for work_dir in sorted(p for p in root.iterdir() if p.is_dir()):
             text = "".join(
                 f.read_text(encoding="utf-8")
@@ -404,8 +423,19 @@ class TestOCRReport:
             report = ocr_cleaning_report(text, work=meta["work"])
             total += report.total_lines
             dropped += report.dropped_lines
+            if work_dir.name in new_scanned:
+                seen_new.add(work_dir.name)
+                new_total += report.total_lines
+                new_dropped += report.dropped_lines
+                assert report.dropped_fraction < 0.30, meta["work"]
+            else:
+                legacy_total += report.total_lines
+                legacy_dropped += report.dropped_lines
             if meta["work"] == "BPHS":
                 bphs_total = report.total_lines
                 bphs_dropped = report.dropped_lines
+        assert seen_new == new_scanned
         assert 0.40 < bphs_dropped / bphs_total < 0.55
-        assert 0.28 < dropped / total < 0.38
+        assert 0.28 < legacy_dropped / legacy_total < 0.38
+        assert 0.10 < new_dropped / new_total < 0.20
+        assert 0.20 < dropped / total < 0.28

@@ -254,8 +254,8 @@ def test_phase3_retrieval_floor_and_embedding_config(monkeypatch):
 
     svc = RAGService()
     ret = svc.load("index")
-    assert len(ret._store) == 7147
-    assert ret._store._vectors.shape == (7147, 768)
+    assert len(ret._store) == 15414
+    assert ret._store._vectors.shape == (15414, 768)
     assert ret.search("xyzzy quux blargh flibbertigibbet", top_k=4) == []
     assert svc.retrieval_mode("index") == "hybrid"
 
@@ -584,7 +584,7 @@ def test_phase8_ci_gates_and_pii_free_logging(monkeypatch, caplog):
     assert "validation=None" not in synth_src
 
     manifest = json.loads(Path("index/manifest.json").read_text(encoding="utf-8"))
-    assert manifest["total_chunks"] == 7147
+    assert manifest["total_chunks"] == 15414
     assert manifest["embedding_model"] == "intfloat/multilingual-e5-base"
     assert Path("docs/ai-deploy-checklist.md").is_file()
 

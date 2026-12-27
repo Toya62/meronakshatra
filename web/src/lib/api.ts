@@ -30,6 +30,8 @@ import {
   ChakraInput,
   RashiFalReport,
   RashiFalInput,
+  ChartInsight,
+  RagLibraryData,
 } from "./types";
 
 import { normalizeChartData } from "./chartData";
@@ -1580,4 +1582,51 @@ export async function adminSetUserRole(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ role, tenant_id: tenantId }),
   });
+}
+
+/** Short deterministic opening reading computed from the natal chart. */
+export async function fetchChartInsight(
+  input: BirthDataInput,
+  signal?: AbortSignal,
+): Promise<ChartInsight> {
+  const res = await fetchJsonWithTimeout<{ success: boolean; data: ChartInsight }>(
+    `${getApiBaseUrl()}/chart/insight`,
+    {
+      method: "POST",
+      headers: buildApiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        year: input.year,
+        month: input.month,
+        day: input.day,
+        hour: input.hour,
+        minute: input.minute,
+        second: input.second ?? 0,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        timezone: input.timezone,
+        place_name: input.place_name,
+        ayanamsa: input.ayanamsa || "jhora_lahiri",
+        house_system: input.house_system || "WholeSign",
+      }),
+      timeoutMs: 30000,
+      label: "Chart insight",
+      signal,
+    },
+  );
+  return res.data;
+}
+
+/** Classical works available in the AI scripture library. */
+export async function fetchRagLibrary(signal?: AbortSignal): Promise<RagLibraryData> {
+  const res = await fetchJsonWithTimeout<{ success: boolean; data: RagLibraryData }>(
+    `${getApiBaseUrl()}/rag/library`,
+    {
+      method: "GET",
+      headers: buildApiHeaders(),
+      timeoutMs: 15000,
+      label: "Scripture library",
+      signal,
+    },
+  );
+  return res.data;
 }

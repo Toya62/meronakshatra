@@ -43,7 +43,7 @@ from nakshatra.additional_lagnas import (
 from nakshatra.ai.corpus import IngestResult
 from nakshatra.ai.embeddings import SearchResult
 from nakshatra.ai.memory import compute_chart_hash, default_session_memory
-from nakshatra.ai.service import RAGService, validate_birth_context
+from nakshatra.ai.service import DEFAULT_INDEX_DIR, RAGService, validate_birth_context
 from nakshatra.ai.synthesize import Answer
 from nakshatra.auth_store import UsageStatus, UserRecord
 from nakshatra.auth_tokens import (
@@ -85,6 +85,7 @@ from nakshatra.geocoding import (
     resolve_timezone_offset,
     search_places,
 )
+from nakshatra.insight import ChartInsightResponse, build_chart_insight
 from nakshatra.kalsarp import (
     KalsarpReport,
 )
@@ -595,6 +596,36 @@ class RAGAskResponse(BaseModel):
     meta: dict = Field(default_factory=dict)
 
 
+class RAGLibraryWork(BaseModel):
+    """One classical work in the indexed scripture library."""
+
+    work: str
+    translator: str = ""
+    license: str = ""
+    source: str = ""
+    category: str = ""
+    chunks: int
+    verse_chunks: int = 0
+    paragraph_chunks: int = 0
+
+
+class RAGLibraryData(BaseModel):
+    """Indexed scripture library summary."""
+
+    total_chunks: int
+    total_works: int
+    embedding_model: str = ""
+    works: list[RAGLibraryWork] = Field(default_factory=list)
+
+
+class RAGLibraryResponse(BaseModel):
+    """Read-only view of the indexed corpus works."""
+
+    success: bool = True
+    data: RAGLibraryData
+    meta: dict = Field(default_factory=dict)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Application lifespan handler."""
@@ -932,6 +963,32 @@ async def create_chart(
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Calculation error: {str(e)}")
+
+
+@app.post("/chart/insight", response_model=ChartInsightResponse, tags=["Chart"])
+async def chart_insight_endpoint(request: ChartRequest) -> ChartInsightResponse:
+    """
+    Short deterministic opening reading for a natal chart.
+
+    Built from the computed Lagna, Lagna lord, Moon nakshatra, Sun, running
+    Vimshottari dasha and detected classical yogas. No transits or events are
+    guessed; the text is available in English and Nepali.
+    """
+    try:
+        chart = _build_chart(request)
+        insight = build_chart_insight(chart)
+        return ChartInsightResponse(
+            data=insight,
+            meta={
+                "ayanamsa": chart.ayanamsa.value,
+                "house_system": chart.house_system.value,
+                "source": "swiss_ephemeris_chart",
+            },
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Insight calculation error: {str(e)}")
 
 
 @app.get("/chart", response_model=ChartResponse, tags=["Chart"])
@@ -1951,6 +2008,50 @@ def _require_rag_access(x_api_key: str | None, x_admin_key: str | None) -> None:
     )
     if not (api_ok or admin_ok):
         raise HTTPException(status_code=401, detail="Unauthorized: Invalid or missing X-API-Key")
+
+
+@app.get("/rag/library", response_model=RAGLibraryResponse, tags=["RAG"])
+async def rag_library() -> RAGLibraryResponse:
+    """
+    List the classical works in the indexed scripture library.
+
+    Reads ``manifest.json`` from the default index directory without loading
+    the embedder, so the page can show book titles, translators, licenses and
+    chunk counts cheaply.
+    """
+    manifest_path = Path(DEFAULT_INDEX_DIR) / "manifest.json"
+    if not manifest_path.is_file():
+        raise HTTPException(status_code=404, detail="Scripture library not loaded")
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise HTTPException(status_code=404, detail="Scripture library not loaded") from e
+    works: list[RAGLibraryWork] = []
+    for report in manifest.get("reports", []):
+        if not isinstance(report, dict):
+            continue
+        works.append(
+            RAGLibraryWork(
+                work=str(report.get("work", "")),
+                translator=str(report.get("translator", "")),
+                license=str(report.get("license", "")),
+                source=str(report.get("source", "")),
+                category=str(report.get("category", "")),
+                chunks=int(report.get("chunks", 0) or 0),
+                verse_chunks=int(report.get("verse_chunks", 0) or 0),
+                paragraph_chunks=int(report.get("paragraph_chunks", 0) or 0),
+            )
+        )
+    works.sort(key=lambda item: (-item.chunks, item.work.lower()))
+    return RAGLibraryResponse(
+        data=RAGLibraryData(
+            total_chunks=int(manifest.get("total_chunks", 0) or 0),
+            total_works=len(works),
+            embedding_model=str(manifest.get("embedding_model", "")),
+            works=works,
+        ),
+        meta={"index_dir": str(DEFAULT_INDEX_DIR)},
+    )
 
 
 @app.post("/rag/ingest", response_model=RAGIngestResponse, tags=["RAG"])

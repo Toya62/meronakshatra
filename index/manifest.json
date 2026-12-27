@@ -1,6 +1,34 @@
 {
   "reports": [
     {
+      "work": "Astrology and Its Connection with Vedanta",
+      "files": 1,
+      "chunks": 211,
+      "verse_chunks": 201,
+      "paragraph_chunks": 10,
+      "translator": "C. Venkata Rao (1899)",
+      "license": "Public domain. Published 1899 (pre-1929); Bellary: Rama Vilasa Press.",
+      "source": "https://archive.org/details/astrologyitsconn00venk",
+      "category": "Predictive and philosophical",
+      "ocr": {
+        "work": "Astrology and Its Connection with Vedanta",
+        "total_lines": 2134,
+        "kept_lines": 1631,
+        "dropped_lines": 503,
+        "dropped_fraction": 0.23570759137769448,
+        "by_reason": {
+          "caret_glyph_noise": 69,
+          "short_fragment": 233,
+          "numbers_punctuation_only": 156,
+          "symbol_density": 13,
+          "junk_ocr_word": 3,
+          "consonant_cluster": 14,
+          "control_characters": 5,
+          "no_words": 10
+        }
+      }
+    },
+    {
       "work": "BPHS",
       "files": 2,
       "chunks": 3475,
@@ -8,6 +36,8 @@
       "paragraph_chunks": 3,
       "translator": "R. Santhanam",
       "license": "Sanskrit original public domain; English translation (R. Santhanam, 1984) freely distributed via Internet Archive",
+      "source": "https://archive.org/details/BPHSEnglish",
+      "category": "Classical compendium (Parashari)",
       "ocr": {
         "work": "BPHS",
         "total_lines": 46951,
@@ -37,6 +67,8 @@
       "paragraph_chunks": 1,
       "translator": "James T. Braha",
       "license": "Educational excerpt / Modern synthesis reference",
+      "source": "James T. Braha, Ancient Hindu Astrology for the Modern Western Astrologer (1986)",
+      "category": "Modern synthesis excerpt",
       "ocr": {
         "work": "Ancient Hindu Astrology",
         "total_lines": 12,
@@ -47,6 +79,120 @@
       }
     },
     {
+      "work": "Brihat Jataka",
+      "files": 1,
+      "chunks": 1178,
+      "verse_chunks": 1058,
+      "paragraph_chunks": 120,
+      "translator": "N. Chidambaram Iyer (1885)",
+      "license": "Public domain. Published 1885 (pre-1929); Internet Archive item carries Public Domain Mark 1.0.",
+      "source": "https://archive.org/details/b2488442x",
+      "category": "Predictive classic (natal horoscopy)",
+      "ocr": {
+        "work": "Brihat Jataka",
+        "total_lines": 11235,
+        "kept_lines": 9278,
+        "dropped_lines": 1957,
+        "dropped_fraction": 0.1741878059635069,
+        "by_reason": {
+          "control_characters": 45,
+          "short_fragment": 678,
+          "numbers_punctuation_only": 856,
+          "junk_ocr_word": 13,
+          "caret_glyph_noise": 81,
+          "consonant_cluster": 14,
+          "no_words": 55,
+          "symbol_density": 210,
+          "short_no_vowel_word": 5
+        }
+      }
+    },
+    {
+      "work": "Brihat Samhita",
+      "files": 1,
+      "chunks": 2728,
+      "verse_chunks": 2704,
+      "paragraph_chunks": 24,
+      "translator": "N. Chidambaram Iyer (1884)",
+      "license": "Public domain. Published 1884-1885 (pre-1929); Internet Archive item carries Public Domain Mark 1.0.",
+      "source": "https://archive.org/details/b29353130",
+      "category": "Classical samhita (mundane and predictive astrology)",
+      "ocr": {
+        "work": "Brihat Samhita",
+        "total_lines": 18349,
+        "kept_lines": 15924,
+        "dropped_lines": 2425,
+        "dropped_fraction": 0.13215979072429015,
+        "by_reason": {
+          "short_fragment": 763,
+          "no_words": 77,
+          "symbol_density": 456,
+          "caret_glyph_noise": 200,
+          "control_characters": 50,
+          "numbers_punctuation_only": 795,
+          "junk_ocr_word": 43,
+          "consonant_cluster": 38,
+          "short_no_vowel_word": 3
+        }
+      }
+    },
+    {
+      "work": "Hindu Astronomy",
+      "files": 1,
+      "chunks": 1174,
+      "verse_chunks": 977,
+      "paragraph_chunks": 197,
+      "translator": "W. Brennand (1896)",
+      "license": "Public domain. Published 1896 (pre-1929); London: Chas. Straker & Sons.",
+      "source": "https://archive.org/details/brennand-hindu-astronomy",
+      "category": "Astronomy foundation",
+      "ocr": {
+        "work": "Hindu Astronomy",
+        "total_lines": 10631,
+        "kept_lines": 9707,
+        "dropped_lines": 924,
+        "dropped_fraction": 0.08691562411814505,
+        "by_reason": {
+          "short_fragment": 401,
+          "numbers_punctuation_only": 254,
+          "control_characters": 78,
+          "symbol_density": 114,
+          "consonant_cluster": 14,
+          "no_words": 58,
+          "short_no_vowel_word": 1,
+          "junk_ocr_word": 4
+        }
+      }
+    },
+    {
+      "work": "The Hindu Book of Astrology",
+      "files": 1,
+      "chunks": 212,
+      "verse_chunks": 0,
+      "paragraph_chunks": 212,
+      "translator": "Bhakti Seva (1902)",
+      "license": "Public domain. Published 1902 (pre-1929); copyright notice dated 1902 by The New York Magazine of Mysteries.",
+      "source": "https://archive.org/details/hindubookastrol00sevagoog",
+      "category": "Predictive (early 20th century)",
+      "ocr": {
+        "work": "The Hindu Book of Astrology",
+        "total_lines": 2349,
+        "kept_lines": 2304,
+        "dropped_lines": 45,
+        "dropped_fraction": 0.019157088122605363,
+        "by_reason": {
+          "short_fragment": 21,
+          "caret_glyph_noise": 6,
+          "numbers_punctuation_only": 3,
+          "no_words": 2,
+          "consonant_cluster": 4,
+          "symbol_density": 2,
+          "control_characters": 6,
+          "junk_ocr_word": 1
+        }
+      }
+    },
+    {
       "work": "Hindu Science of the Future",
       "files": 1,
       "chunks": 15,
@@ -54,6 +200,8 @@
       "paragraph_chunks": 1,
       "translator": "Harihar Majumdar",
       "license": "Public reference / Classical commentary excerpt",
+      "source": "Harihar Majumdar, The Hindu Science of the Future, Calcutta",
+      "category": "Classical commentary excerpt",
       "ocr": {
         "work": "Hindu Science of the Future",
         "total_lines": 17,
@@ -71,6 +219,8 @@
       "paragraph_chunks": 0,
       "translator": "Classical Translation based on Maharshi Jaimini / B. Suryanarain Rao",
       "license": "Public domain classical Sanskrit aphorisms (Maharshi Jaimini); classical commentary freely distributed",
+      "source": "https://archive.org/details/JaiminiSutrasEnglish",
+      "category": "Predictive classic (Jaimini)",
       "ocr": {
         "work": "Jaimini Upadesha Sutras",
         "total_lines": 9,
@@ -81,6 +231,34 @@
       }
     },
     {
+      "work": "Jataka Parijata Notes",
+      "files": 1,
+      "chunks": 694,
+      "verse_chunks": 603,
+      "paragraph_chunks": 91,
+      "translator": "V. Subrahmanya Sastri (1915)",
+      "license": "Public domain. Published 1915 (pre-1929); Irish Press, Madras.",
+      "source": "https://archive.org/details/ksu.h1288.notestojatakapar0000vsub",
+      "category": "Predictive classic commentary (Jataka Parijata)",
+      "ocr": {
+        "work": "Jataka Parijata Notes",
+        "total_lines": 8166,
+        "kept_lines": 7292,
+        "dropped_lines": 874,
+        "dropped_fraction": 0.10702914523634582,
+        "by_reason": {
+          "numbers_punctuation_only": 254,
+          "short_fragment": 467,
+          "control_characters": 52,
+          "no_words": 10,
+          "symbol_density": 48,
+          "consonant_cluster": 11,
+          "short_no_vowel_word": 9,
+          "junk_ocr_word": 23
+        }
+      }
+    },
+    {
       "work": "Lal Kitab",
       "files": 2,
       "chunks": 3483,
@@ -88,6 +266,8 @@
       "paragraph_chunks": 2,
       "translator": "Pt. Beni Madhav Goswami & Pt. Laxmi Kant Vashisth / Pt. Roop Chand Joshi (1952 Edition)",
       "license": "Public domain classical treatise; educational compilation of traditional household Upayas and precautions",
+      "source": "Lal Kitab 1952 Farman & Ilm-e-Samudrik (Pt. B.M. Gosvami - Archive.org jyotishlalkitabb.m.gosvami)",
+      "category": "Classical compendium (Lal Kitab)",
       "ocr": {
         "work": "Lal Kitab",
         "total_lines": 27868,
@@ -115,6 +295,8 @@
       "paragraph_chunks": 0,
       "translator": "V. Subrahmanya Sastri (Classical 1937 Translation)",
       "license": "Public domain classical Sanskrit treatise (Mantreswara); English translation published 1937 public domain",
+      "source": "https://archive.org/details/PhaladeepikaEnglish",
+      "category": "Predictive classic (natal horoscopy)",
       "ocr": {
         "work": "Phaladeepika",
         "total_lines": 35,
@@ -132,6 +314,8 @@
       "paragraph_chunks": 0,
       "translator": "R. Santhanam (Classical English Translation)",
       "license": "Public domain classical Sanskrit treatise (Kalyana Varma); English translation published 1983 freely distributed",
+      "source": "https://archive.org/details/SaravaliEnglishSanthanam",
+      "category": "Predictive classic (natal horoscopy)",
       "ocr": {
         "work": "Saravali",
         "total_lines": 25,
@@ -142,6 +326,35 @@
       }
     },
     {
+      "work": "Surya Siddhanta",
+      "files": 1,
+      "chunks": 2070,
+      "verse_chunks": 2039,
+      "paragraph_chunks": 31,
+      "translator": "Rev. Ebenezer Burgess (1860)",
+      "license": "Public domain. Published 1860 (pre-1929); Internet Archive item carries Public Domain Mark 1.0.",
+      "source": "https://archive.org/details/bub_gb_AhXKVWQ_1ZsC",
+      "category": "Astronomy foundation",
+      "ocr": {
+        "work": "Surya Siddhanta",
+        "total_lines": 19275,
+        "kept_lines": 14930,
+        "dropped_lines": 4345,
+        "dropped_fraction": 0.22542153047989624,
+        "by_reason": {
+          "short_fragment": 1232,
+          "junk_ocr_word": 60,
+          "consonant_cluster": 28,
+          "numbers_punctuation_only": 2306,
+          "symbol_density": 434,
+          "control_characters": 60,
+          "no_words": 194,
+          "caret_glyph_noise": 27,
+          "short_no_vowel_word": 4
+        }
+      }
+    },
+    {
       "work": "Uttara Kalamrita",
       "files": 1,
       "chunks": 9,
@@ -149,6 +362,8 @@
       "paragraph_chunks": 0,
       "translator": "Classical Translation based on Mahakavi Kalidasa",
       "license": "Public domain classical Sanskrit treatise (Kalidasa); classical commentary freely distributed",
+      "source": "https://archive.org/details/UttaraKalamritaEnglish",
+      "category": "Predictive classic (compendium)",
       "ocr": {
         "work": "Uttara Kalamrita",
         "total_lines": 6,
@@ -164,8 +379,10 @@
       "chunks": 57,
       "verse_chunks": 56,
       "paragraph_chunks": 1,
-      "translator": "Classical Compilation (BPHS, Phaladeepika, Saravali, Jaimini Upadesha Sutras)",
-      "license": "Public domain classical scriptures; curated canon of deterministic predictive aphorisms",
+      "translator": "Nakshatra app compilation (not a verbatim scripture translation)",
+      "license": "Original app compilation of classical rules from public-domain treatises (BPHS, Phaladeepika, Saravali, Jaimini Upadesha Sutras)",
+      "source": "Curated modern paraphrase written for Nakshatra; cite as an app compilation, not as a classical verse",
+      "category": "App compilation (classical rules)",
       "ocr": {
         "work": "Vedic Classical Rules",
         "total_lines": 57,
@@ -176,7 +393,7 @@
       }
     }
   ],
-  "total_chunks": 7147,
-  "total_files": 11,
+  "total_chunks": 15414,
+  "total_files": 18,
   "embedding_model": "intfloat/multilingual-e5-base"
 }

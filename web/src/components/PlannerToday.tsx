@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { ChevronRight, MessageCircle } from "lucide-react";
+import { Check, ChevronRight, MessageCircle, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { BirthDataInput, getBirthKey } from "@/lib/types";
 import {
@@ -9,6 +9,7 @@ import {
   fetchPlannerDay,
   formatLongDate,
   PlannerDay,
+  rhythmCellsForDay,
 } from "@/lib/planner";
 import {
   fillTemplate,
@@ -125,6 +126,15 @@ export const PlannerToday: React.FC<Props> = ({
   const tithi = isNe ? day.panchanga.tithi_ne : day.panchanga.tithi_en;
   const nakshatra = isNe ? day.panchanga.nakshatra_ne : day.panchanga.nakshatra_en;
   const moonSign = isNe ? day.moon.sign_ne : day.moon.sign;
+  const rhythm = rhythmCellsForDay(day.best_windows, day.avoid_windows);
+  const firstBest = day.best_windows[0];
+  const firstAvoid = day.avoid_windows[0];
+  const rhythmLabel = (kind: "best" | "avoid" | "open"): string =>
+    kind === "best"
+      ? t.planner.rhythmLegendBest
+      : kind === "avoid"
+        ? t.planner.rhythmLegendAvoid
+        : t.planner.rhythmLegendOpen;
 
   return (
     <div className="planner-page">
@@ -209,6 +219,69 @@ export const PlannerToday: React.FC<Props> = ({
                 <p className="score-focus">{isNe ? day.focus.ne : day.focus.en}</p>
               </div>
               <p className="planner-hint">{t.planner.scoreHint}</p>
+            </div>
+          </section>
+
+          <section className="planner-card tg-day-shape" aria-labelledby="tg-day-shape-title">
+            <div className="planner-card-head">
+              <h2 id="tg-day-shape-title" className="planner-card-title">{t.planner.rhythmTitle}</h2>
+              <p className="planner-hint" style={{ margin: 0 }}>{t.planner.rhythmHint}</p>
+            </div>
+            <ol className="tg-rhythm" aria-label={t.planner.rhythmAria}>
+              {rhythm.map((cell) => (
+                <li key={cell.hour} className={`tg-rhythm-cell is-${cell.kind}`}>
+                  <span className="planner-visually-hidden">
+                    {`${num(String(cell.hour).padStart(2, "0"))}:00 ${rhythmLabel(cell.kind)}`}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <div className="tg-rhythm-axis" aria-hidden="true">
+              {[0, 6, 12, 18].map((hour) => (
+                <span key={hour}>{num(String(hour).padStart(2, "0"))}:00</span>
+              ))}
+            </div>
+            <div className="tg-rhythm-legend" aria-hidden="true">
+              <span><i className="is-best" />{t.planner.rhythmLegendBest}</span>
+              <span><i className="is-avoid" />{t.planner.rhythmLegendAvoid}</span>
+              <span><i className="is-open" />{t.planner.rhythmLegendOpen}</span>
+            </div>
+
+            <div className="tg-do-dont">
+              <div className="tg-do-card is-do">
+                <span className="tg-do-mark" aria-hidden="true"><Check size={16} /></span>
+                <div className="tg-do-copy">
+                  <p className="tg-do-label">{t.planner.doTitle}</p>
+                  {firstBest ? (
+                    <>
+                      <p className="tg-do-window">
+                        <strong>{firstBest.start} - {firstBest.end}</strong>
+                        <span>{isNe ? firstBest.label_ne : firstBest.label_en}</span>
+                      </p>
+                      <p className="tg-do-hint">{t.planner.doHint}</p>
+                    </>
+                  ) : (
+                    <p className="tg-do-hint">{t.planner.doNone}</p>
+                  )}
+                </div>
+              </div>
+              <div className="tg-do-card is-dont">
+                <span className="tg-do-mark" aria-hidden="true"><X size={16} /></span>
+                <div className="tg-do-copy">
+                  <p className="tg-do-label">{t.planner.dontTitle}</p>
+                  {firstAvoid ? (
+                    <>
+                      <p className="tg-do-window">
+                        <strong>{firstAvoid.start} - {firstAvoid.end}</strong>
+                        <span>{isNe ? firstAvoid.label_ne : firstAvoid.label_en}</span>
+                      </p>
+                      <p className="tg-do-hint">{t.planner.dontHint}</p>
+                    </>
+                  ) : (
+                    <p className="tg-do-hint">{t.planner.dontNone}</p>
+                  )}
+                </div>
+              </div>
             </div>
           </section>
 

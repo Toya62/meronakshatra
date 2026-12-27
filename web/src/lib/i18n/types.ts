@@ -571,6 +571,39 @@ export interface TranslationSchema {
     scripturalAuthorities: string;
     recommendedRemedies: string;
     askDomainPrompt: string;
+    guide: {
+      title: string;
+      subtitle: string;
+      step1Title: string;
+      step1Body: string;
+      step1Prompt: string;
+      step2Title: string;
+      step2Body: string;
+      step2Prompt: string;
+      step3Title: string;
+      step3Body: string;
+      step3Prompt: string;
+      step4Title: string;
+      step4Body: string;
+      step4Prompt: string;
+      tryStep: string;
+    };
+    library: {
+      title: string;
+      subtitle: string;
+      worksCount: string;
+      passagesCount: string;
+      show: string;
+      hide: string;
+      loading: string;
+      error: string;
+      retry: string;
+      classical: string;
+      modern: string;
+      translatedBy: string;
+      passages: string;
+      licenseNote: string;
+    };
   };
   doshas: {
     title: string;
@@ -677,6 +710,21 @@ export interface TranslationSchema {
     navJump: string;
     navDateMode: string;
     navAccount: string;
+    doTitle: string;
+    dontTitle: string;
+    doHint: string;
+    dontHint: string;
+    doNone: string;
+    dontNone: string;
+    rhythmTitle: string;
+    rhythmHint: string;
+    rhythmLegendBest: string;
+    rhythmLegendAvoid: string;
+    rhythmLegendOpen: string;
+    rhythmAria: string;
+    rhythmCellBest: string;
+    rhythmCellAvoid: string;
+    rhythmCellOpen: string;
     calendar: {
       title: string;
       subtitle: string;
@@ -813,5 +861,16 @@ export interface TranslationSchema {
       energyOne: string;
       energyFive: string;
     };
+  };
+  insight: {
+    eyebrow: string;
+    loading: string;
+    loadError: string;
+    retry: string;
+    askCta: string;
+    plannerCta: string;
+    chapterLabel: string;
+    yogaLabel: string;
+    signalsLabel: string;
   };
 }

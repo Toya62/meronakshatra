@@ -168,6 +168,47 @@ export interface PlannerMonth {
   events: PlannerMonthEvent[];
 }
 
+export type RhythmKind = "best" | "avoid" | "open";
+
+export interface RhythmCell {
+  hour: number;
+  kind: RhythmKind;
+}
+
+/**
+ * 24 hour cells (00:00 to 23:00) classified from the computed best and avoid
+ * windows. A cell is "best" when any part of its hour overlaps a best window,
+ * "avoid" when it only overlaps an avoid window, and "open" otherwise. This
+ * draws the real windows; it invents no extra score.
+ */
+export function rhythmCellsForDay(best: PlannerWindow[], avoid: PlannerWindow[]): RhythmCell[] {
+  const ranges = (windows: PlannerWindow[]): Array<[number, number]> => {
+    const out: Array<[number, number]> = [];
+    for (const w of windows) {
+      const s = hhmmToMinutes(w.start);
+      const e = hhmmToMinutes(w.end);
+      if (s !== null && e !== null && e > s) out.push([s, e]);
+    }
+    return out;
+  };
+  const bestRanges = ranges(best);
+  const avoidRanges = ranges(avoid);
+  const overlaps = (list: Array<[number, number]>, from: number, to: number): boolean =>
+    list.some(([s, e]) => s < to && e > from);
+  const cells: RhythmCell[] = [];
+  for (let hour = 0; hour < 24; hour += 1) {
+    const from = hour * 60;
+    const to = from + 60;
+    const kind: RhythmKind = overlaps(bestRanges, from, to)
+      ? "best"
+      : overlaps(avoidRanges, from, to)
+        ? "avoid"
+        : "open";
+    cells.push({ hour, kind });
+  }
+  return cells;
+}
+
 export interface GoalReason {
   key: string;
   text_en: string;

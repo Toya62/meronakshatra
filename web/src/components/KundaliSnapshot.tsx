@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Clock, Compass, Moon, Sun } from "lucide-react";
+import { ArrowRight, Clock, Compass, Moon, Sun } from "lucide-react";
 import type { ChartData } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { canonicalPlanetName } from "@/lib/dashaTree";
@@ -97,7 +97,12 @@ export const KundaliSnapshot: React.FC<Props> = ({ chartData }) => {
               <span className="snap-value">{card.value}</span>
               <span className="snap-detail">{card.detail}</span>
             </span>
-            {card.href && <span className="snap-link">{card.hrefLabel} →</span>}
+            {card.href && (
+              <span className="snap-link">
+                {card.hrefLabel}
+                <ArrowRight size={13} aria-hidden="true" />
+              </span>
+            )}
           </>
         );
         return card.href ? (

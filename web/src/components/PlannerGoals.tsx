@@ -492,7 +492,7 @@ export const PlannerGoals: React.FC<Props> = ({ birthData, hasChart, onAsk }) =>
           <StorageIcon size={15} aria-hidden="true" />
           {storageLabel}
         </p>
-        {!formOpen && (
+        {!formOpen && goals.length > 0 && (
           <button type="button" className="planner-btn is-primary" onClick={openCreate}>
             <Plus size={16} aria-hidden="true" />
             {t.planner.goals.add}

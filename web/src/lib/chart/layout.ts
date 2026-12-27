@@ -80,20 +80,23 @@ export function getNorthIndianTokenLayout(
   if (count <= 2) {
     return {
       dense: false,
-      fontSize: tightSide ? 13.5 : corner ? 14.5 : varga === "D1" ? 15 : 16,
-      stepY: corner ? 26 : 27,
+      // Sized so a token stays at 10px or larger when the 520 unit chart is
+      // drawn about 350px wide on a phone. The tight-side value stays inside
+      // the 94px corner budget (see the layout test).
+      fontSize: tightSide ? 15.5 : corner ? 16.5 : varga === "D1" ? 17.5 : 18.5,
+      stepY: corner ? 30 : 31,
       colOffsetX: 0,
-      pillH: corner ? 22 : 23,
+      pillH: corner ? 25 : 26,
       showDegrees: varga === "D1",
     };
   }
   const veryDense = count >= 6;
   return {
     dense: true,
-    fontSize: veryDense ? 12.5 : corner ? 13.5 : 14,
-    stepY: veryDense ? 17 : corner ? 19 : 21,
-    colOffsetX: corner ? 20 : 38,
-    pillH: veryDense ? 16 : corner ? 18 : 19,
+    fontSize: veryDense ? 13 : corner ? 14 : 15.5,
+    stepY: veryDense ? 18 : corner ? 21 : 23,
+    colOffsetX: corner ? 22 : 38,
+    pillH: veryDense ? 17 : corner ? 20 : 21,
     showDegrees: false,
   };
 }

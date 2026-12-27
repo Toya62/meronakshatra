@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { BirthDataInput, getBirthKey } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
@@ -28,12 +28,20 @@ const SapanaFalView = dynamic(
   { loading: () => <TabLoading /> },
 );
 
+export interface PlannerAskRequest {
+  question: string;
+  context: string;
+  nonce: number;
+}
+
 interface Props {
   subTab: string;
   onSubTabChange: (tab: string) => void;
   birthData: BirthDataInput;
   hasChart: boolean;
   onCreateChart?: () => void;
+  askRequest?: PlannerAskRequest | null;
+  onAskRequestConsumed?: () => void;
 }
 
 export const ConsultWorkspace: React.FC<Props> = ({
@@ -42,10 +50,25 @@ export const ConsultWorkspace: React.FC<Props> = ({
   birthData,
   hasChart,
   onCreateChart,
+  askRequest,
+  onAskRequestConsumed,
 }) => {
   const { lang } = useLanguage();
   const isNe = lang === "ne";
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
+  const [pendingContext, setPendingContext] = useState<string | null>(null);
+  const [askKey, setAskKey] = useState(0);
+
+  // A planner screen (Today, Calendar day, Goal) hands over a question and
+  // its computed context. Each handoff remounts the chat so the answer starts
+  // from a clean thread with that context attached.
+  useEffect(() => {
+    if (!askRequest) return;
+    setPendingQuestion(askRequest.question);
+    setPendingContext(askRequest.context);
+    setAskKey(askRequest.nonce);
+    onAskRequestConsumed?.();
+  }, [askRequest, onAskRequestConsumed]);
 
   const tabs: WorkspaceTabItem[] = [
     { id: "ask", label: isNe ? "AI ज्योतिष परामर्श" : "AI Consultation" },
@@ -69,9 +92,10 @@ export const ConsultWorkspace: React.FC<Props> = ({
 
       {activeSub === "ask" && (
         <ConsultationView
-          key={getBirthKey(hasChart ? birthData : undefined)}
+          key={`${getBirthKey(hasChart ? birthData : undefined)}:${askKey}`}
           birth={hasChart ? birthData : undefined}
           initialQuestion={pendingQuestion}
+          initialPlannerContext={pendingContext}
           onInitialQuestionConsumed={() => setPendingQuestion(null)}
         />
       )}
@@ -82,6 +106,8 @@ export const ConsultWorkspace: React.FC<Props> = ({
           onCreateChart={onCreateChart}
           onConsultClick={(prompt) => {
             setPendingQuestion(prompt);
+            setPendingContext(null);
+            setAskKey((k) => k + 1);
             onSubTabChange("ask");
           }}
         />

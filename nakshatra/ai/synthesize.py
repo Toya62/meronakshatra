@@ -490,10 +490,23 @@ def build_prompt(
             f"[Lineage: {str(zodiac).capitalize()} Zodiac | Ayanamsa: {ayanamsa} | "
             f"Houses: {house_sys} | Engine: Swiss Ephemeris]"
         )
-        compact_ctx = _compact_birth_context(birth_context)
+        chart_only_ctx = (
+            {k: v for k, v in birth_context.items() if k != "planner_context"}
+            if isinstance(birth_context, dict)
+            else birth_context
+        )
+        compact_ctx = _compact_birth_context(chart_only_ctx)
         chart_facts = build_chart_facts(birth_context, domain=intent.value)
         lines.append(f"CHART_FACTS (PRE-COMPUTED, DO NOT RECALCULATE): {json.dumps(chart_facts, ensure_ascii=False)}")
         lines.append(f"Birth chart context: {json.dumps(compact_ctx)}")
+        planner_ctx = birth_context.get("planner_context") if isinstance(birth_context, dict) else None
+        if isinstance(planner_ctx, str) and planner_ctx.strip():
+            lines.append("PLANNER CONTEXT (COMPUTED, GROUND TRUTH): " + planner_ctx.strip()[:4000])
+            lines.append(
+                "Use only these computed planner factors, scores, windows and dates when answering "
+                "about today, a calendar day, or a goal. Cite the factors you use. Never invent "
+                "transits, scores, windows or dates that are not listed here."
+            )
         # Muhurtha lines only for timing questions (Event Prediction intent):
         # they describe the query moment, not the birth moment.
         summary = _format_birth_summary(

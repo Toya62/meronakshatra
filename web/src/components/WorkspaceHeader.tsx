@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { CalendarDays, Compass, Heart, LayoutGrid, Sparkles } from "lucide-react";
+import { CalendarDays, Compass, Heart, LayoutGrid, Sparkles, Sun, Target, CheckSquare } from "lucide-react";
 import type { WorkspaceId } from "@/lib/workspaceRouting";
 import { getWorkspaceMeta, getWorkspaceTabMeta } from "@/lib/workspaceMeta";
 import { useLanguage } from "@/context/LanguageContext";
@@ -14,7 +14,10 @@ interface Props {
 }
 
 const WORKSPACE_ICONS: Record<WorkspaceId, React.ElementType> = {
-  today: CalendarDays,
+  today: Sun,
+  calendar: CalendarDays,
+  goals: Target,
+  checkin: CheckSquare,
   kundali: LayoutGrid,
   timing: Compass,
   milan: Heart,

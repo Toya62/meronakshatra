@@ -7,7 +7,7 @@ import {
 } from "./workspaceRouting.ts";
 import { WORKSPACE_META, WORKSPACE_ORDER } from "./workspaceMeta.ts";
 
-test("maps legacy hashes to the 5 consolidated workspaces", () => {
+test("maps legacy hashes to the consolidated workspaces", () => {
   assert.deepEqual(resolveHashToWorkspace("#chart"), { workspace: "kundali", subTab: "overview" });
   assert.deepEqual(resolveHashToWorkspace("#panchanga"), { workspace: "today", subTab: "panchanga" });
   assert.deepEqual(resolveHashToWorkspace("#kalsarp"), { workspace: "milan", subTab: "kalsarp" });
@@ -17,10 +17,25 @@ test("maps legacy hashes to the 5 consolidated workspaces", () => {
   assert.equal(resolveHashToWorkspace("#unknown-tab"), null);
 });
 
+test("planner workspaces have their own routes", () => {
+  assert.deepEqual(resolveHashToWorkspace("#planner"), { workspace: "today", subTab: "planner" });
+  assert.deepEqual(resolveHashToWorkspace("#today"), { workspace: "today", subTab: "planner" });
+  assert.deepEqual(resolveHashToWorkspace("#calendar"), { workspace: "calendar", subTab: "month" });
+  assert.deepEqual(resolveHashToWorkspace("#goals"), { workspace: "goals", subTab: "list" });
+  assert.deepEqual(resolveHashToWorkspace("#checkin"), { workspace: "checkin", subTab: "log" });
+  assert.deepEqual(resolveHashToWorkspace("#check-in"), { workspace: "checkin", subTab: "log" });
+  // Legacy Nepali Patro hash stays on the old almanac tab.
+  assert.deepEqual(resolveHashToWorkspace("#patro"), { workspace: "today", subTab: "patro" });
+  assert.equal(routeToHash({ workspace: "calendar", subTab: "month" }), "calendar");
+  assert.equal(routeToHash({ workspace: "goals", subTab: "list" }), "goals");
+  assert.equal(routeToHash({ workspace: "checkin", subTab: "log" }), "checkin");
+  assert.equal(routeToHash({ workspace: "today", subTab: "planner" }), "today");
+});
+
 test("serializes workspace routes to clean URL hashes", () => {
   assert.equal(routeToHash({ workspace: "kundali", subTab: "overview" }), "kundali");
   assert.equal(routeToHash({ workspace: "kundali", subTab: "varshaphal" }), "varshaphal");
-  assert.equal(routeToHash({ workspace: "today", subTab: "patro" }), "today");
+  assert.equal(routeToHash({ workspace: "today", subTab: "patro" }), "patro");
   assert.equal(routeToHash({ workspace: "milan", subTab: "doshas" }), "doshas");
 });
 
@@ -74,7 +89,7 @@ test("friendly aliases keep old links working", () => {
   assert.equal(resolveHashToWorkspace(null), null);
 });
 
-test("tab ids are unique across workspaces and the palette lists all 22 tabs", () => {
+test("tab ids are unique across workspaces and the palette lists all 26 tabs", () => {
   const seen = new Set<string>();
   for (const workspace of WORKSPACE_ORDER) {
     for (const tab of WORKSPACE_META[workspace].tabs) {
@@ -82,6 +97,14 @@ test("tab ids are unique across workspaces and the palette lists all 22 tabs", (
       seen.add(tab.id);
     }
   }
-  assert.equal(seen.size, 22);
-  assert.equal(WORKSPACE_ORDER.length, 5);
+  assert.equal(seen.size, 26);
+  assert.equal(WORKSPACE_ORDER.length, 8);
+});
+
+test("planner entry exists in nav meta order and naming", () => {
+  assert.equal(WORKSPACE_META.today.nameEn, "Planner");
+  assert.equal(WORKSPACE_META.calendar.nameEn, "Calendar");
+  assert.equal(WORKSPACE_META.goals.nameEn, "Goals");
+  assert.equal(WORKSPACE_META.checkin.nameEn, "Check-in");
+  assert.ok(WORKSPACE_ORDER.indexOf("today") < WORKSPACE_ORDER.indexOf("calendar"));
 });

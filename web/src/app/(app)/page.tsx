@@ -15,6 +15,7 @@ import { BirthDataInput } from "@/lib/types";
 import { SAMPLE_BIRTH_DATA } from "@/lib/sampleBirth";
 import { checkApiHealth } from "@/lib/api";
 import { useDialogFocus } from "@/lib/useDialogFocus";
+import { ChartRequiredState } from "@/components/EmptyState";
 import { useChart } from "@/context/ChartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
@@ -64,6 +65,18 @@ const ConsultWorkspace = dynamic(
   () => import("@/components/ConsultWorkspace").then((m) => m.ConsultWorkspace),
   { loading: () => <WorkspaceLoading /> },
 );
+const PlannerCalendar = dynamic(
+  () => import("@/components/PlannerCalendar").then((m) => m.PlannerCalendar),
+  { loading: () => <WorkspaceLoading /> },
+);
+const PlannerGoals = dynamic(
+  () => import("@/components/PlannerGoals").then((m) => m.PlannerGoals),
+  { loading: () => <WorkspaceLoading /> },
+);
+const PlannerCheckin = dynamic(
+  () => import("@/components/PlannerCheckin").then((m) => m.PlannerCheckin),
+  { loading: () => <WorkspaceLoading /> },
+);
 const CheenaPrintView = dynamic(
   () => import("@/components/CheenaPrintView").then((m) => m.CheenaPrintView),
   { loading: () => null },
@@ -90,6 +103,13 @@ export default function Home() {
   const [showBirthEditor, setShowBirthEditor] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [billingNotice, setBillingNotice] = useState<"success" | "cancelled" | null>(null);
+  // One-shot handoff from a planner screen to the AI consultation: the
+  // question and the computed planner context travel together.
+  const [askRequest, setAskRequest] = useState<{
+    question: string;
+    context: string;
+    nonce: number;
+  } | null>(null);
 
   // Ctrl/⌘+K opens the quick-jump palette from anywhere on the page.
   useEffect(() => {
@@ -199,6 +219,11 @@ export default function Home() {
     updateRoute({ workspace: route.workspace, subTab });
   };
 
+  const handlePlannerAsk = useCallback((question: string, context: string) => {
+    setAskRequest({ question, context, nonce: Date.now() });
+    updateRoute({ workspace: "consult", subTab: "ask" });
+  }, []);
+
   const handleVargaChange = (v: string) => {
     setSelectedVarga(v);
     try {
@@ -270,6 +295,14 @@ export default function Home() {
         ? isNe ? "समान भाव" : "Equal House"
         : rawHouseSystem;
 
+  // Planner screens own the full viewport: no chart action strip or lagna
+  // banner stacked above the daily content. Legacy Today sub-tabs keep them.
+  const hideChartChrome =
+    route.workspace === "calendar" ||
+    route.workspace === "goals" ||
+    route.workspace === "checkin" ||
+    (route.workspace === "today" && route.subTab === "planner");
+
   const handlePrintCheena = () => {
     if (typeof window !== "undefined") {
       setPrintNotice(
@@ -301,7 +334,7 @@ export default function Home() {
       <main id="main-content" tabIndex={-1} className="app-main fade-up">
         {/* Shown by CSS only while a returning visitor's saved chart restores. */}
         <div className="app-restore-skeleton" aria-hidden="true" />
-        {chartData && (
+        {chartData && !hideChartChrome && (
           <ActiveNativeBar
             birthData={birthData}
             chartData={chartData}
@@ -313,12 +346,14 @@ export default function Home() {
           />
         )}
 
-        <LagnaBoundaryBanner
-          chartData={chartData}
-          birthData={birthData}
-          onTestBirthTime={handleCalculateChart}
-          onEditBirth={() => setShowBirthEditor(true)}
-        />
+        {!hideChartChrome && (
+          <LagnaBoundaryBanner
+            chartData={chartData}
+            birthData={birthData}
+            onTestBirthTime={handleCalculateChart}
+            onEditBirth={() => setShowBirthEditor(true)}
+          />
+        )}
 
         {billingNotice && (
           <div
@@ -440,14 +475,16 @@ export default function Home() {
           document.body
         )}
 
-        {!chartData && route.workspace !== "kundali" && (
-          <BirthForm
-            initialData={birthData}
-            onSubmit={handleCalculateChart}
-            onLoadSample={() => handleCalculateChart(SAMPLE_BIRTH_DATA)}
-            loading={loadingChart}
-          />
-        )}
+        {!chartData &&
+          route.workspace !== "kundali" &&
+          !["today", "calendar", "goals", "checkin"].includes(route.workspace) && (
+            <BirthForm
+              initialData={birthData}
+              onSubmit={handleCalculateChart}
+              onLoadSample={() => handleCalculateChart(SAMPLE_BIRTH_DATA)}
+              loading={loadingChart}
+            />
+          )}
 
         {chartError && (
           <div
@@ -493,8 +530,52 @@ export default function Home() {
             birthData={birthData}
             hasChart={!!chartData}
             onCreateChart={() => handleWorkspaceChange("kundali")}
+            onAsk={handlePlannerAsk}
+            onNavigateTiming={() => updateRoute({ workspace: "timing", subTab: "dasha" })}
           />
         )}
+
+        {route.workspace === "calendar" &&
+          (chartData ? (
+            <PlannerCalendar birthData={birthData} hasChart onAsk={handlePlannerAsk} />
+          ) : (
+            <ChartRequiredState
+              onCreateChart={() => handleWorkspaceChange("kundali")}
+              description={
+                isNe
+                  ? "महिनाभरका दैनिक अंक हेर्न पहिले आफ्नो कुण्डली बनाउनुहोस्।"
+                  : "Cast your chart first to see your scored month calendar."
+              }
+            />
+          ))}
+
+        {route.workspace === "goals" &&
+          (chartData ? (
+            <PlannerGoals birthData={birthData} hasChart onAsk={handlePlannerAsk} />
+          ) : (
+            <ChartRequiredState
+              onCreateChart={() => handleWorkspaceChange("kundali")}
+              description={
+                isNe
+                  ? "सहयोगी समय हेर्न पहिले आफ्नो कुण्डली बनाउनुहोस्।"
+                  : "Cast your chart first so goal periods can be computed from it."
+              }
+            />
+          ))}
+
+        {route.workspace === "checkin" &&
+          (chartData ? (
+            <PlannerCheckin birthData={birthData} hasChart />
+          ) : (
+            <ChartRequiredState
+              onCreateChart={() => handleWorkspaceChange("kundali")}
+              description={
+                isNe
+                  ? "दैनिक अंकसँगै टिपोट हेर्न पहिले आफ्नो कुण्डली बनाउनुहोस्।"
+                  : "Cast your chart first to compare check-ins with your daily score."
+              }
+            />
+          ))}
 
         {route.workspace === "kundali" && !chartData && (
           <LandingHome
@@ -554,6 +635,8 @@ export default function Home() {
             birthData={birthData}
             hasChart={!!chartData}
             onCreateChart={() => handleWorkspaceChange("kundali")}
+            askRequest={askRequest}
+            onAskRequestConsumed={() => setAskRequest(null)}
           />
         )}
 

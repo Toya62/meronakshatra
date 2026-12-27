@@ -9,6 +9,7 @@ import "./tables-extra.css";
 import "./birth-extra.css";
 import "./consult-extra.css";
 import "./redesign.css";
+import "./planner.css";
 
 export const viewport: Viewport = {
   width: "device-width",

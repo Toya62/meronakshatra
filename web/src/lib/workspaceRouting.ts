@@ -1,4 +1,12 @@
-export type WorkspaceId = "today" | "kundali" | "timing" | "milan" | "consult";
+export type WorkspaceId =
+  | "today"
+  | "calendar"
+  | "goals"
+  | "checkin"
+  | "kundali"
+  | "timing"
+  | "milan"
+  | "consult";
 
 export interface WorkspaceRoute {
   workspace: WorkspaceId;
@@ -6,7 +14,10 @@ export interface WorkspaceRoute {
 }
 
 export const WORKSPACE_DEFAULT_SUBTAB: Record<WorkspaceId, string> = {
-  today: "patro",
+  today: "planner",
+  calendar: "month",
+  goals: "list",
+  checkin: "log",
   kundali: "overview",
   timing: "dasha",
   milan: "compatibility",
@@ -14,13 +25,27 @@ export const WORKSPACE_DEFAULT_SUBTAB: Record<WorkspaceId, string> = {
 };
 
 const LEGACY_HASH_MAP: Record<string, WorkspaceRoute> = {
-  // Today & Patro
-  today: { workspace: "today", subTab: "patro" },
-  calendar: { workspace: "today", subTab: "patro" },
+  // Planner (today workspace) and daily life screens
+  planner: { workspace: "today", subTab: "planner" },
+  today: { workspace: "today", subTab: "planner" },
   patro: { workspace: "today", subTab: "patro" },
   panchanga: { workspace: "today", subTab: "panchanga" },
   muhurtha: { workspace: "today", subTab: "muhurtha" },
   "rashi-fal": { workspace: "today", subTab: "rashi-fal" },
+
+  // Score calendar
+  calendar: { workspace: "calendar", subTab: "month" },
+  month: { workspace: "calendar", subTab: "month" },
+
+  // Goals
+  goals: { workspace: "goals", subTab: "list" },
+  goal: { workspace: "goals", subTab: "list" },
+  list: { workspace: "goals", subTab: "list" },
+
+  // Daily check-in
+  checkin: { workspace: "checkin", subTab: "log" },
+  "check-in": { workspace: "checkin", subTab: "log" },
+  log: { workspace: "checkin", subTab: "log" },
 
   // Kundali & Cheena
   kundali: { workspace: "kundali", subTab: "overview" },

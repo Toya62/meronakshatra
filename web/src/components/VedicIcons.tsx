@@ -269,3 +269,86 @@ export const RashiFalIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
     <circle cx="12" cy="12" r="0.9" fill="currentColor" />
   </svg>
 );
+
+/** Planner: a rising sun over a horizon line (the day ahead) */
+export const PlannerIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
+  <svg
+    viewBox="0 0 24 24"
+    width={size}
+    height={size}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.85"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <line x1="3" y1="18" x2="21" y2="18" />
+    <path d="M7 18a5 5 0 0 1 10 0" />
+    <line x1="12" y1="4" x2="12" y2="7" />
+    <line x1="5.2" y1="7.1" x2="7.2" y2="9" />
+    <line x1="18.8" y1="7.1" x2="16.8" y2="9" />
+    <line x1="9" y1="21" x2="15" y2="21" />
+  </svg>
+);
+
+/** Calendar: month grid of cells */
+export const CalendarMonthIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
+  <svg
+    viewBox="0 0 24 24"
+    width={size}
+    height={size}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.85"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <line x1="3" y1="10" x2="21" y2="10" />
+    <line x1="8" y1="3" x2="8" y2="7" />
+    <line x1="16" y1="3" x2="16" y2="7" />
+    <rect x="7" y="13" width="3" height="3" rx="0.6" />
+    <rect x="14" y="13" width="3" height="3" rx="0.6" />
+  </svg>
+);
+
+/** Goals: a target with two rings and a centre dot */
+export const GoalsIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
+  <svg
+    viewBox="0 0 24 24"
+    width={size}
+    height={size}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.85"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="5" />
+    <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+    <line x1="12" y1="12" x2="20" y2="4" />
+  </svg>
+);
+
+/** Check-in: a small page with a check mark */
+export const CheckinIcon: React.FC<IconProps> = ({ size = 22, ...props }) => (
+  <svg
+    viewBox="0 0 24 24"
+    width={size}
+    height={size}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.85"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <path d="M8 12.2l2.6 2.6L16 9.4" />
+    <line x1="8" y1="7" x2="12" y2="7" />
+  </svg>
+);

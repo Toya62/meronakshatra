@@ -287,7 +287,8 @@ export async function askConsultation(
   language: string = "en",
   uiMode: "markdown" | "openui" = "markdown",
   chatHistory?: ChatMessage[],
-  sessionId?: string
+  sessionId?: string,
+  plannerContext?: string | null
 ): Promise<{ answer: RAGAnswer; references: SearchReference[]; notice?: AINotice }> {
   const baseUrl = getApiBaseUrl();
   const body: Record<string, unknown> = {
@@ -321,6 +322,10 @@ export async function askConsultation(
 
   if (sessionId) {
     body.session_id = sessionId;
+  }
+
+  if (plannerContext && plannerContext.trim()) {
+    body.planner_context = plannerContext.trim();
   }
 
   const res = await fetch(`${baseUrl}/rag/ask`, {
@@ -441,7 +446,8 @@ export async function askConsultationStream(
   language: string = "en",
   uiMode: "markdown" | "openui" = "markdown",
   chatHistory?: ChatMessage[],
-  sessionId?: string
+  sessionId?: string,
+  plannerContext?: string | null
 ): Promise<void> {
   const baseUrl = getApiBaseUrl();
   const body: Record<string, unknown> = {
@@ -453,6 +459,10 @@ export async function askConsultationStream(
   };
   if (sessionId) {
     body.session_id = sessionId;
+  }
+
+  if (plannerContext && plannerContext.trim()) {
+    body.planner_context = plannerContext.trim();
   }
 
   if (birth) {

@@ -93,6 +93,15 @@ from nakshatra.muhurtha import (
     MuhurthaReport,
 )
 from nakshatra.panchanga import PanchangaData, calculate_panchanga
+from nakshatra.planner import (
+    GoalPeriods,
+    PlannerDay,
+    PlannerMonth,
+    build_day_plan,
+    build_goal_periods,
+    build_month_plan,
+    perf_ms,
+)
 from nakshatra.privacy import (
     PrivacyMiddleware,
     get_privacy_statement,
@@ -554,6 +563,11 @@ class RAGAskRequest(BaseModel):
     )
     ui_mode: Literal["markdown", "openui"] = Field(
         "markdown", description="Response format: 'markdown' or 'openui'"
+    )
+    planner_context: str | None = Field(
+        None,
+        max_length=6000,
+        description="Optional computed planner context for planner questions",
     )
 
     @field_validator("birth_context")
@@ -1704,6 +1718,159 @@ async def get_muhurtha_endpoint(
     return await calculate_muhurtha_endpoint(req, format=format)
 
 
+# ---------------------------------------------------------------------------
+# Daily life planner (Today, Calendar, Goals)
+# ---------------------------------------------------------------------------
+
+
+class PlannerDayRequest(ChartRequest):
+    """Planner day request: birth chart plus an optional target date."""
+
+    date: str | None = Field(
+        None, description="Target date as YYYY-MM-DD (default: today in the chart timezone)"
+    )
+
+
+class PlannerMonthRequest(ChartRequest):
+    """Planner month grid request (target_year/target_month avoid clashing with birth year/month)."""
+
+    target_year: int = Field(..., ge=1900, le=2100, description="Calendar year of the month grid")
+    target_month: int = Field(..., ge=1, le=12, description="Calendar month of the month grid (1-12)")
+
+
+class PlannerGoalRequest(ChartRequest):
+    """Planner goal periods request."""
+
+    category: Literal["career", "money", "relationship", "health", "study", "family", "other"]
+    start_date: str | None = Field(
+        None, description="First day as YYYY-MM-DD (default: today in the chart timezone)"
+    )
+    days: int = Field(90, ge=1, le=180, description="Number of days to scan")
+
+
+class PlannerDayResponse(BaseModel):
+    """Planner day response."""
+
+    success: bool = True
+    data: PlannerDay
+    meta: dict = Field(default_factory=dict)
+
+
+class PlannerMonthResponse(BaseModel):
+    """Planner month response."""
+
+    success: bool = True
+    data: PlannerMonth
+    meta: dict = Field(default_factory=dict)
+
+
+class PlannerGoalResponse(BaseModel):
+    """Planner goal periods response."""
+
+    success: bool = True
+    data: GoalPeriods
+    meta: dict = Field(default_factory=dict)
+
+
+def _planner_birth(request: ChartRequest) -> BirthData:
+    return BirthData(
+        year=request.year,
+        month=request.month,
+        day=request.day,
+        hour=request.hour,
+        minute=request.minute,
+        second=request.second,
+        latitude=request.latitude,
+        longitude=request.longitude,
+        timezone=request.timezone,
+        place_name=request.place_name,
+    )
+
+
+@app.post("/planner/day", response_model=PlannerDayResponse, tags=["Planner"])
+async def planner_day_endpoint(request: PlannerDayRequest) -> PlannerDayResponse:
+    """Compute the daily planner for one date: score, factors, windows, panchanga, transits."""
+    started = time.perf_counter()
+    try:
+        data = build_day_plan(
+            _planner_birth(request),
+            date_str=request.date,
+            ayanamsa=request.ayanamsa,
+            house_system=request.house_system,
+        )
+        return PlannerDayResponse(
+            data=data,
+            meta={
+                "compute_ms": perf_ms(started),
+                "ayanamsa": request.ayanamsa.value,
+                "house_system": request.house_system.value,
+                "score": data.score,
+                "band": data.band,
+            },
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Planner day calculation error: {str(e)}")
+
+
+@app.post("/planner/month", response_model=PlannerMonthResponse, tags=["Planner"])
+async def planner_month_endpoint(request: PlannerMonthRequest) -> PlannerMonthResponse:
+    """Compute the month grid: daily scores, tithi, nakshatra, dasha changes and ingresses."""
+    started = time.perf_counter()
+    try:
+        data = build_month_plan(
+            _planner_birth(request),
+            year=request.target_year,
+            month=request.target_month,
+            ayanamsa=request.ayanamsa,
+            house_system=request.house_system,
+        )
+        return PlannerMonthResponse(
+            data=data,
+            meta={
+                "compute_ms": perf_ms(started),
+                "ayanamsa": request.ayanamsa.value,
+                "days": len(data.days),
+                "events": len(data.events),
+            },
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Planner month calculation error: {str(e)}")
+
+
+@app.post("/planner/goal-periods", response_model=PlannerGoalResponse, tags=["Planner"])
+async def planner_goal_periods_endpoint(request: PlannerGoalRequest) -> PlannerGoalResponse:
+    """Find supportive periods for a goal category in the next N days (computed, never invented)."""
+    started = time.perf_counter()
+    try:
+        data = build_goal_periods(
+            _planner_birth(request),
+            category=request.category,
+            start_date=request.start_date,
+            days=request.days,
+            ayanamsa=request.ayanamsa,
+            house_system=request.house_system,
+        )
+        return PlannerGoalResponse(
+            data=data,
+            meta={
+                "compute_ms": perf_ms(started),
+                "ayanamsa": request.ayanamsa.value,
+                "periods": len(data.periods),
+                "formula": "house_lord_transit 40, dasha 35 or 20, benefic_support 25",
+            },
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, detail=f"Planner goal periods calculation error: {str(e)}"
+        )
+
+
 def _validate_safe_path(p: str | Path, name: str = "Path") -> Path:
     raw = str(p).strip()
     if not raw:
@@ -2770,6 +2937,9 @@ def rag_ask(
             birth_context = chart.model_dump()
             missing_parts = _attach_chart_derived_context(chart, birth_context)
         chart_hash = compute_chart_hash(birth_context)
+        if request.planner_context and isinstance(birth_context, dict):
+            birth_context = dict(birth_context)
+            birth_context["planner_context"] = request.planner_context.strip()
         merged_history = default_session_memory.get_merged_history(
             request.session_id,
             chart_hash,
@@ -2860,6 +3030,9 @@ async def rag_ask_stream(
         _attach_chart_derived_context(chart, birth_context)
 
     chart_hash = compute_chart_hash(birth_context)
+    if request.planner_context and isinstance(birth_context, dict):
+        birth_context = dict(birth_context)
+        birth_context["planner_context"] = request.planner_context.strip()
     merged_history = default_session_memory.get_merged_history(
         request.session_id,
         chart_hash,

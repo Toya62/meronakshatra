@@ -62,6 +62,7 @@ interface Message {
 interface Props {
   birth?: BirthDataInput;
   initialQuestion?: string | null;
+  initialPlannerContext?: string | null;
   onInitialQuestionConsumed?: () => void;
 }
 
@@ -316,8 +317,11 @@ const ConsultComposer: React.FC<ComposerProps> = ({
 export const ConsultationView: React.FC<Props> = ({
   birth,
   initialQuestion,
+  initialPlannerContext,
   onInitialQuestionConsumed,
 }) => {
+  // Computed planner facts travel with exactly one question, then clear.
+  const plannerContextRef = useRef<string | null>(null);
   const { t, lang } = useLanguage();
   const isNe = lang === "ne";
   const currentChartKey = getBirthKey(birth);
@@ -619,6 +623,8 @@ export const ConsultationView: React.FC<Props> = ({
   const handleSend = async (questionText?: string, historyBase?: Message[]) => {
     const q = (questionText || "").trim();
     if (!q || loading) return;
+    const plannerContext = plannerContextRef.current;
+    plannerContextRef.current = null;
 
     setError(null);
     setLoading(true);
@@ -719,7 +725,8 @@ export const ConsultationView: React.FC<Props> = ({
         lang,
         uiMode,
         chatHistory,
-        sessionIdRef.current
+        sessionIdRef.current,
+        plannerContext
       );
       // The stream layer swallows aborts, so a timeout surfaces here, not in onError.
       if (timeoutSignal.aborted && !controller.signal.aborted) {
@@ -785,9 +792,10 @@ export const ConsultationView: React.FC<Props> = ({
   useEffect(() => {
     const trimmed = initialQuestion?.trim();
     if (!trimmed) return;
+    plannerContextRef.current = initialPlannerContext ?? null;
     onInitialQuestionConsumed?.();
     handleSendRef.current(trimmed);
-  }, [initialQuestion, onInitialQuestionConsumed]);
+  }, [initialQuestion, initialPlannerContext, onInitialQuestionConsumed]);
 
   const handleMarkAlertsRead = () => {
     if (alerts.length === 0) return;

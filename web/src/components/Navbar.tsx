@@ -1,7 +1,25 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Activity, Calendar, Compass, Crown, Eye, Heart, LayoutGrid, LogIn, LogOut, Search, User } from "lucide-react";
+import { createPortal } from "react-dom";
+import {
+  Activity,
+  CalendarDays,
+  CheckSquare,
+  Compass,
+  Crown,
+  Eye,
+  Heart,
+  LayoutGrid,
+  LogIn,
+  LogOut,
+  MoreHorizontal,
+  Search,
+  Sun,
+  Target,
+  User,
+  X,
+} from "lucide-react";
 import type { WorkspaceId } from "@/lib/workspaceRouting";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageToggle } from "@/components/LanguageToggle";
@@ -27,7 +45,10 @@ const TOP_NAV_ITEMS: Array<{
   labelNe: string;
   icon: React.FC<{ size?: number }>;
 }> = [
-  { id: "today", labelEn: "Today", labelNe: "पात्रो", icon: Calendar },
+  { id: "today", labelEn: "Planner", labelNe: "दैनिक योजना", icon: Sun },
+  { id: "calendar", labelEn: "Calendar", labelNe: "पात्रो", icon: CalendarDays },
+  { id: "goals", labelEn: "Goals", labelNe: "लक्ष्य", icon: Target },
+  { id: "checkin", labelEn: "Check-in", labelNe: "टिपोट", icon: CheckSquare },
   { id: "kundali", labelEn: "Kundali", labelNe: "कुण्डली", icon: LayoutGrid },
   { id: "timing", labelEn: "Timing", labelNe: "दशा", icon: Compass },
   { id: "milan", labelEn: "Match", labelNe: "मिलान", icon: Heart },
@@ -44,6 +65,7 @@ export const Navbar: React.FC<Props> = ({
   const { t, lang } = useLanguage();
   const isNe = lang === "ne";
   const { user, tenant, openAuthModal, openPricingModal, logout } = useAuth();
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // Header drops its bottom rule once the page scrolls under it.
   const [scrolled, setScrolled] = useState(false);
@@ -53,6 +75,15 @@ export const Navbar: React.FC<Props> = ({
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [moreOpen]);
 
   return (
     <header className={`app-header${scrolled ? " is-scrolled" : ""}`}>
@@ -122,16 +153,19 @@ export const Navbar: React.FC<Props> = ({
             <button
               type="button"
               onClick={openPricingModal}
-              className="native-btn header-btn"
+              className="native-btn header-btn header-pro-slot"
               aria-label={user.tier === "pro" ? (isNe ? "प्रो योजना" : "Pro plan") : (isNe ? "प्रो लिनुहोस्" : "Go Pro")}
               title={isNe ? "सदस्यता योजना" : "Subscription plan"}
             >
               <Crown size={13} aria-hidden="true" />
               <span>{user.tier === "pro" ? (isNe ? "प्रो" : "Pro") : (isNe ? "प्रो लिनुहोस्" : "Go Pro")}</span>
             </button>
-            <span className="native-btn header-btn header-user" title={user.email}>
+            <span className="native-btn header-btn header-user" title={user.email} aria-label={user.email}>
               <User size={13} aria-hidden="true" />
-              <span>{user.name || user.email.split("@")[0]}</span>
+              <span className="header-user-full">{user.name || user.email.split("@")[0]}</span>
+              <span className="header-user-short">
+                {(user.name || user.email.split("@")[0]).split(/\s+/)[0]}
+              </span>
             </span>
             <button
               type="button"
@@ -158,7 +192,7 @@ export const Navbar: React.FC<Props> = ({
             <button
               type="button"
               onClick={openPricingModal}
-              className="btn-primary header-pro-btn"
+              className="btn-primary header-pro-btn header-pro-slot"
             >
               {isNe ? "प्रो" : "Go Pro"}
             </button>
@@ -174,7 +208,123 @@ export const Navbar: React.FC<Props> = ({
             <Activity size={12} aria-hidden="true" />
           </span>
         )}
+        {/* Phone overflow: search, date format and plan actions live here. */}
+        <button
+          type="button"
+          className="nav-more-btn"
+          onClick={() => setMoreOpen(true)}
+          aria-label={isNe ? "मेनु खोल्नुहोस्" : "Open menu"}
+          aria-haspopup="dialog"
+          aria-expanded={moreOpen}
+        >
+          <MoreHorizontal size={18} aria-hidden="true" />
+        </button>
       </div>
+
+      {/* Portaled to the body so the sheet sits above the bottom tab bar. */}
+      {moreOpen && typeof document !== "undefined" && createPortal(
+        <div
+          className="nav-more-sheet"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMoreOpen(false);
+          }}
+        >
+          <div className="nav-more-panel" role="dialog" aria-modal="true" aria-labelledby="nav-more-title">
+            <div className="nav-more-head">
+              <h2 id="nav-more-title" className="nav-more-title">
+                {t.planner.navMoreTitle}
+              </h2>
+              <button
+                type="button"
+                className="planner-icon-btn"
+                onClick={() => setMoreOpen(false)}
+                aria-label={t.planner.navClose}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            {onOpenCommandPalette && (
+              <button
+                type="button"
+                className="nav-more-item"
+                onClick={() => {
+                  setMoreOpen(false);
+                  onOpenCommandPalette();
+                }}
+              >
+                <Search size={18} aria-hidden="true" />
+                <span>{t.planner.navJump}</span>
+              </button>
+            )}
+            <div className="nav-more-row">
+              <span>{t.planner.navDateMode}</span>
+              <DateModeToggle />
+            </div>
+            <div className="nav-more-divider" />
+            {user ? (
+              <>
+                <div className="nav-more-row">
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                    <User size={16} aria-hidden="true" />
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {user.email}
+                    </span>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="nav-more-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    openPricingModal();
+                  }}
+                >
+                  <Crown size={18} aria-hidden="true" />
+                  <span>{user.tier === "pro" ? (isNe ? "प्रो योजना" : "Pro plan") : isNe ? "प्रो लिनुहोस्" : "Go Pro"}</span>
+                </button>
+                <button
+                  type="button"
+                  className="nav-more-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    logout();
+                  }}
+                >
+                  <LogOut size={18} aria-hidden="true" />
+                  <span>{isNe ? "साइन आउट" : "Sign out"}</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="nav-more-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    openAuthModal();
+                  }}
+                >
+                  <LogIn size={18} aria-hidden="true" />
+                  <span>{isNe ? "साइन इन" : "Sign in"}</span>
+                </button>
+                <button
+                  type="button"
+                  className="nav-more-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    openPricingModal();
+                  }}
+                >
+                  <Crown size={18} aria-hidden="true" />
+                  <span>{isNe ? "प्रो लिनुहोस्" : "Go Pro"}</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>,
+        document.body
+      )}
     </header>
   );
 };

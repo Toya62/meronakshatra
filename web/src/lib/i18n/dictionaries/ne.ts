@@ -975,7 +975,7 @@ export const ne: TranslationSchema = {
     retry: "फेरि प्रयास गर्नुहोस्",
     askCta: "यसबारे AI लाई सोध्नुहोस्",
     plannerCta: "आजको योजना खोल्नुहोस्",
-    chapterLabel: "हालको अध्याय",
+    chapterLabel: "अहिलेको चरण",
     yogaLabel: "प्रमुख योग",
     signalsLabel: "कुण्डली सङ्केत",
   },

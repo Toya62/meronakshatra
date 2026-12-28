@@ -127,10 +127,11 @@ export const LandingHome: React.FC<Props> = ({
   }, [panchangaBirth.latitude, panchangaBirth.longitude, panchangaBirth.timezone]);
 
   const panchangaCells = [
-    { label: isNe ? "तिथि" : "Tithi", value: panchanga?.tithi?.name },
-    { label: isNe ? "नक्षत्र" : "Nakshatra", value: panchanga?.nakshatra?.name },
-    { label: isNe ? "सूर्योदय" : "Sunrise", value: panchanga?.sunrise_time },
-    { label: isNe ? "सूर्यास्त" : "Sunset", value: panchanga?.sunset_time },
+    { label: t.planner.vara, value: panchanga?.vara?.name },
+    { label: t.planner.tithi, value: panchanga?.tithi?.name },
+    { label: t.planner.nakshatra, value: panchanga?.nakshatra?.name },
+    { label: t.planner.yoga, value: panchanga?.yoga?.name },
+    { label: t.planner.karana, value: panchanga?.karana?.name },
   ];
 
   const faqItems = isNe
@@ -377,20 +378,44 @@ export const LandingHome: React.FC<Props> = ({
                 : "Panchanga is unavailable right now. Try again in a moment."}
             </p>
           ) : (
-            <dl className="panchanga-preview" aria-busy={panchangaLoading || undefined}>
-              {panchangaCells.map((cell) => (
-                <div key={cell.label} className="panchanga-cell">
-                  <dt>{cell.label}</dt>
+            <>
+              <dl className="panchanga-preview" aria-busy={panchangaLoading || undefined}>
+                {panchangaCells.map((cell) => (
+                  <div key={cell.label} className="panchanga-cell">
+                    <dt>{cell.label}</dt>
+                    {panchangaLoading ? (
+                      <dd className="panchanga-loading" aria-hidden="true">
+                        <span className="skeleton" />
+                      </dd>
+                    ) : (
+                      <dd>{cell.value || (isNe ? "उपलब्ध छैन" : "Not available")}</dd>
+                    )}
+                  </div>
+                ))}
+              </dl>
+              <div className="panchanga-sunline" aria-busy={panchangaLoading || undefined}>
+                <span>
+                  {t.planner.sunrise}{" "}
                   {panchangaLoading ? (
-                    <dd className="panchanga-loading" aria-hidden="true">
-                      <span className="skeleton" />
-                    </dd>
+                    <i className="skeleton" aria-hidden="true" />
                   ) : (
-                    <dd>{cell.value || (isNe ? "उपलब्ध छैन" : "Not available")}</dd>
+                    <strong className="tabular-nums">
+                      {panchanga?.sunrise_time || (isNe ? "उपलब्ध छैन" : "Not available")}
+                    </strong>
                   )}
-                </div>
-              ))}
-            </dl>
+                </span>
+                <span>
+                  {t.planner.sunset}{" "}
+                  {panchangaLoading ? (
+                    <i className="skeleton" aria-hidden="true" />
+                  ) : (
+                    <strong className="tabular-nums">
+                      {panchanga?.sunset_time || (isNe ? "उपलब्ध छैन" : "Not available")}
+                    </strong>
+                  )}
+                </span>
+              </div>
+            </>
           )}
           {panchangaLoading && (
             <span className="sr-only" role="status">

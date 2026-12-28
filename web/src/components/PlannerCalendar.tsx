@@ -20,6 +20,7 @@ import {
 } from "@/lib/planner";
 import {
   BandGlyph,
+  CalendarSkeleton,
   DayDetailBody,
   DaySkeleton,
   fillTemplate,
@@ -254,11 +255,7 @@ export const PlannerCalendar: React.FC<Props> = ({ birthData, hasChart, onAsk })
             />
           )}
 
-          {loading && (
-            <div className="planner-skeleton" style={{ minHeight: 340 }} role="status" aria-live="polite">
-              <span className="planner-visually-hidden">{t.planner.calendar.loading}</span>
-            </div>
-          )}
+          {loading && <CalendarSkeleton label={t.planner.calendar.loading} />}
 
           {!loading && !error && month && (
             <>
@@ -310,14 +307,17 @@ export const PlannerCalendar: React.FC<Props> = ({ birthData, hasChart, onAsk })
               <div className="calendar-legend" aria-label={t.planner.calendar.legend}>
                 <span className="calendar-legend-item">
                   <span className="legend-swatch band-high" aria-hidden="true" />
+                  <BandGlyph band="high" />
                   {t.planner.calendar.legendHigh}
                 </span>
                 <span className="calendar-legend-item">
                   <span className="legend-swatch band-steady" aria-hidden="true" />
+                  <BandGlyph band="steady" />
                   {t.planner.calendar.legendSteady}
                 </span>
                 <span className="calendar-legend-item">
                   <span className="legend-swatch band-careful" aria-hidden="true" />
+                  <BandGlyph band="careful" />
                   {t.planner.calendar.legendCareful}
                 </span>
                 <span className="calendar-legend-item">

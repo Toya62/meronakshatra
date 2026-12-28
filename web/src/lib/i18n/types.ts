@@ -704,6 +704,9 @@ export interface TranslationSchema {
     navCalendar: string;
     navGoals: string;
     navCheckin: string;
+    navToday: string;
+    navAria: string;
+    dailyToolsTitle: string;
     navMore: string;
     navMoreTitle: string;
     navClose: string;
@@ -725,6 +728,31 @@ export interface TranslationSchema {
     rhythmCellBest: string;
     rhythmCellAvoid: string;
     rhythmCellOpen: string;
+    preview: {
+      badge: string;
+      sampleShort: string;
+      todayTitle: string;
+      todayDesc: string;
+      calendarTitle: string;
+      calendarDesc: string;
+      goalsTitle: string;
+      goalsDesc: string;
+      checkinTitle: string;
+      checkinDesc: string;
+      cta: string;
+      notYourData: string;
+      sampleScoreLabel: string;
+      sampleFocus: string;
+      sampleWindowBest: string;
+      sampleWindowRest: string;
+      sampleMonthLabel: string;
+      sampleGoalTitle: string;
+      sampleGoalPeriod: string;
+      sampleGoalStrength: string;
+      sampleGoalBasis: string;
+      sampleCheckin: string;
+      sampleCheckinHint: string;
+    };
     calendar: {
       title: string;
       subtitle: string;

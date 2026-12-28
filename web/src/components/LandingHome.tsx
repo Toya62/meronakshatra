@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { BirthDataInput, ChartData, PanchangaData } from "@/lib/types";
@@ -38,14 +38,9 @@ export const LandingHome: React.FC<Props> = ({
   const isNe = lang === "ne";
   const [panchanga, setPanchanga] = useState<PanchangaData | null>(null);
   const [panchangaError, setPanchangaError] = useState(false);
+  const [panchangaLoading, setPanchangaLoading] = useState(true);
   const [selectedHouse, setSelectedHouse] = useState<number | null>(null);
   const [sampleOffline, setSampleOffline] = useState(false);
-  const formRef = useRef<HTMLDivElement>(null);
-  const scrollToForm = () => {
-    const reduce =
-      typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    formRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  };
 
   // A reader-chosen house stays put. No auto-tour: the chart is a document,
   // not a carousel.
@@ -105,6 +100,7 @@ export const LandingHome: React.FC<Props> = ({
     const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
     setPanchangaError(false);
+    setPanchangaLoading(true);
     fetchPanchanga(
       dateStr,
       timeStr,
@@ -113,12 +109,16 @@ export const LandingHome: React.FC<Props> = ({
       panchangaBirth.timezone,
     )
       .then((data) => {
-        if (active) setPanchanga(data);
+        if (active) {
+          setPanchanga(data);
+          setPanchangaLoading(false);
+        }
       })
       .catch(() => {
         if (active) {
           setPanchanga(null);
           setPanchangaError(true);
+          setPanchangaLoading(false);
         }
       });
     return () => {
@@ -173,24 +173,18 @@ export const LandingHome: React.FC<Props> = ({
 
   const indexItems: Array<{ n: string; title: string; desc: string; ws: WorkspaceId }> = isNe
     ? [
-        { n: "01", title: "प्लानर", desc: "दिनको एउटा अंक, उत्तम समय र गर्ने र टार्ने कुराको छोटो सूची।", ws: "today" },
-        { n: "02", title: "पात्रो", desc: "दैनिक अंक, दशा परिवर्तन र ग्रह प्रवेशको महिनावारी दृश्य।", ws: "calendar" },
-        { n: "03", title: "लक्ष्य", desc: "कुण्डलीले साथ दिने समय हेरेर सुरुवात र काम योजना गर्नुहोस्।", ws: "goals" },
-        { n: "04", title: "चेक-इन", desc: "मनोदशा र ऊर्जा टिप्नुहोस्, अनि गणना गरिएको दैनिक अंकसँग तुलना गर्नुहोस्।", ws: "checkin" },
-        { n: "05", title: "कुण्डली", desc: "छोटो सुरुवाती पाठ, D1–D60 वर्ग, षड्बल, के.पी. र अष्टकवर्ग।", ws: "kundali" },
-        { n: "06", title: "समय र दशा", desc: "विंशोत्तरी, योगिनी र त्रिभागी दशा, गोचर र मितिसहित साढेसाती।", ws: "timing" },
-        { n: "07", title: "मिलान", desc: "स्थिति जाँचिएको मङ्गल दोषसहित ३६ गुण अष्टकूट मिलान।", ws: "milan" },
-        { n: "08", title: "परामर्श", desc: "शास्त्र-आधारित उत्तर, सुरुवाती मार्ग र शास्त्रीय पुस्तकालयसहित।", ws: "consult" },
+        { n: "01", title: "दैनिक योजना", desc: "दैनिक योजना, नेपाली पात्रो, पञ्चाङ्ग, मुहूर्त र राशिफल एकै ठाउँमा।", ws: "today" },
+        { n: "02", title: "कुण्डली", desc: "D1–D60 वर्ग, षड्बल, भाव चलित, के.पी. कस्प र अष्टकवर्ग।", ws: "kundali" },
+        { n: "03", title: "समय र दशा", desc: "विंशोत्तरी, योगिनी र त्रिभागी दशा, गोचर र मितिसहित साढेसाती।", ws: "timing" },
+        { n: "04", title: "मिलान", desc: "स्थिति जाँचिएको मङ्गल दोषसहित ३६ गुण अष्टकूट मिलान।", ws: "milan" },
+        { n: "05", title: "परामर्श", desc: "तपाईंको ग्रह स्थिति र दशा उद्धृत गर्ने शास्त्र-आधारित उत्तर।", ws: "consult" },
       ]
     : [
-        { n: "01", title: "Planner", desc: "One score for the day, the best windows, and a short DO and skip list.", ws: "today" },
-        { n: "02", title: "Calendar", desc: "A month view of your daily score, dasha changes and planet ingresses.", ws: "calendar" },
-        { n: "03", title: "Goals", desc: "Plan launches and big asks around the periods your chart supports.", ws: "goals" },
-        { n: "04", title: "Check-in", desc: "Log mood and energy, then see them next to your computed daily score.", ws: "checkin" },
-        { n: "05", title: "Kundali", desc: "Short opening reading, D1 to D60 vargas, Shadbala, KP and Ashtakavarga.", ws: "kundali" },
-        { n: "06", title: "Timing", desc: "Vimshottari, Yogini and Tribhagi dashas, live gochar and dated Sade Sati windows.", ws: "timing" },
-        { n: "07", title: "Match", desc: "36-point Ashtakoota compatibility with placement-verified Kuja dosha checks.", ws: "milan" },
-        { n: "08", title: "Consult", desc: "Scripture-grounded answers with a beginner path and a classical library.", ws: "consult" },
+        { n: "01", title: "Planner", desc: "Daily plan, Nepali Patro, panchanga, muhurta windows and your rashifal in one place.", ws: "today" },
+        { n: "02", title: "Kundali", desc: "D1–D60 vargas, Shadbala, Bhava Chalit, KP sub-lords, and Ashtakavarga.", ws: "kundali" },
+        { n: "03", title: "Timing", desc: "Vimshottari, Yogini and Tribhagi dashas, live gochar, and dated Sade Sati windows.", ws: "timing" },
+        { n: "04", title: "Milan", desc: "36-point Ashtakoota compatibility with placement-verified Kuja dosha checks.", ws: "milan" },
+        { n: "05", title: "Consult", desc: "Scripture-grounded readings that cite your exact placements and dashas.", ws: "consult" },
       ];
 
   const steps = isNe
@@ -225,82 +219,36 @@ export const LandingHome: React.FC<Props> = ({
 
   return (
     <div className="landing-page" data-landing-root>
-      {/* Hero: short promise, two clear actions, then the birth form */}
-      <section className="tg-hero" aria-label={isNe ? "जन्म कुण्डली सुरुवात" : "Birth chart calculator"}>
-        <div className="tg-hero-stars" aria-hidden="true" />
-        <div className="tg-hero-rings" aria-hidden="true">
-          <span className="tg-ring tg-ring-1" />
-          <span className="tg-ring tg-ring-2" />
-          <span className="tg-ring tg-ring-3" />
-          <span className="tg-ring-dot tg-ring-dot-1" />
-          <span className="tg-ring-dot tg-ring-dot-2" />
-          <span className="tg-ring-dot tg-ring-dot-3" />
-        </div>
-        <div className="tg-hero-inner">
-          <p className="tg-hero-eyebrow">
-            {isNe ? "वैदिक ज्योतिष, स्पष्ट र सुन्दर" : "Vedic astrology, clear and beautiful"}
+      {/* Front page: headline and birth form */}
+      <section className="landing-masthead" aria-label={isNe ? "जन्म कुण्डली सुरुवात" : "Birth chart calculator"}>
+        <div className="landing-masthead-copy">
+          <p className="editorial-kicker">
+            {isNe ? "वैदिक पञ्चाङ्ग र ज्योतिष" : "Vedic ephemeris and jyotish"}
           </p>
-          <h1 className="tg-hero-title">
+          <h1 className="landing-title">
             {isNe ? (
-              <>
-                आकाश पढ्नुहोस्।
-                <span className="tg-hero-title-accent">दिन आफ्नै बनाउनुहोस्।</span>
-              </>
+              <>तपाईंको जन्म कुण्डली, <span className="landing-title-accent">स्पष्ट रूपमा।</span></>
             ) : (
-              <>
-                Read your sky.
-                <span className="tg-hero-title-accent">Plan your day.</span>
-              </>
+              <>The sky at your birth, <span className="landing-title-accent">set down plainly.</span></>
             )}
           </h1>
-          <p className="tg-hero-dek">
+          <p className="landing-dek">
             {isNe
-              ? "जन्म कुण्डली, दैनिक स्कोर, महत्त्वपूर्ण कामका लागि उत्तम समय र शास्त्र-आधारित AI परामर्श, एउटै शान्त ठाउँमा। गणना Swiss Ephemeris ले गर्छ, बुझाइ सरल भाषामा आउँछ।"
-              : "Your birth chart, a daily score, the best hours for what matters, and scripture-grounded AI guidance in one calm place. Computed with Swiss Ephemeris, explained in plain language."}
+              ? "Swiss Ephemeris गणना, शास्त्रीय पाराशरी अध्ययन र आजको पञ्चाङ्ग: अंग्रेजी र नेपालीमा। सुरु गर्न खाता चाहिँदैन।"
+              : "Swiss Ephemeris calculations, classical Parashari readings, and today's panchanga: in English and Nepali. No account is needed to begin."}
           </p>
-          <div className="tg-hero-actions">
-            <button type="button" className="tg-btn tg-btn-primary tg-btn-lg" onClick={scrollToForm}>
-              {isNe ? "निःशुल्क कुण्डली बनाउनुहोस्" : "Cast my free chart"}
-              <ArrowRight size={17} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="tg-btn tg-btn-outline tg-btn-lg"
-              onClick={onLoadSample}
-              disabled={loadingChart}
-            >
-              {loadingChart
-                ? (isNe ? "नमूना लोड हुँदैछ..." : "Loading sample...")
-                : (isNe ? "नमूना कुण्डली हेर्नुहोस्" : "See a sample chart")}
-            </button>
-          </div>
-          <ul className="tg-hero-chips" aria-label={isNe ? "गणना विशेषता" : "What you get"}>
-            <li>{isNe ? "स्विस एफिमरिस गणना" : "Swiss Ephemeris"}</li>
-            <li>{isNe ? "सुरुमै खाता चाहिँदैन" : "No account needed"}</li>
-            <li>{isNe ? "अंग्रेजी र नेपाली" : "English and Nepali"}</li>
-            <li>{isNe ? "शास्त्रीय पुस्तकालय" : "Classical library"}</li>
+          <ul className="landing-dateline" aria-label={isNe ? "गणना विवरण" : "Calculation facts"}>
+            <li>Swiss Ephemeris</li>
+            <li>{isNe ? "झोरा लहिरी अयनांश" : "JHora Lahiri ayanamsa"}</li>
+            <li>{isNe ? "खाता चाहिँदैन" : "No account needed"}</li>
           </ul>
         </div>
-      </section>
-
-      <section className="tg-start" id="birth-details" aria-label={isNe ? "जन्म विवरण" : "Birth details"}>
-        <div className="tg-start-head">
-          <p className="tg-eyebrow">{isNe ? "सुरु गर्नुहोस्" : "Start here"}</p>
-          <h2 className="tg-start-title">
-            {isNe ? "आफ्नो जन्म विवरण राख्नुहोस्" : "Enter your birth details"}
-          </h2>
-          <p className="tg-start-sub">
-            {isNe
-              ? "मिति, समय र स्थान मात्र। करिब २० सेकेन्ड लाग्छ र खाता चाहिँदैन।"
-              : "Just date, time and place. It takes about 20 seconds and needs no account."}
-          </p>
-        </div>
-        <div className="tg-form-card landing-form" ref={formRef}>
+        <div className="landing-form">
           <BirthForm
             initialData={birthData}
             onSubmit={onSubmitBirth}
             loading={loadingChart}
-            headingLevel={3}
+            headingLevel={2}
           />
         </div>
       </section>
@@ -316,19 +264,10 @@ export const LandingHome: React.FC<Props> = ({
                   type="button"
                   onClick={onLoadSample}
                   disabled={loadingChart}
-                  className="btn-ghost"
-                  style={{
-                    fontSize: "var(--type-micro)",
-                    padding: "2px 8px",
-                    color: "var(--gold-vivid)",
-                    fontWeight: 600,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
-                  }}
+                  className="text-link landing-sample-link"
                 >
                   <span>{isNe ? "नमूना कुण्डली गणना गर्नुहोस्" : "Cast sample chart"}</span>
-                  <ArrowRight size={12} aria-hidden="true" />
+                  <ArrowRight size={13} aria-hidden="true" />
                 </button>
               </div>
               <h2 className="landing-panel-title">
@@ -362,8 +301,18 @@ export const LandingHome: React.FC<Props> = ({
                 </p>
               </div>
             ) : (
-              <div className="chart-placeholder is-loading" role="status" aria-live="polite">
-                <span className="editorial-kicker">{isNe ? "नमूना लोड हुँदैछ" : "Loading sample chart"}</span>
+              <div className="chart-placeholder is-loading" role="status" aria-live="polite" aria-busy="true">
+                <svg className="chart-skeleton-svg" viewBox="0 0 520 520" aria-hidden="true" focusable="false">
+                  <polygon points="260,3 517,260 260,517 3,260" />
+                  <line x1="3" y1="3" x2="517" y2="517" />
+                  <line x1="3" y1="517" x2="517" y2="3" />
+                  <rect className="chart-skeleton-pill" x="196" y="168" width="128" height="26" rx="13" />
+                  <rect className="chart-skeleton-pill" x="70" y="66" width="74" height="18" rx="9" />
+                  <rect className="chart-skeleton-pill" x="376" y="66" width="74" height="18" rx="9" />
+                  <rect className="chart-skeleton-pill" x="70" y="436" width="74" height="18" rx="9" />
+                  <rect className="chart-skeleton-pill" x="376" y="436" width="74" height="18" rx="9" />
+                </svg>
+                <span className="chart-loading-caption">{isNe ? "नमूना कुण्डली तयार हुँदैछ" : "Preparing the sample chart"}</span>
               </div>
             )}
           </div>
@@ -428,14 +377,25 @@ export const LandingHome: React.FC<Props> = ({
                 : "Panchanga is unavailable right now. Try again in a moment."}
             </p>
           ) : (
-            <dl className="panchanga-preview">
+            <dl className="panchanga-preview" aria-busy={panchangaLoading || undefined}>
               {panchangaCells.map((cell) => (
                 <div key={cell.label} className="panchanga-cell">
                   <dt>{cell.label}</dt>
-                  <dd>{cell.value || "Not available"}</dd>
+                  {panchangaLoading ? (
+                    <dd className="panchanga-loading" aria-hidden="true">
+                      <span className="skeleton" />
+                    </dd>
+                  ) : (
+                    <dd>{cell.value || (isNe ? "उपलब्ध छैन" : "Not available")}</dd>
+                  )}
                 </div>
               ))}
             </dl>
+          )}
+          {panchangaLoading && (
+            <span className="sr-only" role="status">
+              {isNe ? "पञ्चाङ्ग लोड हुँदैछ" : "Loading panchanga"}
+            </span>
           )}
 
           <div className="landing-trust">
@@ -466,9 +426,8 @@ export const LandingHome: React.FC<Props> = ({
       <section className="landing-section" aria-label={isNe ? "कार्यक्षेत्रहरू" : "Workspaces"}>
         <div className="landing-section-head">
           <div>
-            <p className="editorial-kicker">{isNe ? "कार्यक्षेत्र" : "The workspace"}</p>
             <h2 className="landing-section-title">
-              {isNe ? "आठ कार्यक्षेत्र, एउटै पूरा अध्ययन।" : "Eight workspaces, one complete reading."}
+              {isNe ? "पाँच कार्यक्षेत्र, एउटै पूरा अध्ययन।" : "Five workspaces, one complete reading."}
             </h2>
           </div>
         </div>
@@ -494,7 +453,6 @@ export const LandingHome: React.FC<Props> = ({
       {/* Method */}
       <section className="landing-method" aria-label={isNe ? "गणना विधि" : "Calculation method"}>
         <div className="landing-method-head">
-          <p className="editorial-kicker">{isNe ? "गणना कसरी हुन्छ" : "How the calculation is made"}</p>
           <h2 className="landing-section-title">
             {isNe ? "जन्म विवरणबाट प्रमाणित कुण्डलीसम्म।" : "From birth data to a verified chart."}
           </h2>
@@ -532,7 +490,6 @@ export const LandingHome: React.FC<Props> = ({
       {/* FAQ */}
       <section className="landing-faq" aria-label={isNe ? "सामान्य प्रश्नहरू" : "Common questions"}>
         <div>
-          <p className="editorial-kicker">{isNe ? "प्रश्नहरू" : "Questions"}</p>
           <h2 className="landing-section-title">
             {isNe ? "सामान्य जिज्ञासाहरू" : "Common questions"}
           </h2>

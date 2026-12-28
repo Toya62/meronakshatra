@@ -543,10 +543,10 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                 <text
                   className="chart-sign-num"
                   x="0"
-                  y="5"
+                  y="6"
                   textAnchor="middle"
                   fill={isHovered ? "var(--gold-bright)" : "var(--chart-badge-text)"}
-                  fontSize="17"
+                  fontSize="19"
                   fontWeight="800"
                   fontFamily="var(--font-serif)"
                 >
@@ -560,10 +560,10 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                   <text
                     className="chart-lagna-label"
                     x={cx}
-                    y="45"
+                    y="44"
                     textAnchor="middle"
                     fill="var(--gold-vivid)"
-                    fontSize="13.5"
+                    fontSize="15"
                     fontWeight="700"
                     fontFamily="var(--font-sans)"
                     letterSpacing="1.4"
@@ -574,10 +574,10 @@ export const NorthIndianChart = forwardRef<SVGSVGElement, Props>(
                     <text
                       className="chart-lagna-degree"
                       x={cx}
-                      y="62"
+                      y="63"
                       textAnchor="middle"
                       fill="var(--text-mid)"
-                      fontSize="12"
+                      fontSize="13.5"
                       fontWeight="600"
                       fontFamily="var(--font-mono)"
                     >

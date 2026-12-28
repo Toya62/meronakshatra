@@ -19,7 +19,7 @@ import {
   storageOwner,
   upsertCheckin,
 } from "@/lib/planner";
-import { DaySkeleton, fillTemplate, PlannerError } from "@/components/PlannerShared";
+import { ChartSkeleton, fillTemplate, PlannerError } from "@/components/PlannerShared";
 
 interface Props {
   birthData: BirthDataInput;
@@ -161,7 +161,7 @@ export const PlannerCheckin: React.FC<Props> = ({ birthData, hasChart }) => {
   const yFor = (value: number, max: number) => PAD_T + PLOT_H * (1 - Math.max(0, Math.min(max, value)) / max);
 
   const renderChart = () => {
-    if (scoresLoading) return <DaySkeleton label={t.planner.checkin.chartLoading} />;
+    if (scoresLoading) return <ChartSkeleton label={t.planner.checkin.chartLoading} />;
     if (scoresError) {
       return (
         <PlannerError

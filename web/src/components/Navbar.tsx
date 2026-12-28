@@ -4,19 +4,16 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Activity,
-  CalendarDays,
-  CheckSquare,
   Compass,
   Crown,
-  Eye,
   Heart,
   LayoutGrid,
   LogIn,
   LogOut,
+  MessageCircle,
   MoreHorizontal,
   Search,
   Sun,
-  Target,
   User,
   X,
 } from "lucide-react";
@@ -39,20 +36,20 @@ interface Props {
   onOpenCommandPalette?: () => void;
 }
 
-const TOP_NAV_ITEMS: Array<{
+const PLANNER_SECTIONS: WorkspaceId[] = ["today", "calendar", "goals", "checkin"];
+
+const PRIMARY_NAV: Array<{
   id: WorkspaceId;
+  sections: WorkspaceId[];
   labelEn: string;
   labelNe: string;
   icon: React.FC<{ size?: number }>;
 }> = [
-  { id: "today", labelEn: "Planner", labelNe: "दैनिक योजना", icon: Sun },
-  { id: "calendar", labelEn: "Calendar", labelNe: "पात्रो", icon: CalendarDays },
-  { id: "goals", labelEn: "Goals", labelNe: "लक्ष्य", icon: Target },
-  { id: "checkin", labelEn: "Check-in", labelNe: "टिपोट", icon: CheckSquare },
-  { id: "kundali", labelEn: "Kundali", labelNe: "कुण्डली", icon: LayoutGrid },
-  { id: "timing", labelEn: "Timing", labelNe: "दशा", icon: Compass },
-  { id: "milan", labelEn: "Match", labelNe: "मिलान", icon: Heart },
-  { id: "consult", labelEn: "Consult", labelNe: "परामर्श", icon: Eye },
+  { id: "today", sections: PLANNER_SECTIONS, labelEn: "Planner", labelNe: "दैनिक योजना", icon: Sun },
+  { id: "kundali", sections: ["kundali"], labelEn: "Kundali", labelNe: "कुण्डली", icon: LayoutGrid },
+  { id: "timing", sections: ["timing"], labelEn: "Timing", labelNe: "दशा", icon: Compass },
+  { id: "milan", sections: ["milan"], labelEn: "Match", labelNe: "मिलान", icon: Heart },
+  { id: "consult", sections: ["consult"], labelEn: "Consult", labelNe: "परामर्श", icon: MessageCircle },
 ];
 
 export const Navbar: React.FC<Props> = ({
@@ -106,12 +103,12 @@ export const Navbar: React.FC<Props> = ({
         )}
       </button>
 
-      {/* Workspace navigation */}
+      {/* Workspace navigation: five primary workspaces, one active item */}
       {onWorkspaceChange && (
         <nav aria-label={isNe ? "मुख्य कार्यक्षेत्रहरू" : "Primary workspaces"} className="navbar-primary-nav">
-          {TOP_NAV_ITEMS.map((item) => {
+          {PRIMARY_NAV.map((item) => {
             const Icon = item.icon;
-            const active = activeWorkspace === item.id;
+            const active = Boolean(activeWorkspace && item.sections.includes(activeWorkspace));
             return (
               <button
                 key={item.id}
@@ -120,7 +117,7 @@ export const Navbar: React.FC<Props> = ({
                 aria-current={active ? "page" : undefined}
                 className={`navbar-nav-item${active ? " active" : ""}`}
               >
-                <Icon size={14} aria-hidden="true" />
+                <Icon size={15} aria-hidden="true" />
                 <span>{isNe ? item.labelNe : item.labelEn}</span>
               </button>
             );
@@ -139,9 +136,9 @@ export const Navbar: React.FC<Props> = ({
             aria-keyshortcuts="Meta+K Control+K"
             title={isNe ? "पृष्ठ वा ट्याबमा छिटो जानुहोस्" : "Jump to any page or tab"}
           >
-            <Search size={14} aria-hidden="true" />
+            <Search size={15} aria-hidden="true" />
             <span className="cmdk-trigger-label">{isNe ? "खोज्नुहोस्" : "Jump to"}</span>
-            <kbd className="cmdk-trigger-kbd">⌘K</kbd>
+            <kbd className="cmdk-trigger-kbd">Ctrl K</kbd>
           </button>
         )}
         <DateModeToggle />
@@ -154,14 +151,14 @@ export const Navbar: React.FC<Props> = ({
               type="button"
               onClick={openPricingModal}
               className="native-btn header-btn header-pro-slot"
-              aria-label={user.tier === "pro" ? (isNe ? "प्रो योजना" : "Pro plan") : (isNe ? "प्रो लिनुहोस्" : "Go Pro")}
+              aria-label={user.tier === "pro" ? (isNe ? "प्रो योजना" : "Pro plan") : isNe ? "प्रो लिनुहोस्" : "Go Pro"}
               title={isNe ? "सदस्यता योजना" : "Subscription plan"}
             >
-              <Crown size={13} aria-hidden="true" />
-              <span>{user.tier === "pro" ? (isNe ? "प्रो" : "Pro") : (isNe ? "प्रो लिनुहोस्" : "Go Pro")}</span>
+              <Crown size={14} aria-hidden="true" />
+              <span>{user.tier === "pro" ? (isNe ? "प्रो" : "Pro") : isNe ? "प्रो लिनुहोस्" : "Go Pro"}</span>
             </button>
             <span className="native-btn header-btn header-user" title={user.email} aria-label={user.email}>
-              <User size={13} aria-hidden="true" />
+              <User size={14} aria-hidden="true" />
               <span className="header-user-full">{user.name || user.email.split("@")[0]}</span>
               <span className="header-user-short">
                 {(user.name || user.email.split("@")[0]).split(/\s+/)[0]}
@@ -174,7 +171,7 @@ export const Navbar: React.FC<Props> = ({
               aria-label={isNe ? "साइन आउट" : "Sign out"}
               title={isNe ? "साइन आउट" : "Sign out"}
             >
-              <LogOut size={14} aria-hidden="true" />
+              <LogOut size={15} aria-hidden="true" />
             </button>
           </>
         ) : (
@@ -186,13 +183,13 @@ export const Navbar: React.FC<Props> = ({
               aria-label={isNe ? "साइन इन" : "Sign in"}
               title={isNe ? "साइन इन" : "Sign in"}
             >
-              <LogIn size={13} aria-hidden="true" />
+              <LogIn size={14} aria-hidden="true" />
               <span>{isNe ? "साइन इन" : "Sign in"}</span>
             </button>
             <button
               type="button"
               onClick={openPricingModal}
-              className="btn-primary header-pro-btn header-pro-slot"
+              className="native-btn header-pro-btn header-pro-slot"
             >
               {isNe ? "प्रो" : "Go Pro"}
             </button>
@@ -217,7 +214,7 @@ export const Navbar: React.FC<Props> = ({
           aria-haspopup="dialog"
           aria-expanded={moreOpen}
         >
-          <MoreHorizontal size={18} aria-hidden="true" />
+          <MoreHorizontal size={20} aria-hidden="true" />
         </button>
       </div>
 

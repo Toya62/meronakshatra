@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Bookmark, Check, Edit3, FileText, GitCompare, Plus, MessageSquare, Share2, Trash2, X } from "lucide-react";
 import { SavedChartCompare } from "@/components/SavedChartCompare";
-import { BirthDataInput, ChartData } from "@/lib/types";
+import { BirthDataInput, ChartData, getBirthKey } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { formatDateByLang, formatNumber } from "@/lib/i18n/formatters";
@@ -41,25 +41,23 @@ export const ActiveNativeBar: React.FC<Props> = ({
   const { user, openAuthModal } = useAuth();
   const isNe = lang === "ne";
 
+  const userId = user?.id;
   const [savedCharts, setSavedCharts] = useState<SavedChartItem[]>([]);
-  const [selectedSavedId, setSelectedSavedId] = useState<string>("");
   const [addingSave, setAddingSave] = useState(false);
   const [saveLabel, setSaveLabel] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
-  const autoLoadedUserRef = useRef<string | null>(null);
-  const onSelectChartRef = useRef(onSelectChart);
-  const userRef = useRef(user);
   const [compareOpen, setCompareOpen] = useState(false);
   const closeCompare = useCallback(() => setCompareOpen(false), []);
 
-  // Keep the latest callbacks in refs so reloading saved charts depends only
-  // on the signed-in user, not on parent render identity.
-  useEffect(() => {
-    onSelectChartRef.current = onSelectChart;
-    userRef.current = user;
-  }, [onSelectChart, user]);
+  // The selected saved chart is derived from the chart on screen. A chart the
+  // user just cast but has not saved is never swapped out for a saved chart
+  // when this bar remounts after a tab change.
+  const currentChartKey = getBirthKey(birthData);
+  const matchedSaved = savedCharts.find((c) => getBirthKey(c.birth) === currentChartKey);
+  const selectedSavedId = matchedSaved?.id ?? "";
+  const compareInitialId = selectedSavedId || savedCharts[0]?.id || "";
 
   const handleCopyShareLink = async () => {
     if (typeof window === "undefined") return;
@@ -74,39 +72,23 @@ export const ActiveNativeBar: React.FC<Props> = ({
   };
 
   const loadSaved = useCallback(async () => {
-    const currentUser = userRef.current;
-    if (!currentUser) {
+    if (!userId) {
       setSavedCharts([]);
-      setSelectedSavedId("");
-      autoLoadedUserRef.current = null;
+      setSaveError(null);
       return;
     }
-    let items: SavedChartItem[];
     try {
-      items = await fetchSavedCharts();
+      const items = await fetchSavedCharts();
       setSavedCharts(items);
       setSaveError(null);
     } catch {
       setSaveError(isNe ? "सुरक्षित कुण्डलीहरू लोड हुन सकेनन्।" : "Saved charts could not be loaded.");
-      return;
     }
-    const selectChart = onSelectChartRef.current;
-    if (items.length > 0 && autoLoadedUserRef.current !== currentUser.id && selectChart) {
-      autoLoadedUserRef.current = currentUser.id;
-      setSelectedSavedId(items[0].id);
-      selectChart(items[0].birth);
-    }
-  }, [isNe]);
+  }, [userId, isNe]);
 
   useEffect(() => {
-    if (!user?.id) {
-      setSavedCharts([]);
-      setSelectedSavedId("");
-      autoLoadedUserRef.current = null;
-      return;
-    }
     void loadSaved();
-  }, [user?.id, loadSaved]);
+  }, [loadSaved]);
 
   const handleQuickSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -126,7 +108,6 @@ export const ActiveNativeBar: React.FC<Props> = ({
     try {
       const created = await saveUserChart(finalLabel, birthData);
       setSavedCharts((prev) => [created, ...prev]);
-      setSelectedSavedId(created.id);
       setAddingSave(false);
       setSaveLabel("");
     } catch (err) {
@@ -147,7 +128,6 @@ export const ActiveNativeBar: React.FC<Props> = ({
     try {
       await deleteUserChart(selectedSavedId);
       setSavedCharts((prev) => prev.filter((c) => c.id !== selectedSavedId));
-      setSelectedSavedId("");
     } catch (err) {
       const detail = err instanceof Error && err.message ? ` (${err.message})` : "";
       setSaveError(
@@ -260,19 +240,25 @@ export const ActiveNativeBar: React.FC<Props> = ({
           <>
             <select
               aria-label={isNe ? "सुरक्षित कुण्डली छान्नुहोस्" : "Switch saved chart"}
-              value={selectedSavedId}
+              value={matchedSaved ? matchedSaved.id : "__current__"}
               onChange={(e) => {
                 const id = e.target.value;
-                setSelectedSavedId(id);
+                if (!id || id === "__current__") return;
                 const found = savedCharts.find((c) => c.id === id);
                 if (found) onSelectChart(found.birth);
               }}
               className="native-btn"
-              style={{ maxWidth: "160px", paddingRight: "20px" }}
+              style={{ maxWidth: "180px", paddingRight: "20px" }}
             >
-              <option value="" disabled>
-                {isNe ? `मेरो कुण्डली (${savedCharts.length})` : `My Charts (${savedCharts.length})`}
-              </option>
+              {matchedSaved ? (
+                <option value="" disabled>
+                  {isNe ? `मेरो कुण्डली (${savedCharts.length})` : `My Charts (${savedCharts.length})`}
+                </option>
+              ) : (
+                <option value="__current__">
+                  {isNe ? "हालको कुण्डली (सुरक्षित छैन)" : "Current chart (not saved)"}
+                </option>
+              )}
               {savedCharts.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
@@ -415,7 +401,7 @@ export const ActiveNativeBar: React.FC<Props> = ({
         open={compareOpen}
         onClose={closeCompare}
         charts={savedCharts}
-        initialAId={selectedSavedId}
+        initialAId={compareInitialId}
       />
     </div>
   );

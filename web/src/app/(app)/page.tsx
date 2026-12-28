@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { createPortal } from "react-dom";
@@ -15,7 +15,8 @@ import { BirthDataInput } from "@/lib/types";
 import { SAMPLE_BIRTH_DATA } from "@/lib/sampleBirth";
 import { checkApiHealth } from "@/lib/api";
 import { useDialogFocus } from "@/lib/useDialogFocus";
-import { ChartRequiredState } from "@/components/EmptyState";
+import { PlannerNav } from "@/components/PlannerNav";
+import { PlannerPreview } from "@/components/PlannerPreview";
 import { useChart } from "@/context/ChartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
@@ -101,6 +102,12 @@ export default function Home() {
     setLegalModalOpen(false),
   );
   const [showBirthEditor, setShowBirthEditor] = useState(false);
+  // A press that starts inside the sheet and ends on the backdrop (for
+  // example while selecting text or a date with the mouse) fires a click
+  // whose target is the backdrop. Close only when the press both started
+  // and ended on the backdrop itself.
+  const backdropDownRef = useRef(false);
+  const backdropUpRef = useRef(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [billingNotice, setBillingNotice] = useState<"success" | "cancelled" | null>(null);
   // One-shot handoff from a planner screen to the AI consultation: the
@@ -160,6 +167,8 @@ export default function Home() {
   // Lock the page behind the edit sheet and move focus into it, so Escape and
   // screen readers land inside the dialog instead of the page below.
   useEffect(() => {
+    backdropDownRef.current = false;
+    backdropUpRef.current = false;
     if (!showBirthEditor) return;
     const previousOverflow = document.body.style.overflow;
     const previousRootOverflow = document.documentElement.style.overflow;
@@ -297,11 +306,15 @@ export default function Home() {
 
   // Planner screens own the full viewport: no chart action strip or lagna
   // banner stacked above the daily content. Legacy Today sub-tabs keep them.
-  const hideChartChrome =
-    route.workspace === "calendar" ||
-    route.workspace === "goals" ||
-    route.workspace === "checkin" ||
-    (route.workspace === "today" && route.subTab === "planner");
+  const plannerSection: "today" | "calendar" | "goals" | "checkin" | null =
+    route.workspace === "today"
+      ? route.subTab === "planner"
+        ? "today"
+        : null
+      : route.workspace === "calendar" || route.workspace === "goals" || route.workspace === "checkin"
+        ? route.workspace
+        : null;
+  const hideChartChrome = plannerSection !== null;
 
   const handlePrintCheena = () => {
     if (typeof window !== "undefined") {
@@ -334,6 +347,9 @@ export default function Home() {
       <main id="main-content" tabIndex={-1} className="app-main fade-up">
         {/* Shown by CSS only while a returning visitor's saved chart restores. */}
         <div className="app-restore-skeleton" aria-hidden="true" />
+        {plannerSection && (
+          <PlannerNav active={plannerSection} onChange={handleWorkspaceChange} />
+        )}
         {chartData && !hideChartChrome && (
           <ActiveNativeBar
             birthData={birthData}
@@ -404,8 +420,19 @@ export default function Home() {
             aria-modal="true"
             aria-labelledby="birth-editor-title"
             aria-describedby="birth-editor-desc"
+            onPointerDown={(e) => {
+              backdropDownRef.current = e.target === e.currentTarget;
+              backdropUpRef.current = false;
+            }}
+            onPointerUp={(e) => {
+              backdropUpRef.current = e.target === e.currentTarget;
+            }}
             onClick={(e) => {
-              if (e.target === e.currentTarget) setShowBirthEditor(false);
+              const cleanBackdropPress =
+                e.target === e.currentTarget && backdropDownRef.current && backdropUpRef.current;
+              backdropDownRef.current = false;
+              backdropUpRef.current = false;
+              if (cleanBackdropPress) setShowBirthEditor(false);
             }}
           >
             <div className="birth-editor-sheet" id="birth-editor-sheet" tabIndex={-1}>
@@ -539,42 +566,21 @@ export default function Home() {
           (chartData ? (
             <PlannerCalendar birthData={birthData} hasChart onAsk={handlePlannerAsk} />
           ) : (
-            <ChartRequiredState
-              onCreateChart={() => handleWorkspaceChange("kundali")}
-              description={
-                isNe
-                  ? "महिनाभरका दैनिक अंक हेर्न पहिले आफ्नो कुण्डली बनाउनुहोस्।"
-                  : "Cast your chart first to see your scored month calendar."
-              }
-            />
+            <PlannerPreview kind="calendar" onCreateChart={() => handleWorkspaceChange("kundali")} />
           ))}
 
         {route.workspace === "goals" &&
           (chartData ? (
             <PlannerGoals birthData={birthData} hasChart onAsk={handlePlannerAsk} />
           ) : (
-            <ChartRequiredState
-              onCreateChart={() => handleWorkspaceChange("kundali")}
-              description={
-                isNe
-                  ? "सहयोगी समय हेर्न पहिले आफ्नो कुण्डली बनाउनुहोस्।"
-                  : "Cast your chart first so goal periods can be computed from it."
-              }
-            />
+            <PlannerPreview kind="goals" onCreateChart={() => handleWorkspaceChange("kundali")} />
           ))}
 
         {route.workspace === "checkin" &&
           (chartData ? (
             <PlannerCheckin birthData={birthData} hasChart />
           ) : (
-            <ChartRequiredState
-              onCreateChart={() => handleWorkspaceChange("kundali")}
-              description={
-                isNe
-                  ? "दैनिक अंकसँगै टिपोट हेर्न पहिले आफ्नो कुण्डली बनाउनुहोस्।"
-                  : "Cast your chart first to compare check-ins with your daily score."
-              }
-            />
+            <PlannerPreview kind="checkin" onCreateChart={() => handleWorkspaceChange("kundali")} />
           ))}
 
         {route.workspace === "kundali" && !chartData && (
@@ -754,45 +760,24 @@ export default function Home() {
         </div>
       )}
 
-      <footer
-        className="no-print app-footer"
-        style={{
-          padding: "16px var(--space-6)",
-          borderTop: "1px solid var(--border-subtle)",
-          textAlign: "center",
-          fontSize: "var(--type-micro)",
-          color: "var(--text-low)",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "var(--space-3)",
-        }}
-      >
-        <div>Mero Nakshatra · Swiss Ephemeris (pyswisseph) · BPHS Classical RAG</div>
-        <div style={{ display: "flex", gap: "var(--space-4)", alignItems: "center" }}>
-          <span>{isNe ? "अयनांश" : "Ayanamsa"}: {footerAyanamsa}</span>
-          <span>·</span>
+      <footer className="no-print app-footer">
+        <div className="app-footer-brand">
+          <span>Mero Nakshatra</span>
+          <span className="app-footer-sep" aria-hidden="true">·</span>
+          <span>Swiss Ephemeris</span>
+          <span className="app-footer-sep" aria-hidden="true">·</span>
+          <span>
+            {isNe ? "अयनांश" : "Ayanamsa"} {footerAyanamsa}
+          </span>
+          <span className="app-footer-sep" aria-hidden="true">·</span>
           <span>{footerHouseSystem}</span>
-          <button
-            onClick={() => setLegalModalOpen(true)}
-            style={{
-              background: "transparent",
-              border: "none",
-              color: "var(--gold-bright)",
-              cursor: "pointer",
-              fontSize: "var(--type-micro)",
-              textDecoration: "underline",
-            }}
-          >
+        </div>
+        <div className="app-footer-links">
+          <button type="button" onClick={() => setLegalModalOpen(true)}>
             {isNe ? "इजाजतपत्र र कानुनी" : "Licensing & Legal"}
           </button>
-          <Link href="/privacy" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>
-            {isNe ? "गोपनीयता" : "Privacy"}
-          </Link>
-          <Link href="/terms" style={{ color: "var(--gold-bright)", textDecoration: "underline" }}>
-            {isNe ? "सर्तहरू" : "Terms"}
-          </Link>
+          <Link href="/privacy">{isNe ? "गोपनीयता" : "Privacy"}</Link>
+          <Link href="/terms">{isNe ? "सर्तहरू" : "Terms"}</Link>
         </div>
       </footer>
     </div>

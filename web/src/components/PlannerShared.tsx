@@ -8,7 +8,6 @@ import {
   Clock3,
   Compass,
   MessageCircle,
-  Minus,
   ShieldAlert,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
@@ -355,11 +354,51 @@ export const PlannerError: React.FC<{ message: string; onRetry?: () => void; ret
   </div>
 );
 
+/**
+ * Layout-shaped skeletons: each one mirrors the block it replaces, so the
+ * page keeps its shape while data loads and nothing jumps when it arrives.
+ */
 export const DaySkeleton: React.FC<{ label: string }> = ({ label }) => (
-  <div className="planner-skeleton" style={{ minHeight: 220, padding: 20 }} role="status" aria-live="polite">
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--text-mid)", fontSize: "0.9rem" }}>
-      <Minus size={16} aria-hidden="true" />
-      {label}
-    </span>
+  <div className="planner-card planner-skeleton-card" role="status" aria-live="polite">
+    <span className="planner-visually-hidden">{label}</span>
+    <div className="planner-skeleton-row" aria-hidden="true">
+      <span className="skeleton planner-skeleton-ring" />
+      <div className="planner-skeleton-lines">
+        <span className="skeleton planner-skeleton-line is-short" />
+        <span className="skeleton planner-skeleton-line" />
+        <span className="skeleton planner-skeleton-line is-medium" />
+      </div>
+    </div>
+    <div className="planner-skeleton-lines" aria-hidden="true">
+      <span className="skeleton planner-skeleton-line is-medium" />
+      <span className="skeleton planner-skeleton-line" />
+    </div>
+  </div>
+);
+
+export const CalendarSkeleton: React.FC<{ label: string }> = ({ label }) => (
+  <div className="planner-skeleton-calendar" role="status" aria-live="polite">
+    <span className="planner-visually-hidden">{label}</span>
+    <div className="planner-skeleton-week" aria-hidden="true">
+      {Array.from({ length: 7 }).map((_, i) => (
+        <span key={i} className="skeleton planner-skeleton-line is-short" />
+      ))}
+    </div>
+    <div className="planner-skeleton-grid" aria-hidden="true">
+      {Array.from({ length: 35 }).map((_, i) => (
+        <span key={i} className="skeleton planner-skeleton-cell" />
+      ))}
+    </div>
+  </div>
+);
+
+export const ChartSkeleton: React.FC<{ label: string }> = ({ label }) => (
+  <div className="planner-skeleton-chart" role="status" aria-live="polite">
+    <span className="planner-visually-hidden">{label}</span>
+    <div className="planner-skeleton-bars" aria-hidden="true">
+      {[44, 58, 36, 70, 52, 64, 48, 76, 60, 42, 68, 54, 72, 46].map((h, i) => (
+        <span key={i} className="skeleton planner-skeleton-bar" style={{ height: `${h}%` }} />
+      ))}
+    </div>
   </div>
 );

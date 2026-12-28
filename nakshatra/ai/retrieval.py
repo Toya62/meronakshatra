@@ -33,19 +33,44 @@ IDF_FLOOR = 0.1
 # Task 13 step 7: relevance floor. A retrieved chunk enters RRF fusion
 # only through a channel where it clears that channel's floor: BM25 score
 # >= DEFAULT_BM25_FLOOR, or dense cosine similarity >= DEFAULT_DENSE_FLOOR.
-# The BM25 number is calibrated on the step-1 eval set against the
-# production index (6,690 chunks): every top-5 BM25 score of the 6 golden
-# retrieval queries (tests/test_ai_eval.py) and the 4 classical queries
-# (tests/test_classical_rag_consultation.py) is >= 12.62, so the floor
-# drops none of them, while 5 of 8 off-topic probe queries return nothing
-# at all and the other 3 keep only their single best chunk (from 5).
-# The dense floor is calibrated for intfloat/multilingual-e5-base on the
-# 7,147-chunk production index: e5 cosine scores sit in [0.79, 0.87];
-# off-topic nonsense queries top out at 0.8154-0.8360 while on-topic
-# queries reach 0.8489-0.8616, so 0.837 filters nonsense dense hits
-# while keeping relevant passages (and BM25 floor 12.0 handles exact terms).
+# The BM25 floor 12.0 was calibrated on the 7,147-chunk index: every
+# top-5 BM25 score of the 6 golden retrieval queries
+# (tests/test_golden_eval.py) and the 4 classical queries
+# (tests/test_classical_rag_consultation.py) is >= 12.62. BM25 scores
+# grow with corpus size, so on the 15,414-chunk index (seven public-domain
+# works added 2026-12-27) two off-topic probes whose generic words occur
+# in remedy recipes reach 14.2-16.3 while their dense scores stay below
+# the dense floor. When the dense channel is active and finds no chunk at
+# or above its floor, lexical hits therefore need to cover at least half
+# of the query's content tokens (_content_query_tokens), which rejects
+# those collisions while keeping strong lexical matches such as
+# single-term queries. The 10 calibration queries keep dense hits at or
+# above the floor (top-1 0.8379-0.8810) and keep all top-5 BM25 scores
+# >= 14.05.
+# The dense floor is calibrated for intfloat/multilingual-e5-base: e5
+# cosine scores sit in [0.79, 0.90]; on the 15,414-chunk index the 8
+# off-topic probes top out at 0.8335 while the 10 calibration queries
+# reach 0.8379-0.8810, so 0.837 filters nonsense dense hits while keeping
+# relevant passages (and BM25 floor 12.0 handles exact terms).
 DEFAULT_BM25_FLOOR = 12.0
 DEFAULT_DENSE_FLOOR = 0.837
+
+# Grammatical words and question fillers ignored when a lexical-only hit
+# must prove it covers the query (see HybridRetriever.search). Astrology
+# and Sanskrit terms are never listed here.
+_QUERY_STOPWORDS = frozenset(
+    """
+    a about above after again against all also am an and any are as at be
+    because been before being below between both but by can could did do
+    does doing down during each explain few for from further give had has
+    have having he her here hers him his how i if in into is it its itself
+    just me mean more most my myself no nor not now of off on once only or
+    other our ours out over own please same say she should so some such
+    tell than that the their theirs them then there these they this those
+    through to too under until up very was we were what when where which
+    while who whom why will with would you your yours
+    """.split()
+)
 
 # Absolute BM25 scores scale with corpus size (idf grows with log N), so
 # a floor calibrated on the 6,690-chunk production index is meaningless
@@ -62,6 +87,11 @@ def tokenize(text: str) -> list[str]:
     """Tokenize for BM25: lowercase alphanumeric + Devanagari, ordinals stripped."""
     tokens = re.findall(r"[\u0900-\u097Fa-z0-9]+", text.lower())
     return [re.sub(r"(?<=\d)(st|nd|rd|th)$", "", token) for token in tokens]
+
+
+def _content_query_tokens(query: str) -> set[str]:
+    """Query tokens that carry meaning (stopwords removed)."""
+    return {token for token in tokenize(query) if token not in _QUERY_STOPWORDS}
 
 
 class BM25Index:
@@ -97,6 +127,10 @@ class BM25Index:
             for index in order[:top_k]
             if scores[int(index)] > 0
         ]
+
+    def matched_token_count(self, index: int, tokens: set[str]) -> int:
+        """How many of ``tokens`` occur in chunk ``index``."""
+        return len(tokens.intersection(self._tokenized[index]))
 
 
 class ConceptMap:
@@ -457,6 +491,46 @@ class ConceptMap:
                 "Yogas",
             ],
         ),
+        "learning": (
+            [
+                "how to read",
+                "how to predict",
+                "learn astrology",
+                "learn vedic",
+                "learn jyotish",
+                "beginner",
+                "beginners",
+                "where to start",
+                "where do i start",
+                "first reading",
+                "read my chart",
+                "interpret my chart",
+                "teach me",
+                "basic reading",
+                "reading method",
+                "start learning",
+                "सिक्न",
+                "सिकाउनु",
+                "कसरी पढ्ने",
+                "कसरी भविष्यवाणी",
+                "ज्योतिष सिक",
+                "सुरु",
+                "नयाँ",
+            ],
+            [
+                "Lagna",
+                "Ascendant",
+                "Lagna lord",
+                "Moon",
+                "Nakshatra",
+                "Dasha",
+                "Yogas",
+                "effects of",
+                "results of",
+                "house",
+                "planet",
+            ],
+        ),
     }
 
     def expand(self, query: str) -> str:
@@ -766,13 +840,28 @@ class HybridRetriever:
                 intent_value = ""
         apply_chart_filter = bool(house_map) and intent_value != "conceptual"
 
-        rankings: list[list[int]] = []
-
         # The relevance floor engages only at production scale (see
         # MIN_CHUNKS_FOR_FLOOR): absolute BM25 scores are not comparable
         # across corpus sizes, so on a small index every chunk is kept,
         # exactly as before this step.
         floor_on = len(self._chunks) >= MIN_CHUNKS_FOR_FLOOR
+
+        # Dense (embedding) ranking, mapped by chunk index (Task 13
+        # step 7): dense hits used to be keyed by the chunk's serialized
+        # dump, so duplicate identical chunks collapsed to one index and
+        # a hit could return the wrong duplicate. Only chunks clearing
+        # the dense cosine floor enter fusion when the floor is on.
+        dense_order: list[int] = []
+        if self._embedder is not None:
+            dense_hits = self._store.search_with_indices(
+                self._embedder.embed_query(expanded),
+                top_k=min(len(self._chunks), top_k * 3),
+            )
+            dense_order = [
+                index
+                for index, result in dense_hits
+                if not floor_on or result.score >= self._dense_floor
+            ]
 
         # Lexical (BM25) ranking: only chunks clearing the BM25 floor
         # enter fusion when the floor is on; otherwise every chunk with
@@ -784,23 +873,24 @@ class HybridRetriever:
             if bm25_scores[int(index)] > 0
             and (not floor_on or bm25_scores[int(index)] >= self._bm25_floor)
         ]
-        rankings.append(lexical_order)
 
-        # Dense (embedding) ranking, mapped by chunk index (Task 13
-        # step 7): dense hits used to be keyed by the chunk's serialized
-        # dump, so duplicate identical chunks collapsed to one index and
-        # a hit could return the wrong duplicate. Only chunks clearing
-        # the dense cosine floor enter fusion when the floor is on.
+        # Lexical-only confirmation: when an embedder is active but no
+        # chunk clears the dense floor, the semantic channel gives no
+        # support for the query (off-topic probes stay below 0.837, on-topic
+        # queries reach above it). A lexical hit is then admitted only if
+        # it covers at least half of the query's content tokens, so one- or
+        # two-word collisions cannot bypass the semantic gate.
+        if floor_on and self._embedder is not None and not dense_order:
+            content = _content_query_tokens(query)
+            if content:
+                lexical_order = [
+                    index
+                    for index in lexical_order
+                    if 2 * self._bm25.matched_token_count(index, content) >= len(content)
+                ]
+
+        rankings: list[list[int]] = [lexical_order]
         if self._embedder is not None:
-            dense_hits = self._store.search_with_indices(
-                self._embedder.embed_query(expanded),
-                top_k=min(len(self._chunks), top_k * 3),
-            )
-            dense_order = [
-                index
-                for index, result in dense_hits
-                if not floor_on or result.score >= self._dense_floor
-            ]
             rankings.append(dense_order)
 
         # Reciprocal Rank Fusion

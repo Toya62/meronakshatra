@@ -23,6 +23,7 @@ No live LLM calls in this file.
 import re
 
 from nakshatra.ai.corpus import CorpusChunk
+from nakshatra.ai.prompts import BEGINNER_COACH_EN, BEGINNER_COACH_NE
 from nakshatra.ai.retrieval import SearchResult
 from nakshatra.ai.synthesize import (
     SYSTEM_PROMPT_CAREER,
@@ -74,11 +75,14 @@ class TestNeSystemPromptsAllIntents:
         prompts = {intent: get_system_prompt("ne", intent) for intent in self.ALL_INTENTS}
         # All 7 are distinct objects/strings — none falls back to another's.
         assert len(set(prompts.values())) == 7, "NE prompts must be distinct per intent"
-        # Only the prediction intent itself is the NE prediction prompt.
-        assert prompts[ConsultationIntent.EVENT_PREDICTION] == SYSTEM_PROMPT_NE_PREDICTION
+        # Only the prediction intent itself is the NE prediction prompt (plus the
+        # shared beginner coach block appended to every intent prompt).
+        expected_prediction = SYSTEM_PROMPT_NE_PREDICTION + "\n\n" + BEGINNER_COACH_NE
+        assert prompts[ConsultationIntent.EVENT_PREDICTION] == expected_prediction
         for intent, prompt in prompts.items():
             if intent is not ConsultationIntent.EVENT_PREDICTION:
-                assert prompt != SYSTEM_PROMPT_NE_PREDICTION, intent
+                assert prompt != expected_prediction, intent
+            assert BEGINNER_COACH_NE in prompt, intent
 
     def test_ne_prompts_are_nepali_not_english(self):
         for intent in self.ALL_INTENTS:
@@ -125,14 +129,33 @@ class TestNeSystemPromptsAllIntents:
         assert "[१], [२] सन्दर्भ अङ्क नराख्नुहोस्" in ne
 
     def test_en_prompts_unchanged(self):
-        assert get_system_prompt("en", ConsultationIntent.REMEDIAL) == SYSTEM_PROMPT_REMEDIAL
-        assert get_system_prompt("en", ConsultationIntent.CAREER_FINANCE) == SYSTEM_PROMPT_CAREER
+        # Each intent keeps its own base prompt, with the beginner coach appended.
         assert (
-            get_system_prompt("en", ConsultationIntent.RELATIONSHIP) == SYSTEM_PROMPT_RELATIONSHIP
+            get_system_prompt("en", ConsultationIntent.REMEDIAL)
+            == SYSTEM_PROMPT_REMEDIAL + "\n\n" + BEGINNER_COACH_EN
         )
-        assert get_system_prompt("en", ConsultationIntent.CONCEPTUAL) == SYSTEM_PROMPT_CONCEPTUAL
+        assert (
+            get_system_prompt("en", ConsultationIntent.CAREER_FINANCE)
+            == SYSTEM_PROMPT_CAREER + "\n\n" + BEGINNER_COACH_EN
+        )
+        assert (
+            get_system_prompt("en", ConsultationIntent.RELATIONSHIP)
+            == SYSTEM_PROMPT_RELATIONSHIP + "\n\n" + BEGINNER_COACH_EN
+        )
+        assert (
+            get_system_prompt("en", ConsultationIntent.CONCEPTUAL)
+            == SYSTEM_PROMPT_CONCEPTUAL + "\n\n" + BEGINNER_COACH_EN
+        )
         # Unknown intent string still falls back to the prediction prompt.
-        assert get_system_prompt("ne", "not-an-intent") == SYSTEM_PROMPT_NE_PREDICTION
+        assert (
+            get_system_prompt("ne", "not-an-intent")
+            == SYSTEM_PROMPT_NE_PREDICTION + "\n\n" + BEGINNER_COACH_NE
+        )
+        # The coach teaches a three-step beginner method in both languages.
+        assert "Lagna and the Moon" in BEGINNER_COACH_EN
+        assert "Mahadasha and Antardasha" in BEGINNER_COACH_EN
+        assert "लग्न र चन्द्र" in BEGINNER_COACH_NE
+        assert "महादशा र अन्तर्दशा" in BEGINNER_COACH_NE
 
     def test_ne_system_and_user_prompts_agree_on_sections(self):
         """Every NE system and user prompt must remain non-empty, Devanagari,

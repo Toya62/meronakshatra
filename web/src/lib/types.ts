@@ -836,3 +836,73 @@ export interface RashiFalInput {
   house_system?: string;
 }
 
+export interface ChartInsightSignal {
+  key: string;
+  label_en: string;
+  label_ne: string;
+  value_en: string;
+  value_ne: string;
+  note_en: string;
+  note_ne: string;
+}
+
+export interface ChartInsightDasha {
+  mahadasha: string;
+  mahadasha_ne: string;
+  antardasha: string;
+  antardasha_ne: string;
+  md_end: string;
+  ad_end: string;
+}
+
+export interface ChartInsightYoga {
+  name_en: string;
+  name_ne: string;
+  note_en: string;
+  note_ne: string;
+}
+
+export interface ChartInsight {
+  headline_en: string;
+  headline_ne: string;
+  hook_en: string;
+  hook_ne: string;
+  chapter_en: string;
+  chapter_ne: string;
+  ask_en: string;
+  ask_ne: string;
+  lagna: string;
+  lagna_ne: string;
+  lagna_lord: string;
+  moon_nakshatra: string;
+  moon_nakshatra_ne: string;
+  moon_pada: number;
+  moon_sign: string;
+  moon_sign_ne: string;
+  sun_sign: string;
+  sun_sign_ne: string;
+  dasha: ChartInsightDasha;
+  signals: ChartInsightSignal[];
+  signature_yoga: ChartInsightYoga | null;
+  basis_en: string;
+  basis_ne: string;
+}
+
+export interface RagLibraryWork {
+  work: string;
+  translator: string;
+  license: string;
+  source: string;
+  category: string;
+  chunks: number;
+  verse_chunks: number;
+  paragraph_chunks: number;
+}
+
+export interface RagLibraryData {
+  total_chunks: number;
+  total_works: number;
+  embedding_model: string;
+  works: RagLibraryWork[];
+}
+

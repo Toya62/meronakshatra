@@ -611,6 +611,8 @@ export default function Home() {
             selectedVarga={selectedVarga}
             onVargaChange={handleVargaChange}
             onPrintCheena={handlePrintCheena}
+            onAsk={handlePlannerAsk}
+            onOpenPlanner={() => handleWorkspaceChange("today")}
           />
         )}
 

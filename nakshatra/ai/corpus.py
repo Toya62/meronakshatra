@@ -393,6 +393,7 @@ class WorkMeta(BaseModel):
     translator: str = ""
     license: str = Field(..., description="License of the translation (e.g. 'Public Domain')")
     source: str = ""
+    category: str = Field("", description="Library shelf label, e.g. 'Classical', 'Predictive', 'Astronomy')")
 
 
 class IngestReport(BaseModel):
@@ -405,6 +406,8 @@ class IngestReport(BaseModel):
     paragraph_chunks: int
     translator: str = ""
     license: str
+    source: str = ""
+    category: str = ""
     # Task 13 step 7: per-work OCR cleaning quality (None for reports
     # built before this step). Thresholds unchanged; see OCRReport.
     ocr: OCRReport | None = None
@@ -663,6 +666,8 @@ def ingest_corpus(corpus_dir: str | Path, out_dir: str | Path) -> IngestResult:
                 paragraph_chunks=sum(1 for c in work_chunks if c.tier == "paragraph"),
                 translator=meta.translator,
                 license=meta.license,
+                source=meta.source,
+                category=meta.category,
                 ocr=merge_ocr_reports(work_ocr, work=meta.work),
             )
         )

@@ -4,6 +4,12 @@ Date: 2026-12-07
 Branch: `feat/ai-consultation` (tip `7dd43d25` at check time)
 Index: 7,147 chunks, 11 files, `intfloat/multilingual-e5-base`
 
+> Update (2026-12-27): the index was rebuilt after adding seven public-domain
+> works, so it now holds 15,414 chunks from 18 files. The spot-check numbers
+> below were measured on the earlier 7,147-chunk index and are kept as a
+> historical record. `tests/test_golden_eval.py` is the live reference for the
+> current index.
+
 Method: the committed `index/corpus.jsonl` (7,147 lines) was loaded and run
 through the real `HybridRetriever` from the branch, BM25 channel only
 (`embedder=None`). The dense channel needs the e5 model downloaded, so the
@@ -60,14 +66,28 @@ zero chunks (`[]`), so the floor is engaged.
 | 9 | What business or profession suits my 10th house? | Phaladeepika 11.1, Karma Bhava Definition and Scope of Professional Destiny | yes |
 | 10 | Give me a Lal Kitab remedy for my Saturn placement | Lal Kitab 1.1, General Principles of Lal Kitab Upayas | yes |
 
-## 3. Dense floor calibration (from the branch code)
+## 3. Floor calibration (re-measured on the 15,414-chunk index)
 
-`DEFAULT_DENSE_FLOOR` is 0.837, calibrated on the 7,147-chunk index
-(comment in `nakshatra/ai/retrieval.py`): nonsense tops 0.8154-0.8360,
-on-topic 0.8489-0.8616. The calibration numbers themselves were not
-re-measured here; they are claims in the code comment. The isolated test
-proves the floor mechanism (a chunk at 0.80 cosine is excluded, a chunk
-at 0.90 is admitted, BM25 held at zero overlap).
+Re-measured 2026-12-27 after the seven public-domain works were added
+(real `intfloat/multilingual-e5-base` embedder, real hybrid retriever):
+
+- Dense floor `DEFAULT_DENSE_FLOOR = 0.837` is unchanged. The 8 off-topic
+  probes top out at 0.8335 (all below the floor); the 6 golden retrieval
+  queries and 4 classical retrieval queries reach top-1 0.8379-0.8810 and
+  each has at least one chunk at or above the floor.
+- BM25 floor `DEFAULT_BM25_FLOOR = 12.0` is unchanged. Top-5 BM25 scores
+  for the same 10 on-topic queries are all at least 14.05. BM25 scores
+  grow with corpus size, so on the larger index two off-topic probes
+  ("bread/water/flour" and "car/oil/fix") crossed 12.0.
+- Lexical-only confirmation (new): when the dense channel is active and
+  no chunk clears the dense floor, a BM25 hit enters fusion only if it
+  covers at least half of the query's content tokens (stopwords ignored).
+  All 8 off-topic probes now return nothing; for example the
+  "bread/water/flour" probe covers at most 2 of 6 content tokens.
+- The isolated test `test_fix_s2_dense_floor_isolated` in
+  `tests/test_golden_eval.py` still proves the floor mechanism with fixed
+  cosine scores (0.80 excluded, 0.90 admitted, BM25 held at zero overlap).
+
 
 ## 4. Still open
 

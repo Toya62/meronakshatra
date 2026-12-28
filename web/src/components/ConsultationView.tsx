@@ -28,6 +28,7 @@ import { useAuth } from "@/context/AuthContext";
 import { formatUsageLabel } from "@/lib/authHelpers";
 import { BookOpen, Send, MessageSquare, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity, Copy, Check, RotateCcw, ThumbsUp, ThumbsDown, AlertTriangle, GraduationCap, Baby, Plane, Bell, ChevronDown, Languages } from "lucide-react";
 import { useDialogFocus } from "@/lib/useDialogFocus";
+import { ConsultLibrary } from "@/components/ConsultLibrary";
 
 // Markdown/OpenUI parsing is heavy. Load it only when an assistant answer
 // needs to render, so the consult workspace does not ship it in its first chunk.
@@ -75,10 +76,10 @@ const SAMPLE_QUESTIONS = [
 ];
 
 const INITIAL_TEXT =
-  "Namaste. I am your Mero Nakshatra Vedic Consultant, grounded in classical treatises (Brihat Parashara Hora Shastra, Phaladeepika, Saravali). Ask any astrological question in Nepali or English. Answers follow the page language.";
+  "Namaste. I am your Mero Nakshatra Vedic Consultant, grounded in a classical library (Brihat Parashara Hora Shastra, Brihat Jataka, Phaladeepika, Saravali, Lal Kitab, Surya Siddhanta and more). Ask any astrological question in Nepali or English. New to prediction? Pick a step in the beginner guide below. Answers follow the page language.";
 
 const INITIAL_TEXT_NE =
-  "नमस्ते। म मेरो नक्षत्रको वैदिक ज्योतिषीय परामर्शदाता हुँ, जो बृहत् पराशर होरा शास्त्र, फलदीपिका र सारावली जस्ता शास्त्रीय ग्रन्थमा आधारित छ। अंग्रेजी वा नेपालीमा जुनसुकै ज्योतिषीय प्रश्न सोध्नुहोस्। उत्तर तपाईंले छानेको भाषामा आउँछ।";
+  "नमस्ते। म मेरो नक्षत्रको वैदिक ज्योतिषीय परामर्शदाता हुँ, जो बृहत् पराशर होरा शास्त्र, बृहत् जातक, फलदीपिका, सारावली, लाल किताब, सूर्य सिद्धान्त लगायत शास्त्रीय पुस्तकालयमा आधारित छ। अंग्रेजी वा नेपालीमा जुनसुकै ज्योतिषीय प्रश्न सोध्नुहोस्। भविष्यफल पढ्न नयाँ हुनुहुन्छ? तलको सुरुवाती मार्गबाट कुनै चरण छान्नुहोस्। उत्तर तपाईंले छानेको भाषामा आउँछ।";
 
 const THINKING_STAGES_EN = [
   "Reading your chart...",
@@ -1916,6 +1917,11 @@ export const ConsultationView: React.FC<Props> = ({
           </aside>
         )}
       </div>
+
+      {/* Beginner path and classical library: shown until the reader asks something. */}
+      {!hasUserQuestion && (
+        <ConsultLibrary disabled={loading} onAsk={(q) => handleSend(q)} />
+      )}
 
       {inspectingMessage && (
         <div

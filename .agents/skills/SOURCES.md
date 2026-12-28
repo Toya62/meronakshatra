@@ -44,6 +44,14 @@ Added on 2026-12-26. Commit pins are the source HEAD at copy time.
 | `web-design-guidelines` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) `skills/web-design-guidelines` | `18e8440f8e9eebe072fe1617bf19af957e942a97` | MIT |
 | `frontend-design` | [anthropics/skills](https://github.com/anthropics/skills) `skills/frontend-design` | `719bc4d770751e89b8937629f83a2f87bcdef070` | Apache-2.0 |
 
+## Original project skills (not copied)
+
+These skills were written for this repository. They are not copied from a public repository.
+
+| Skill | Source | License |
+| --- | --- | --- |
+| `vedic-beginner-prediction` | Original for this repository, added on 2026-12-27 | Same as this repository |
+
 ## Why these skills
 
 - Frontend: React 19 and Next.js 16 code patterns, rendering performance, and client bundle size.

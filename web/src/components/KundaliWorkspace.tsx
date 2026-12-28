@@ -23,6 +23,7 @@ import { HouseMatrix } from "@/components/HouseMatrix";
 import { KEY_TERMS, SIGN_LORDS, ZODIAC_ORDER } from "@/lib/beginnerGuide";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { KundaliSnapshot } from "@/components/KundaliSnapshot";
+import { ChartInsightCard } from "@/components/ChartInsightCard";
 
 interface Props {
   subTab: string;
@@ -34,6 +35,8 @@ interface Props {
   selectedVarga: string;
   onVargaChange: (varga: string) => void;
   onPrintCheena: () => void;
+  onAsk: (question: string, context: string) => void;
+  onOpenPlanner: () => void;
 }
 
 const PLANET_ORDER = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"];
@@ -55,6 +58,8 @@ export const KundaliWorkspace: React.FC<Props> = ({
   selectedVarga,
   onVargaChange,
   onPrintCheena,
+  onAsk,
+  onOpenPlanner,
 }) => {
   const { t, lang, num } = useLanguage();
   const { calculateChart } = useChart();
@@ -293,6 +298,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
 
       {chartData && activeSub === "overview" && (
         <div key={activeSub} className="fade-up-soft kundali-overview">
+          <ChartInsightCard birthData={birthData} enabled={!!chartData} onAsk={onAsk} onOpenPlanner={onOpenPlanner} />
           <div className="kundali-overview-bar">
             <p className="kundali-tap-hint">{t.kundali.tapHint}</p>
             <button

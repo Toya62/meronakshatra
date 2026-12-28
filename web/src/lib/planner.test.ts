@@ -29,7 +29,7 @@ import {
   updateGoal,
   upsertCheckin,
 } from "./plannerStore.ts";
-import type { CheckinEntry, PlannerDay, PlannerGoal } from "./plannerTypes.ts";
+import { rhythmCellsForDay, type CheckinEntry, type PlannerDay, type PlannerGoal, type PlannerWindow } from "./plannerTypes.ts";
 
 // Minimal localStorage/sessionStorage double so the persistence helpers run in Node.
 class MemoryStorage {
@@ -305,4 +305,49 @@ test("date formatting is locale-independent in English and Nepali", () => {
   assert.equal(formatShortDate("2027-01-05", "ne"), "५ जनवरी २०२७");
   assert.equal(formatMonthTitle(2026, 12, "en"), "December 2026");
   assert.equal(formatMonthTitle(2026, 12, "ne"), "डिसेम्बर २०२६");
+});
+
+test("rhythm cells follow the computed best and avoid windows hour by hour", () => {
+  const win = (id: string, start: string, end: string): PlannerWindow => ({
+    id,
+    label_en: id,
+    label_ne: id,
+    start,
+    end,
+    basis_en: "",
+    basis_ne: "",
+  });
+  const cells = rhythmCellsForDay(
+    [win("b1", "09:40", "11:20")],
+    [win("a1", "15:30", "17:00")],
+  );
+  assert.equal(cells.length, 24);
+  assert.equal(cells[0].kind, "open");
+  assert.equal(cells[9].kind, "best");
+  assert.equal(cells[10].kind, "best");
+  assert.equal(cells[11].kind, "best");
+  assert.equal(cells[12].kind, "open");
+  assert.equal(cells[15].kind, "avoid");
+  assert.equal(cells[16].kind, "avoid");
+  assert.equal(cells[17].kind, "open");
+  assert.equal(cells.filter((c) => c.kind === "best").length, 3);
+  assert.equal(cells.filter((c) => c.kind === "avoid").length, 2);
+});
+
+test("rhythm cells stay open when no windows exist and best wins an overlap", () => {
+  const open = rhythmCellsForDay([], []);
+  assert.ok(open.every((c) => c.kind === "open"));
+  const mk = (start: string, end: string): PlannerWindow => ({
+    id: start,
+    label_en: "",
+    label_ne: "",
+    start,
+    end,
+    basis_en: "",
+    basis_ne: "",
+  });
+  const overlap = rhythmCellsForDay([mk("10:00", "12:00")], [mk("11:00", "13:00")]);
+  assert.equal(overlap[10].kind, "best");
+  assert.equal(overlap[11].kind, "best");
+  assert.equal(overlap[12].kind, "avoid");
 });

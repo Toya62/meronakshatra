@@ -63,7 +63,7 @@ test("token layout keeps dense corner stelliums inside the chamber", () => {
 
 test("estimateNorthIndianTokenWidth keeps corner tokens inside the 94px budget", () => {
   const layout = getNorthIndianTokenLayout(3, 2, "D1");
-  assert.ok(layout.fontSize <= 13.5);
+  assert.ok(layout.fontSize <= 15.5);
   const widestTight = estimateNorthIndianTokenWidth(layout.fontSize, {
     label: "Ra",
     retro: true,

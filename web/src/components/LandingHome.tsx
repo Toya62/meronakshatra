@@ -38,6 +38,7 @@ export const LandingHome: React.FC<Props> = ({
   const isNe = lang === "ne";
   const [panchanga, setPanchanga] = useState<PanchangaData | null>(null);
   const [panchangaError, setPanchangaError] = useState(false);
+  const [panchangaLoading, setPanchangaLoading] = useState(true);
   const [selectedHouse, setSelectedHouse] = useState<number | null>(null);
   const [sampleOffline, setSampleOffline] = useState(false);
 
@@ -99,6 +100,7 @@ export const LandingHome: React.FC<Props> = ({
     const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
     setPanchangaError(false);
+    setPanchangaLoading(true);
     fetchPanchanga(
       dateStr,
       timeStr,
@@ -107,12 +109,16 @@ export const LandingHome: React.FC<Props> = ({
       panchangaBirth.timezone,
     )
       .then((data) => {
-        if (active) setPanchanga(data);
+        if (active) {
+          setPanchanga(data);
+          setPanchangaLoading(false);
+        }
       })
       .catch(() => {
         if (active) {
           setPanchanga(null);
           setPanchangaError(true);
+          setPanchangaLoading(false);
         }
       });
     return () => {
@@ -167,14 +173,14 @@ export const LandingHome: React.FC<Props> = ({
 
   const indexItems: Array<{ n: string; title: string; desc: string; ws: WorkspaceId }> = isNe
     ? [
-        { n: "01", title: "आज", desc: "नेपाली पात्रो, दैनिक पञ्चाङ्ग, मुहूर्त र राशिफल एकै ठाउँमा।", ws: "today" },
+        { n: "01", title: "दैनिक योजना", desc: "दैनिक योजना, नेपाली पात्रो, पञ्चाङ्ग, मुहूर्त र राशिफल एकै ठाउँमा।", ws: "today" },
         { n: "02", title: "कुण्डली", desc: "D1–D60 वर्ग, षड्बल, भाव चलित, के.पी. कस्प र अष्टकवर्ग।", ws: "kundali" },
         { n: "03", title: "समय र दशा", desc: "विंशोत्तरी, योगिनी र त्रिभागी दशा, गोचर र मितिसहित साढेसाती।", ws: "timing" },
         { n: "04", title: "मिलान", desc: "स्थिति जाँचिएको मङ्गल दोषसहित ३६ गुण अष्टकूट मिलान।", ws: "milan" },
         { n: "05", title: "परामर्श", desc: "तपाईंको ग्रह स्थिति र दशा उद्धृत गर्ने शास्त्र-आधारित उत्तर।", ws: "consult" },
       ]
     : [
-        { n: "01", title: "Today", desc: "Nepali Patro, daily panchanga, muhurta windows and your rashifal in one place.", ws: "today" },
+        { n: "01", title: "Planner", desc: "Daily plan, Nepali Patro, panchanga, muhurta windows and your rashifal in one place.", ws: "today" },
         { n: "02", title: "Kundali", desc: "D1–D60 vargas, Shadbala, Bhava Chalit, KP sub-lords, and Ashtakavarga.", ws: "kundali" },
         { n: "03", title: "Timing", desc: "Vimshottari, Yogini and Tribhagi dashas, live gochar, and dated Sade Sati windows.", ws: "timing" },
         { n: "04", title: "Milan", desc: "36-point Ashtakoota compatibility with placement-verified Kuja dosha checks.", ws: "milan" },
@@ -258,19 +264,10 @@ export const LandingHome: React.FC<Props> = ({
                   type="button"
                   onClick={onLoadSample}
                   disabled={loadingChart}
-                  className="btn-ghost"
-                  style={{
-                    fontSize: "var(--type-micro)",
-                    padding: "2px 8px",
-                    color: "var(--gold-vivid)",
-                    fontWeight: 600,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
-                  }}
+                  className="text-link landing-sample-link"
                 >
                   <span>{isNe ? "नमूना कुण्डली गणना गर्नुहोस्" : "Cast sample chart"}</span>
-                  <ArrowRight size={12} aria-hidden="true" />
+                  <ArrowRight size={13} aria-hidden="true" />
                 </button>
               </div>
               <h2 className="landing-panel-title">
@@ -304,8 +301,18 @@ export const LandingHome: React.FC<Props> = ({
                 </p>
               </div>
             ) : (
-              <div className="chart-placeholder is-loading" role="status" aria-live="polite">
-                <span className="editorial-kicker">{isNe ? "नमूना लोड हुँदैछ" : "Loading sample chart"}</span>
+              <div className="chart-placeholder is-loading" role="status" aria-live="polite" aria-busy="true">
+                <svg className="chart-skeleton-svg" viewBox="0 0 520 520" aria-hidden="true" focusable="false">
+                  <polygon points="260,3 517,260 260,517 3,260" />
+                  <line x1="3" y1="3" x2="517" y2="517" />
+                  <line x1="3" y1="517" x2="517" y2="3" />
+                  <rect className="chart-skeleton-pill" x="196" y="168" width="128" height="26" rx="13" />
+                  <rect className="chart-skeleton-pill" x="70" y="66" width="74" height="18" rx="9" />
+                  <rect className="chart-skeleton-pill" x="376" y="66" width="74" height="18" rx="9" />
+                  <rect className="chart-skeleton-pill" x="70" y="436" width="74" height="18" rx="9" />
+                  <rect className="chart-skeleton-pill" x="376" y="436" width="74" height="18" rx="9" />
+                </svg>
+                <span className="chart-loading-caption">{isNe ? "नमूना कुण्डली तयार हुँदैछ" : "Preparing the sample chart"}</span>
               </div>
             )}
           </div>
@@ -370,14 +377,25 @@ export const LandingHome: React.FC<Props> = ({
                 : "Panchanga is unavailable right now. Try again in a moment."}
             </p>
           ) : (
-            <dl className="panchanga-preview">
+            <dl className="panchanga-preview" aria-busy={panchangaLoading || undefined}>
               {panchangaCells.map((cell) => (
                 <div key={cell.label} className="panchanga-cell">
                   <dt>{cell.label}</dt>
-                  <dd>{cell.value || "Not available"}</dd>
+                  {panchangaLoading ? (
+                    <dd className="panchanga-loading" aria-hidden="true">
+                      <span className="skeleton" />
+                    </dd>
+                  ) : (
+                    <dd>{cell.value || (isNe ? "उपलब्ध छैन" : "Not available")}</dd>
+                  )}
                 </div>
               ))}
             </dl>
+          )}
+          {panchangaLoading && (
+            <span className="sr-only" role="status">
+              {isNe ? "पञ्चाङ्ग लोड हुँदैछ" : "Loading panchanga"}
+            </span>
           )}
 
           <div className="landing-trust">
@@ -408,7 +426,6 @@ export const LandingHome: React.FC<Props> = ({
       <section className="landing-section" aria-label={isNe ? "कार्यक्षेत्रहरू" : "Workspaces"}>
         <div className="landing-section-head">
           <div>
-            <p className="editorial-kicker">{isNe ? "कार्यक्षेत्र" : "The workspace"}</p>
             <h2 className="landing-section-title">
               {isNe ? "पाँच कार्यक्षेत्र, एउटै पूरा अध्ययन।" : "Five workspaces, one complete reading."}
             </h2>
@@ -436,7 +453,6 @@ export const LandingHome: React.FC<Props> = ({
       {/* Method */}
       <section className="landing-method" aria-label={isNe ? "गणना विधि" : "Calculation method"}>
         <div className="landing-method-head">
-          <p className="editorial-kicker">{isNe ? "गणना कसरी हुन्छ" : "How the calculation is made"}</p>
           <h2 className="landing-section-title">
             {isNe ? "जन्म विवरणबाट प्रमाणित कुण्डलीसम्म।" : "From birth data to a verified chart."}
           </h2>
@@ -474,7 +490,6 @@ export const LandingHome: React.FC<Props> = ({
       {/* FAQ */}
       <section className="landing-faq" aria-label={isNe ? "सामान्य प्रश्नहरू" : "Common questions"}>
         <div>
-          <p className="editorial-kicker">{isNe ? "प्रश्नहरू" : "Questions"}</p>
           <h2 className="landing-section-title">
             {isNe ? "सामान्य जिज्ञासाहरू" : "Common questions"}
           </h2>

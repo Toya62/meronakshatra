@@ -1002,13 +1002,14 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                 <div className="birth-conversion-line tabular-nums">
                   {calendarSystem === "bikram" ? (
                     <span className="tabular-nums">
-                      {bsYear}-{String(bsMonth).padStart(2, "0")}-{String(bsDay).padStart(2, "0")} {L("BS", "वि.सं.")} →{" "}
+                      {bsYear}-{String(bsMonth).padStart(2, "0")}-{String(bsDay).padStart(2, "0")} {L("BS", "वि.सं.")}{" "}
+                      {L("equals", "बराबर")}{" "}
                       <strong style={{ color: "var(--gold-bright)" }}>{adFormatted}</strong>
                     </span>
                   ) : (
                     bsDateInfo && (
                       <span className="tabular-nums">
-                        {adFormatted} →{" "}
+                        {adFormatted} {L("equals", "बराबर")}{" "}
                         <strong style={{ color: "var(--gold-bright)" }}>{bsFormatted}</strong>
                       </span>
                     )

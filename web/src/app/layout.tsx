@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, Marcellus, JetBrains_Mono, Noto_Sans_Devanagari } from "next/font/google";
-import { Starfield } from "@/components/Starfield";
 import "./globals.css";
 import "./patrika.css";
 import "./shell-extra.css";
@@ -10,6 +9,7 @@ import "./birth-extra.css";
 import "./consult-extra.css";
 import "./redesign.css";
 import "./planner.css";
+import "./premium.css";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -128,7 +128,6 @@ export default function RootLayout({
         />
       </head>
       <body suppressHydrationWarning>
-        <Starfield />
         {children}
       </body>
     </html>

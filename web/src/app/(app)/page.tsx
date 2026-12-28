@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { createPortal } from "react-dom";
@@ -102,6 +102,12 @@ export default function Home() {
     setLegalModalOpen(false),
   );
   const [showBirthEditor, setShowBirthEditor] = useState(false);
+  // A press that starts inside the sheet and ends on the backdrop (for
+  // example while selecting text or a date with the mouse) fires a click
+  // whose target is the backdrop. Close only when the press both started
+  // and ended on the backdrop itself.
+  const backdropDownRef = useRef(false);
+  const backdropUpRef = useRef(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [billingNotice, setBillingNotice] = useState<"success" | "cancelled" | null>(null);
   // One-shot handoff from a planner screen to the AI consultation: the
@@ -161,6 +167,8 @@ export default function Home() {
   // Lock the page behind the edit sheet and move focus into it, so Escape and
   // screen readers land inside the dialog instead of the page below.
   useEffect(() => {
+    backdropDownRef.current = false;
+    backdropUpRef.current = false;
     if (!showBirthEditor) return;
     const previousOverflow = document.body.style.overflow;
     const previousRootOverflow = document.documentElement.style.overflow;
@@ -412,8 +420,19 @@ export default function Home() {
             aria-modal="true"
             aria-labelledby="birth-editor-title"
             aria-describedby="birth-editor-desc"
+            onPointerDown={(e) => {
+              backdropDownRef.current = e.target === e.currentTarget;
+              backdropUpRef.current = false;
+            }}
+            onPointerUp={(e) => {
+              backdropUpRef.current = e.target === e.currentTarget;
+            }}
             onClick={(e) => {
-              if (e.target === e.currentTarget) setShowBirthEditor(false);
+              const cleanBackdropPress =
+                e.target === e.currentTarget && backdropDownRef.current && backdropUpRef.current;
+              backdropDownRef.current = false;
+              backdropUpRef.current = false;
+              if (cleanBackdropPress) setShowBirthEditor(false);
             }}
           >
             <div className="birth-editor-sheet" id="birth-editor-sheet" tabIndex={-1}>

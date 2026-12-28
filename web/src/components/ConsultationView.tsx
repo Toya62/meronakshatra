@@ -1434,9 +1434,10 @@ export const ConsultationView: React.FC<Props> = ({
         className="card consult-thread"
         style={{
           position: "relative",
-          // Tall enough to fill the viewport instead of leaving half the
-          // page blank below a short conversation.
-          minHeight: "min(52vh, 520px)",
+          // Once a conversation starts, keep the panel tall enough to show
+          // several messages. Before the first question it hugs the greeting
+          // so the input stays near the top of the page.
+          minHeight: hasUserQuestion ? "min(52vh, 520px)" : "auto",
           maxHeight: "min(66vh, 680px)",
           overflowY: "auto",
           padding: "var(--space-5)",

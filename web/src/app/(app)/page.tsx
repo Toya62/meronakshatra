@@ -315,6 +315,10 @@ export default function Home() {
         ? route.workspace
         : null;
   const hideChartChrome = plannerSection !== null;
+  // The signed-out Kundali route is the home page. Nothing in the primary
+  // navigation should look selected there.
+  const landingVisible = route.workspace === "kundali" && !chartData;
+  const navActiveWorkspace = landingVisible ? undefined : route.workspace;
 
   const handlePrintCheena = () => {
     if (typeof window !== "undefined") {
@@ -335,7 +339,7 @@ export default function Home() {
       </a>
       <Navbar
         apiStatus={apiStatus}
-        activeWorkspace={route.workspace}
+        activeWorkspace={navActiveWorkspace}
         onWorkspaceChange={handleWorkspaceChange}
         onOpenCommandPalette={() => setPaletteOpen(true)}
         onGoHome={() => {
@@ -652,7 +656,7 @@ export default function Home() {
       </main>
 
       <BottomNav
-        activeWorkspace={route.workspace}
+        activeWorkspace={navActiveWorkspace}
         onWorkspaceChange={handleWorkspaceChange}
       />
 

@@ -6,7 +6,8 @@ import { useLanguage } from "@/context/LanguageContext";
 import type { WorkspaceId } from "@/lib/workspaceRouting";
 
 interface Props {
-  activeWorkspace: WorkspaceId;
+  /** Omit on the landing page so no workspace looks selected. */
+  activeWorkspace?: WorkspaceId;
   onWorkspaceChange: (workspace: WorkspaceId) => void;
 }
 
@@ -40,7 +41,7 @@ export const BottomNav: React.FC<Props> = ({ activeWorkspace, onWorkspaceChange 
       aria-label={isNe ? "तल्लो नेभिगेसन" : "Mobile bottom navigation"}
     >
       {items.map(({ id, sections, label, Icon }) => {
-        const isActive = sections.includes(activeWorkspace);
+        const isActive = activeWorkspace ? sections.includes(activeWorkspace) : false;
         return (
           <button
             key={id}

@@ -21,7 +21,6 @@ import { BhavaChalitView } from "@/components/BhavaChalitView";
 import { HouseSidebar, PlanetSidebar } from "@/components/HouseSidebar";
 import { HouseMatrix } from "@/components/HouseMatrix";
 import { KEY_TERMS, SIGN_LORDS, ZODIAC_ORDER } from "@/lib/beginnerGuide";
-import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { KundaliSnapshot } from "@/components/KundaliSnapshot";
 import { ChartInsightCard } from "@/components/ChartInsightCard";
 
@@ -274,7 +273,6 @@ export const KundaliWorkspace: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      <WorkspaceHeader workspace="kundali" subTab={activeSub} compact />
       <div className="workspace-tabs-shell">
         <WorkspaceTabs
           tabs={tabs}

@@ -29,6 +29,9 @@ import { formatUsageLabel } from "@/lib/authHelpers";
 import { BookOpen, Send, MessageSquare, User, Bot, HelpCircle, ShieldCheck, X, Compass, Square, ArrowDown, Layers, Crown, Heart, Gem, Sun, Activity, Copy, Check, RotateCcw, ThumbsUp, ThumbsDown, AlertTriangle, GraduationCap, Baby, Plane, Bell, ChevronDown, Languages } from "lucide-react";
 import { useDialogFocus } from "@/lib/useDialogFocus";
 import { ConsultLibrary } from "@/components/ConsultLibrary";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 
 // Markdown/OpenUI parsing is heavy. Load it only when an assistant answer
 // needs to render, so the consult workspace does not ship it in its first chunk.
@@ -269,41 +272,27 @@ const ConsultComposer: React.FC<ComposerProps> = ({
           aria-label={isNe ? "ज्योतिषीय परामर्श प्रश्न" : "Astrological consultation question"}
         />
         {loading ? (
-          <button
+          <Button
             type="button"
+            variant="danger"
             onClick={onStop}
-            className="btn-danger"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: "0 18px",
-              height: "44px",
-              borderRadius: "var(--radius-md)",
-              background: "rgba(239, 68, 68, 0.15)",
-              border: "1px solid rgba(239, 68, 68, 0.4)",
-              color: "var(--rose, #f87171)",
-              cursor: "pointer",
-              fontWeight: 600,
-              fontSize: "var(--type-small)",
-              flexShrink: 0,
-            }}
+            className="consult-composer-btn"
             aria-label={stopLabel}
             title={stopLabel}
           >
             <Square size={13} fill="currentColor" aria-hidden="true" />
             <span>{stopLabel}</span>
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
             type="submit"
+            variant="primary"
             disabled={!value.trim()}
-            className="btn-primary"
-            style={{ height: "44px", padding: "0 18px", flexShrink: 0 }}
+            className="consult-composer-btn consult-composer-send"
             aria-label={sendLabel}
           >
             <Send size={16} aria-hidden="true" />
-          </button>
+          </Button>
         )}
       </div>
       <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", lineHeight: 1.5 }}>
@@ -853,101 +842,83 @@ export const ConsultationView: React.FC<Props> = ({
 
   return (
     <div className="consult-page" style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: "1180px", margin: "0 auto", width: "100%", minWidth: 0 }}>
-      {/* Consultation Header Banner */}
-      <div className="card consult-header-card" style={{ padding: "var(--space-4) var(--space-5)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)" }}>
-        <div>
-          <h2 style={{ fontSize: "var(--type-heading)", fontWeight: 700, display: "flex", alignItems: "center", gap: "var(--space-2)", color: "var(--text-high)" }}>
-            <BookOpen size={18} color="var(--gold-vivid)" aria-hidden="true" />
-            {t.consultation.title}
-          </h2>
-          <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
-            {t.consultation.subtitle}
-          </p>
-          <p style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", marginTop: "4px", maxWidth: "62ch", lineHeight: 1.5 }}>
-            {t.consultation.disclaimer}{" "}
-            {isNe
-              ? "यो चिकित्सकीय, कानुनी वा आर्थिक सल्लाहको विकल्प होइन।"
-              : "This is not a substitute for medical, legal, or financial advice."}
-          </p>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", flexWrap: "wrap" }}>
-          {/* Privacy badge */}
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--type-micro)", color: "var(--cyan-vivid)", background: "var(--cyan-dim)", padding: "3px 8px", borderRadius: "var(--radius-sm)", border: "1px solid rgba(56, 189, 248, 0.25)" }}>
-            <ShieldCheck size={13} aria-hidden="true" />
+      {/* Slim utility bar: privacy, language, session and chat toggles. */}
+      <div className="consult-toolbar">
+        <div className="consult-toolbar-info">
+          <Badge tone="info">
+            <ShieldCheck size={12} aria-hidden="true" />
             <span>{lang === "ne" ? "कुराकानी यहीँ यन्त्रमा सुरक्षित" : "Chat saved on this device"}</span>
-          </div>
-
+          </Badge>
+          <span className="consult-language-note">
+            <Languages size={13} aria-hidden="true" />
+            <span>
+              {isNe ? (
+                <><strong>भाषा:</strong> उत्तर तपाईंले छानेको भाषामा आउँछ: नेपाली वा अंग्रेजी।</>
+              ) : (
+                <><strong>Language:</strong> Answers follow the page language: English or Nepali.</>
+              )}
+            </span>
+          </span>
+          {sessionId && (
+            <Badge
+              tone="neutral"
+              className="consult-session"
+              title={isNe ? `सत्र आईडी: ${sessionId}` : `Session ID: ${sessionId}`}
+            >
+              <Activity size={12} aria-hidden="true" />
+              <span>{isNe ? "सत्र सक्रिय" : "Session active"}</span>
+              <code>#{sessionId.slice(0, 8)}</code>
+            </Badge>
+          )}
+        </div>
+        <div className="consult-toolbar-actions">
           {messages.length > 1 && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={handleClearChat}
-              className="chip"
-              style={{ fontSize: "var(--type-micro)" }}
               aria-label={isNe ? "परामर्श कुराकानी सफा गर्नुहोस्" : "Reset consultation chat history"}
             >
-              {lang === "ne" ? "नयाँ कुराकानी" : "Reset Chat"}
-            </button>
+              <RotateCcw size={13} aria-hidden="true" />
+              <span>{lang === "ne" ? "नयाँ कुराकानी" : "Reset chat"}</span>
+            </Button>
           )}
-
           {birth && (
-            <button
-              type="button"
+            <Button
+              variant={includeChart ? "soft" : "ghost"}
+              size="sm"
               onClick={() => setIncludeChart(!includeChart)}
-              className={`chip${includeChart ? " active" : ""}`}
               aria-pressed={includeChart}
               aria-label={lang === "ne" ? "कुण्डली सन्दर्भ सक्रिय वा बन्द गर्नुहोस्" : "Toggle natal chart context"}
             >
-              <Compass size={13} color={includeChart ? "var(--gold-vivid)" : "var(--text-mid)"} aria-hidden="true" />
-              <span>{lang === "ne" ? `कुण्डली सन्दर्भ: ${includeChart ? "सक्रिय" : "बन्द"}` : `Chart Context: ${includeChart ? "Active" : "Off"}`}</span>
-            </button>
+              <Compass size={13} aria-hidden="true" />
+              <span>{lang === "ne" ? `कुण्डली सन्दर्भ: ${includeChart ? "सक्रिय" : "बन्द"}` : `Chart context: ${includeChart ? "Active" : "Off"}`}</span>
+            </Button>
           )}
-
-          <button
-            type="button"
+          <Button
+            variant={uiMode === "openui" ? "soft" : "ghost"}
+            size="sm"
             onClick={() => setUiMode(uiMode === "openui" ? "markdown" : "openui")}
-            className={`chip${uiMode === "openui" ? " active" : ""}`}
             aria-pressed={uiMode === "openui"}
             aria-label={isNe ? "इन्टरयाक्टिभ कार्ड सक्रिय वा बन्द गर्नुहोस्" : "Toggle OpenUI Interactive Cards"}
           >
-            <Layers size={13} color={uiMode === "openui" ? "var(--gold-vivid)" : "var(--text-mid)"} aria-hidden="true" />
+            <Layers size={13} aria-hidden="true" />
             <span>
               {uiMode === "openui"
                 ? (lang === "ne" ? "इन्टरयाक्टिभ कार्ड: सक्रिय" : "Interactive UI: On")
-                : (lang === "ne" ? "सादा पाठ मोड" : "Text Mode")}
+                : (lang === "ne" ? "सादा पाठ मोड" : "Text mode")}
             </span>
-          </button>
+          </Button>
         </div>
-      </div>
-
-      {/* Language note + session state: both always visible, even before a chart. */}
-      <div className="consult-meta-bar">
-        <span className="consult-language-note">
-          <Languages size={13} aria-hidden="true" />
-          <span>
-            {isNe ? (
-              <><strong>भाषा:</strong> उत्तर तपाईंले छानेको भाषामा आउँछ: नेपाली वा अंग्रेजी।</>
-            ) : (
-              <><strong>Language:</strong> Answers follow the page language: English or Nepali.</>
-            )}
-          </span>
-        </span>
-        {sessionId && (
-          <span
-            className="consult-session-chip"
-            title={isNe ? `सत्र आईडी: ${sessionId}` : `Session ID: ${sessionId}`}
-          >
-            <Activity size={12} aria-hidden="true" />
-            <span>{isNe ? "सत्र सक्रिय · यही उपकरणमा सुरक्षित" : "Session active · saved on this device"}</span>
-            <code>#{sessionId.slice(0, 8)}</code>
-          </span>
-        )}
       </div>
 
       {/* Proactive engine alerts, with "new since last visit" state. */}
       {alerts.length > 0 && (
-        <section
-          className="card consult-alert-strip"
+        <Card
+          as="section"
+          padding="sm"
+          tone="gold"
+          className="consult-alert-strip"
           aria-label={isNe ? "सक्रिय ज्योतिषीय सूचनाहरू" : "Proactive astrology alerts"}
           aria-busy={alertsLoading || undefined}
         >
@@ -956,33 +927,29 @@ export const ConsultationView: React.FC<Props> = ({
               <Bell size={14} color="var(--gold-vivid)" aria-hidden="true" />
               <span>{isNe ? "सक्रिय सूचनाहरू" : "Proactive alerts"}</span>
               {newAlertCount > 0 && (
-                <span className="badge badge-gold">
+                <Badge tone="gold">
                   {isNe ? `${newAlertCount} नयाँ` : `${newAlertCount} new`}
-                </span>
+                </Badge>
               )}
             </span>
             <div className="consult-alert-actions">
               {alerts.length > 2 && (
-                <button
-                  type="button"
-                  className="native-btn"
+                <Button
+                  size="sm"
+                  variant="ghost"
                   aria-expanded={alertsExpanded}
                   onClick={() => setAlertsExpanded((v) => !v)}
                 >
                   {alertsExpanded
                     ? isNe ? "कम देखाउनुहोस्" : "Show fewer"
                     : isNe ? `सबै हेर्नुहोस् (${alerts.length})` : `Show all (${alerts.length})`}
-                </button>
+                </Button>
               )}
               {newAlertCount > 0 && (
-                <button
-                  type="button"
-                  className="native-btn native-btn-accent"
-                  onClick={handleMarkAlertsRead}
-                >
+                <Button size="sm" variant="primary" onClick={handleMarkAlertsRead}>
                   <Check size={12} aria-hidden="true" />
                   {isNe ? "पढियो भनी चिन्ह लगाउनुहोस्" : "Mark as read"}
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -994,9 +961,9 @@ export const ConsultationView: React.FC<Props> = ({
                   <div className="consult-alert-item-head">
                     <strong>{alert.title}</strong>
                     {isNew && (
-                      <span className="badge badge-gold">
+                      <Badge tone="gold">
                         {isNe ? "पछिल्लो पटक हेरेपछि नयाँ" : "New since last visit"}
-                      </span>
+                      </Badge>
                     )}
                   </div>
                   <p>{alert.detail}</p>
@@ -1011,24 +978,20 @@ export const ConsultationView: React.FC<Props> = ({
                 : `Last read: ${formatVisitTime(alertState.lastVisit, lang)}`}
             </p>
           )}
-        </section>
+        </Card>
       )}
       {alertsError && alerts.length === 0 && (
-        <div className="consult-alert-error-row" role="status">
+        <Card padding="sm" className="consult-alert-error-row" role="status">
           <span>
             {isNe
               ? "सूचनाहरू अहिले उपलब्ध छैनन्। परामर्श अझै प्रयोग गर्न सकिन्छ।"
               : "Alerts are unavailable right now. The consultation still works."}
           </span>
-          <button
-            type="button"
-            className="native-btn"
-            onClick={() => setAlertsReloadKey((k) => k + 1)}
-          >
+          <Button size="sm" variant="ghost" onClick={() => setAlertsReloadKey((k) => k + 1)}>
             <RotateCcw size={12} aria-hidden="true" />
             {isNe ? "पुनः प्रयास" : "Retry"}
-          </button>
-        </div>
+          </Button>
+        </Card>
       )}
 
       {/* 5-Step Hierarchical Prediction Domain Selector */}
@@ -1358,7 +1321,7 @@ export const ConsultationView: React.FC<Props> = ({
 
       {/* Starter questions: visible until the reader asks something. */}
       {!hasUserQuestion && (
-        <section className="card consult-starters" aria-labelledby="consult-starters-title">
+        <Card as="section" padding="md" className="consult-starters" aria-labelledby="consult-starters-title">
           <div className="consult-starters-head">
             <h3 id="consult-starters-title" className="consult-starters-title">
               <HelpCircle size={14} color="var(--gold-vivid)" aria-hidden="true" />
@@ -1376,9 +1339,10 @@ export const ConsultationView: React.FC<Props> = ({
             aria-label={isNe ? "नमुना प्रश्नहरू" : "Starter questions"}
           >
             {sampleQuestions.map((q, idx) => (
-              <button
+              <Button
                 key={idx}
-                type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => handleSend(q)}
                 disabled={loading}
                 className="consult-starter-chip"
@@ -1386,43 +1350,28 @@ export const ConsultationView: React.FC<Props> = ({
               >
                 <MessageSquare size={13} aria-hidden="true" />
                 <span>{q}</span>
-              </button>
+              </Button>
             ))}
           </div>
-        </section>
+        </Card>
       )}
 
       {usage && (
-        <div
-          className="consult-usage"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "var(--space-2)",
-            padding: "var(--space-2) var(--space-3)",
-            borderRadius: "var(--radius-sm)",
-            border: "1px solid var(--gold-border)",
-            background: "var(--bg-subtle)",
-            fontSize: "var(--type-micro)",
-            color: "var(--text-mid)",
-          }}
-        >
-          <span>{formatUsageLabel(usage)}</span>
-          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+        <Card padding="sm" tone="gold" className="consult-usage">
+          <Badge tone={usage.tier === "pro" ? "gold" : "neutral"}>{formatUsageLabel(usage)}</Badge>
+          <div className="view-toolbar-group">
             {!user && (
-              <button type="button" onClick={openAuthModal} className="native-btn">
+              <Button type="button" size="sm" variant="secondary" onClick={openAuthModal}>
                 Sign in for 5/day free
-              </button>
+              </Button>
             )}
             {usage.tier !== "pro" && (
-              <button type="button" onClick={openPricingModal} className="native-btn native-btn-accent">
+              <Button type="button" size="sm" variant="primary" onClick={openPricingModal}>
                 Upgrade to Pro
-              </button>
+              </Button>
             )}
           </div>
-        </div>
+        </Card>
       )}
 
       <div className="consult-layout">
@@ -1782,9 +1731,9 @@ export const ConsultationView: React.FC<Props> = ({
         })}
 
         {error && (
-          <div className="card" style={{ padding: "var(--space-3)", color: "var(--rose)", borderColor: "var(--rose)" }} role="alert">
+          <Card padding="sm" style={{ color: "var(--rose)", borderColor: "var(--rose)" }} role="alert">
             {isNe ? "त्रुटि: " : "Error: "}{error}
-          </div>
+          </Card>
         )}
 
         {/* Anchor for auto-scroll */}

@@ -140,22 +140,16 @@ export const VarshaphalView: React.FC<Props> = ({ birth }: Props) => {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: "var(--size-container-lg)", margin: "0 auto", width: "100%" }}>
       <div className="card" style={{ padding: "var(--space-5)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "var(--space-3)" }}>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-              <Sun size={24} color="var(--gold-vivid)" />
-              <h2 style={{ fontSize: "var(--type-title)", fontWeight: 700, color: "var(--text-high)" }}>
-                {t.varshaphal.title} - {num(report.target_year)}
-              </h2>
-            </div>
-            <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-1)" }}>
-              {t.varshaphal.subtitle}. {lang === "ne" ? `उमेर ${num(report.completed_years)}` : `Age ${report.completed_years}`}.
+        <div className="view-toolbar" style={{ alignItems: "flex-end" }}>
+          <div className="view-toolbar-group" style={{ flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
+            <p className="view-meta" style={{ margin: 0 }}>
+              {lang === "ne" ? `उमेर ${num(report.completed_years)}` : `Age ${report.completed_years}`}
             </p>
-            <div style={{ marginTop: "var(--space-3)", fontSize: "var(--type-micro)", color: "var(--text-low)", fontFamily: "var(--font-mono)" }}>
+            <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", fontFamily: "var(--font-mono)" }}>
               {t.varshaphal.solarReturn} (local): {report.solar_return_local} • UTC: {report.solar_return_utc}
             </div>
           </div>
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "flex-end" }}>
+          <div className="view-toolbar-group" style={{ alignItems: "flex-end" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
               <label htmlFor="varshaphal-target-year" style={{ fontSize: "var(--type-label)", color: "var(--text-low)", textTransform: "uppercase" }}>{t.varshaphal.targetYear}</label>
               <input

@@ -3339,14 +3339,9 @@ html[lang="ne"] .tg-do-hint {
   }
 }
 
-/* Consult: show the conversation and its input right under the page header
-   at every width. Starter prompts, alerts, usage and domain cards follow. */
-.consult-page > .consult-header-card {
-  order: 1;
-}
-.consult-page > .consult-meta-bar {
-  order: 2;
-}
+/* Consult: show the utility bar, then the conversation and its input right
+   under the page header at every width. Starter prompts, alerts, usage and
+   domain cards follow. */
 .consult-page > .consult-layout {
   order: 3;
 }

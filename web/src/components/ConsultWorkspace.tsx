@@ -6,7 +6,6 @@ import { BirthDataInput, getBirthKey } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { WorkspaceTabs, WorkspaceTabItem } from "@/components/WorkspaceTabs";
 import { ConsultationView } from "@/components/ConsultationView";
-import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 
 // Markdown-heavy tabs load only when opened, not with the consultation.
 function TabLoading() {
@@ -80,7 +79,6 @@ export const ConsultWorkspace: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      <WorkspaceHeader workspace="consult" subTab={activeSub} compact={hasChart} />
       <div className="workspace-tabs-shell">
         <WorkspaceTabs
           tabs={tabs}

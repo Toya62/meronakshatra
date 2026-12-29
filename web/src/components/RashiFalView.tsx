@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useId, useState } from "react";
-import { Sun, Clock, Activity, Calendar } from "lucide-react";
+import { Sun, Clock, Calendar } from "lucide-react";
 import {
   BirthDataInput,
   GrahaResult,
@@ -141,21 +141,12 @@ export const RashiFalView: React.FC<Props> = ({ birth, onCreateChart }: Props) =
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: "var(--size-container-lg)", margin: "0 auto", width: "100%" }}>
-      {/* ── Header Banner ── */}
       <div className="card" style={{ padding: "var(--space-5)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "var(--space-3)" }}>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-              <Activity size={24} color="var(--gold-vivid)" />
-              <h2 style={{ fontSize: "var(--type-title)", fontWeight: 700, color: "var(--text-high)" }}>
-                {t.rashiFal.title} · {report.period_label}
-              </h2>
-            </div>
-            <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-1)" }}>
-              {t.rashiFal.chandraLagna}: {lang === "ne" ? (t.zodiac.signs[report.moon_sign as keyof typeof t.zodiac.signs] || report.moon_sign) : report.moon_sign} {report.moon_nakshatra ? `(${report.moon_nakshatra})` : ""}. {t.rashiFal.referenceDate}: {report.reference_date}.
-            </p>
-          </div>
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+        <div className="view-toolbar">
+          <p className="view-meta">
+            {t.rashiFal.chandraLagna}: {lang === "ne" ? (t.zodiac.signs[report.moon_sign as keyof typeof t.zodiac.signs] || report.moon_sign) : report.moon_sign} {report.moon_nakshatra ? `(${report.moon_nakshatra})` : ""}. {t.rashiFal.referenceDate}: {report.reference_date}.
+          </p>
+          <div className="view-toolbar-group">
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
               <label style={{ fontSize: "var(--type-label)", color: "var(--text-low)", textTransform: "uppercase" }}>{t.rashiFal.period}</label>
               <SegmentedTabs

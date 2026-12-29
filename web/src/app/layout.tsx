@@ -10,6 +10,7 @@ import "./consult-extra.css";
 import "./redesign.css";
 import "./planner.css";
 import "./premium.css";
+import "./ui-kit.css";
 
 export const viewport: Viewport = {
   width: "device-width",

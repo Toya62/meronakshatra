@@ -140,25 +140,17 @@ export const ChakraView: React.FC<Props> = ({ birth }: Props) => {
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: "var(--size-container-lg)", margin: "0 auto", width: "100%" }}>
       {/* ── Header Banner ── */}
       <div className="card" style={{ padding: "var(--space-5)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "var(--space-3)" }}>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-              <Activity size={24} color="var(--gold-vivid)" />
-              <h2 style={{ fontSize: "var(--type-title)", fontWeight: 700, color: "var(--text-high)" }}>
-                {t.chakras.title}
-              </h2>
-            </div>
-            <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-1)" }}>
-              {t.chakras.janmaNakshatra}: <strong>{report.janma_nakshatra}</strong>. {num(good)} {t.chakras.goodTara} / {num(bad)} {t.chakras.badTara}.
-            </p>
-          </div>
-          <div style={{ display: "flex", gap: "var(--space-2)" }}>
+        <div className="view-toolbar">
+          <p className="view-meta" style={{ margin: 0 }}>
+            {t.chakras.janmaNakshatra}: <strong>{report.janma_nakshatra}</strong>
+          </p>
+          <div className="view-toolbar-group">
             <span style={{ fontSize: "var(--type-micro)", fontWeight: 700, padding: "var(--space-0-5) var(--space-2)", borderRadius: "var(--radius-sm)", background: "var(--emerald-dim)", border: "1px solid var(--emerald)", color: "var(--emerald)" }}>{num(good)} {t.chakras.goodTara}</span>
             <span style={{ fontSize: "var(--type-micro)", fontWeight: 700, padding: "var(--space-0-5) var(--space-2)", borderRadius: "var(--radius-sm)", background: "var(--rose-dim)", border: "1px solid var(--rose)", color: "var(--rose)" }}>{num(bad)} {t.chakras.badTara}</span>
           </div>
         </div>
 
-        <div style={{ marginTop: "var(--space-4)", padding: "var(--space-3) var(--space-4)", background: "var(--bg-subtle)", borderRadius: "var(--radius-md)", border: "1px solid var(--border-subtle)", fontSize: "var(--type-small)", color: "var(--text-high)", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+        <div style={{ marginTop: "var(--space-3)", padding: "var(--space-3) var(--space-4)", background: "var(--bg-subtle)", borderRadius: "var(--radius-md)", border: "1px solid var(--border-subtle)", fontSize: "var(--type-small)", color: "var(--text-high)", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
           {report.summary}
         </div>
       </div>

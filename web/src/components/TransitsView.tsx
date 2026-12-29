@@ -5,7 +5,7 @@ import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { BirthDataInput, SadeSatiScanReport, TransitPlanet, TransitReport, TransitWindowReport } from "@/lib/types";
 import { fetchSadeSatiScan, fetchTransits, fetchTransitWindow } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
-import { Compass, ShieldCheck, CheckCircle2, Calendar } from "lucide-react";
+import { ShieldCheck, CheckCircle2, Calendar } from "lucide-react";
 import { houseLabels } from "@/lib/houseLabels";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDateMode } from "@/context/DateModeContext";
@@ -159,18 +159,8 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
 
   return (
     <div className="timing-stack">
-      {/* Top Controller */}
-      <div className="card timing-card-compact timing-toolbar">
-        <div>
-          <h2 className="timing-heading">
-            <Compass size={18} color="var(--gold-vivid)" aria-hidden="true" />
-            {t.transits.title}
-          </h2>
-          <p className="timing-subtitle">
-            {t.transits.subtitle}
-          </p>
-        </div>
-
+      {/* Date controls, kept slim under the page header. */}
+      <div className="view-toolbar">
         <div className="timing-toolbar-start" role="group" aria-label={t.transits.transitDate}>
           <label className="timing-toolbar-start" htmlFor="transit-date">
             <Calendar size={13} aria-hidden="true" /> {t.transits.transitDate}

@@ -280,31 +280,6 @@ Recommendation: ${report.recommendation}
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-6)" }}>
-      {/* Header Banner */}
-      <div className="card" style={{ padding: "var(--space-6) var(--space-6)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", marginBottom: "var(--space-2)" }}>
-          <div
-            style={{
-              width: "36px",
-              height: "36px",
-              borderRadius: "var(--radius-md)",
-              background: "linear-gradient(135deg, var(--gold-vivid) 0%, var(--rose) 100%)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Heart size={20} color="#ffffff" aria-hidden="true" />
-          </div>
-          <h2 style={{ fontSize: "var(--type-title)", fontWeight: 700, color: "var(--text-high)" }}>
-            {t.compatibility.title}
-          </h2>
-        </div>
-        <p style={{ color: "var(--text-muted)", fontSize: "var(--type-small)", maxWidth: "860px", lineHeight: 1.5 }}>
-          {t.compatibility.subtitle}
-        </p>
-      </div>
-
       {/* Input Form Cards */}
       <form onSubmit={handleCalculate} style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)" }} noValidate>
         {formError && (

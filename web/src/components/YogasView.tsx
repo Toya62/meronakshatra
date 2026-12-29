@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { ErrorRetryState } from "@/ui/ErrorRetryState";
 import { BirthDataInput, YogaResult } from "@/lib/types";
 import { fetchYogas } from "@/lib/api";
-import { Award, ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface Props {
@@ -122,29 +122,26 @@ export const YogasView: React.FC<Props> = ({ birth }) => {
 
   return (
     <div className="card" style={{ padding: "var(--space-5)" }}>
-      {/* Header */}
-      <div className="section-header">
-        <h4 className="section-title" style={{ fontSize: "var(--type-heading)" }}>
-          <Award size={15} color="var(--gold-vivid)" aria-hidden="true" />
-          {t.nav.yogas}
+      <div className="view-toolbar" style={{ marginBottom: "var(--space-3)" }}>
+        <div className="view-toolbar-group">
           {!loading && yogas.length > 0 && (
-            <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)", marginLeft: "var(--space-2)" }}>
+            <span className="badge badge-gold" style={{ fontSize: "var(--type-micro)" }}>
               {num(yogas.length)} {t.yogas.found}
             </span>
           )}
-        </h4>
-        <span className="badge badge-cyan" style={{ fontSize: "var(--type-micro)" }}>
-          {t.yogas.parasharaEngine}
-        </span>
-        {/* Yogas are defined on the birth (D1) chart, so they do not change
-            with the divisional selector: say so instead of implying D9. */}
-        <span
-          className="badge badge-gold"
-          style={{ fontSize: "var(--type-micro)" }}
-          title="Yogas are calculated on the birth (D1 Rasi) chart"
-        >
-          D1 · Rasi
-        </span>
+          <span className="badge badge-cyan" style={{ fontSize: "var(--type-micro)" }}>
+            {t.yogas.parasharaEngine}
+          </span>
+          {/* Yogas are defined on the birth (D1) chart, so they do not change
+              with the divisional selector: say so instead of implying D9. */}
+          <span
+            className="badge badge-gold"
+            style={{ fontSize: "var(--type-micro)" }}
+            title="Yogas are calculated on the birth (D1 Rasi) chart"
+          >
+            D1 · Rasi
+          </span>
+        </div>
       </div>
 
       {/* Loading skeleton */}

@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { BikramSambatDate, PanchangaData } from "@/lib/types";
 import { fetchBsMonth, fetchPanchanga } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { PlaceResult } from "@/lib/types";
 import { placeFromParts, formatCoordinates } from "@/lib/place";
 import { PlacePicker } from "@/components/PlacePicker";
@@ -138,18 +138,8 @@ export const CalendarView: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: "960px", margin: "0 auto", width: "100%", minWidth: 0 }}>
-      {/* Header */}
-      <div className="card" style={{ padding: "var(--space-4) var(--space-5)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)" }}>
-        <div>
-          <h2 style={{ fontSize: "var(--type-heading)", fontWeight: 700, display: "flex", alignItems: "center", gap: "var(--space-2)", color: "var(--text-high)" }}>
-            <CalendarIcon size={18} color="var(--gold-vivid)" aria-hidden="true" />
-            {t.calendar.title}
-          </h2>
-          <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
-            {t.calendar.subtitle}
-          </p>
-        </div>
-        <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
+      <div className="view-toolbar">
+        <div className="view-toolbar-group" style={{ marginLeft: "auto" }}>
           <button type="button" onClick={() => shiftMonth(-1)} className="btn-icon" aria-label={lang === "ne" ? "अघिल्लो महिना" : "Previous month"}>
             <ChevronLeft size={16} aria-hidden="true" />
           </button>

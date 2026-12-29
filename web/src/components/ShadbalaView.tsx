@@ -122,24 +122,13 @@ export const ShadbalaView: React.FC<ShadbalaViewProps> = ({ chart }) => {
     <div className="card" style={{ overflow: "hidden" }}>
       <div
         style={{
-          padding: "var(--space-4) var(--space-5)",
+          padding: "var(--space-3) var(--space-5)",
           borderBottom: "1px solid var(--border-subtle)",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "var(--space-2)",
         }}
       >
-        <div>
-          <h3 className="serif-section" style={{ margin: 0, fontSize: "var(--type-heading)", color: "var(--gold-vivid)" }}>
-            Shadbala (Six-Fold Planetary Strength)
-          </h3>
-          <p style={{ margin: "2px 0 0", fontSize: "var(--type-micro)", color: "var(--text-mid)" }}>
-            Sthana, Dig, Kala, Cheshta, Naisargika, and Drik Bala in Shashtiamsas and Rupas
-          </p>
+        <div className="view-toolbar">
+          <span className="badge badge-gold">D1 · Rasi</span>
         </div>
-        <span className="badge badge-gold">D1 · Rasi</span>
       </div>
 
       <div style={{ padding: "var(--space-3) var(--space-4) 0" }}>

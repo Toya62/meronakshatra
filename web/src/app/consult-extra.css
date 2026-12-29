@@ -442,3 +442,91 @@
     transition: none !important;
   }
 }
+
+/* Consult utility bar, usage row and kit button adjustments. */
+
+.consult-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 0 2px;
+}
+.consult-toolbar-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.consult-toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.consult-toolbar .consult-language-note {
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--text-mid);
+}
+.consult-toolbar .consult-language-note svg {
+  margin-top: 0;
+}
+.consult-session code {
+  color: var(--text-low);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+.consult-usage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+.consult-composer-btn.ui-btn {
+  height: 44px;
+  padding: 0 18px;
+  flex-shrink: 0;
+}
+.consult-composer-send.ui-btn {
+  min-width: 46px;
+  padding: 0 14px;
+}
+.consult-starter-chip.ui-btn {
+  height: auto;
+  min-height: 46px;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  color: var(--text-high);
+  font-size: var(--type-small);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0;
+  white-space: normal;
+  text-align: left;
+}
+.consult-starter-chip.ui-btn:hover:not(:disabled) {
+  border-color: var(--gold-border);
+  background: var(--gold-dim);
+}
+.consult-starter-chip.ui-btn svg {
+  margin-top: 2px;
+  color: var(--gold-vivid);
+}
+.consult-starter-chip.ui-btn span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 768px) {
+  .consult-toolbar-actions .ui-btn--sm {
+    height: 34px;
+  }
+}

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { ErrorRetryState } from "@/ui/ErrorRetryState";
-import { Sun, Clock, Award, Activity } from "lucide-react";
+import { Sun, Clock, Award } from "lucide-react";
 import { BirthDataInput, SpecialLagna, SpecialLagnasInput, SpecialLagnasReport } from "@/lib/types";
 import { fetchSpecialLagnas } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
@@ -107,36 +107,22 @@ export const SpecialLagnasView: React.FC<Props> = ({ birth }: Props) => {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: "var(--size-container-lg)", margin: "0 auto", width: "100%" }}>
-      {/* ── Header Banner ── */}
-      <div className="card" style={{ padding: "var(--space-5)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "var(--space-3)" }}>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-              <Activity size={24} color="var(--gold-vivid)" />
-              <h2 style={{ fontSize: "var(--type-title)", fontWeight: 700, color: "var(--text-high)" }}>
-                {t.specialLagnas.title}
-              </h2>
-            </div>
-            <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-1)" }}>
-              {t.specialLagnas.subtitle}
-            </p>
-          </div>
-          <span
-            style={{
-              fontSize: "var(--type-micro)",
-              fontWeight: 700,
-              padding: "var(--space-0-5) var(--space-2)",
-              borderRadius: "var(--radius-sm)",
-              background: "var(--gold-dim)",
-              border: "1px solid var(--gold-border)",
-              color: "var(--gold-vivid)",
-              textTransform: "uppercase",
-              letterSpacing: "0.05em",
-            }}
-          >
-            {num(report.lagnas.length)} {lang === "ne" ? "लग्नहरू" : "lagnas"}
-          </span>
-        </div>
+      <div className="view-toolbar">
+        <span
+          style={{
+            fontSize: "var(--type-micro)",
+            fontWeight: 700,
+            padding: "var(--space-0-5) var(--space-2)",
+            borderRadius: "var(--radius-sm)",
+            background: "var(--gold-dim)",
+            border: "1px solid var(--gold-border)",
+            color: "var(--gold-vivid)",
+            textTransform: "uppercase",
+            letterSpacing: "0.05em",
+          }}
+        >
+          {num(report.lagnas.length)} {lang === "ne" ? "लग्नहरू" : "lagnas"}
+        </span>
       </div>
 
       {/* ── Lagna Cards ── */}

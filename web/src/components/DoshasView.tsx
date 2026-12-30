@@ -245,7 +245,7 @@ export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp, onCreateChar
                     {shownSadePeriods.map((p, idx) => (
                       <div key={`${p.start}-${idx}`} style={{ display: "flex", justifyContent: "space-between", gap: "var(--space-2)", flexWrap: "wrap" }}>
                         <span>{formatSadeSatiPhase(p.phase, sadePhaseLabels)} · {translateSign(p.saturn_sign)}</span>
-                        <span className="timing-date" style={{ fontVariantNumeric: "tabular-nums" }}>{num(p.start)} → {num(p.end)}</span>
+                        <span className="timing-date" style={{ fontVariantNumeric: "tabular-nums" }}>{num(p.start)} to {num(p.end)}</span>
                       </div>
                     ))}
                   </>

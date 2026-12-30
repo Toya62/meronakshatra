@@ -121,7 +121,7 @@ export const CheenaPrintView: React.FC<Props> = ({ chart, birth }) => {
         <div style={{ border: "1px solid #d97706", padding: "10px 12px", borderRadius: "6px", marginBottom: "14px", fontSize: "12px" }}>
           <strong style={{ color: "#78350f" }}>{t.cheena.activeDashas}: </strong>
           <span>
-            {planetName(chart.dashas.current_md.lord)} {t.dasha.mahadasha} ({num(chart.dashas.current_md.start.slice(0, 10))} → {num(chart.dashas.current_md.end.slice(0, 10))})
+            {planetName(chart.dashas.current_md.lord)} {t.dasha.mahadasha} ({num(chart.dashas.current_md.start.slice(0, 10))} to {num(chart.dashas.current_md.end.slice(0, 10))})
             {chart.dashas.current_ad
               ? ` · ${planetName(chart.dashas.current_ad.lord)} ${t.dasha.antardasha}`
               : ""}

@@ -21,22 +21,22 @@
   --type-small: 0.9375rem;
   --type-micro: 0.8125rem;
 
-  /* Dark: lamp-lit charcoal and saffron ink */
-  --bg-void: #12100e;
-  --bg-base: #15120f;
-  --bg-card: #1b1713;
-  --bg-card-hover: #211c17;
-  --bg-input: #17130f;
-  --bg-elevated: #211c17;
-  --bg-surface: #1b1713;
-  --bg-overlay: rgba(10, 8, 6, 0.76);
-  --bg-subtle: rgba(255, 245, 230, 0.035);
+  /* Dark: DESIGN.md warm obsidian and saffron accent */
+  --bg-void: #0b0908;
+  --bg-base: #0b0908;
+  --bg-card: #171310;
+  --bg-card-hover: #211b16;
+  --bg-input: #211b16;
+  --bg-elevated: #211b16;
+  --bg-surface: #171310;
+  --bg-overlay: rgba(11, 9, 8, 0.78);
+  --bg-subtle: rgba(245, 239, 230, 0.045);
 
-  --accent: #e5a253;
-  --accent-hover: #f0b872;
-  --accent-fg: #191106;
-  --accent-dim: rgba(229, 162, 83, 0.12);
-  --accent-border: rgba(229, 162, 83, 0.4);
+  --accent: #f59e0b;
+  --accent-hover: #fbbf24;
+  --accent-fg: #0b0908;
+  --accent-dim: rgba(245, 158, 11, 0.14);
+  --accent-border: rgba(245, 158, 11, 0.38);
 
   --gold-primary: #c9a45c;
   --gold-vivid: #dcb97a;
@@ -57,32 +57,32 @@
   --amber: #e5a253;
   --amber-dim: rgba(229, 162, 83, 0.12);
 
-  --text-high: #f4ede1;
-  --text-mid: #c9bfae;
-  --text-low: #c4baa8;
+  --text-high: #f5efe6;
+  --text-mid: #b8aa99;
+  --text-low: #b8aa99;
   --text-main: var(--text-high);
   --text-bright: var(--text-high);
   --text-muted: var(--text-mid);
   --text-dim: var(--text-low);
 
-  --border-subtle: rgba(230, 214, 188, 0.12);
-  --border-card: rgba(230, 214, 188, 0.16);
-  --border-card-hover: rgba(201, 164, 92, 0.38);
-  --border-focus: rgba(201, 164, 92, 0.72);
+  --border-subtle: #332a22;
+  --border-card: #332a22;
+  --border-card-hover: rgba(245, 158, 11, 0.42);
+  --border-focus: rgba(245, 158, 11, 0.78);
 
   --card-shadow: none;
   --card-shadow-hover: 0 10px 26px rgba(0, 0, 0, 0.3);
   --body-bg-gradient: none;
 
-  --chart-bg: #17130f;
-  --chart-border: rgba(201, 164, 92, 0.34);
+  --chart-bg: #171310;
+  --chart-border: #332a22;
   --chart-badge-bg: transparent;
   --chart-badge-text: #d9c08a;
-  --chart-center-bg: #120f0c;
-  --chart-center-stroke: rgba(201, 164, 92, 0.7);
+  --chart-center-bg: #0b0908;
+  --chart-center-stroke: rgba(245, 158, 11, 0.65);
   --chart-grid-stroke: rgba(201, 164, 92, 0.55);
-  --chart-pill-bg: rgba(27, 23, 19, 0.96);
-  --chart-pill-border: rgba(201, 164, 92, 0.3);
+  --chart-pill-bg: #211b16;
+  --chart-pill-border: #332a22;
   --chart-drop-shadow: none;
   --chart-kendra: rgba(229, 162, 83, 0.08);
   --chart-trikona: rgba(139, 185, 201, 0.06);
@@ -101,39 +101,39 @@
   --graha-rahu: #c9a0e0;
   --graha-ketu: #c9bfae;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-sm: 10px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
   --radius-pill: 9999px;
-  --header-h: calc(58px + var(--safe-top));
+  --header-h: calc(64px + var(--safe-top));
 
   /* Ink band stays dark in both themes, like a printed colophon. */
-  --band-bg: #1c1713;
-  --band-text: #f4ede1;
-  --band-muted: #cfc4b2;
-  --band-border: rgba(244, 237, 225, 0.16);
-  --band-accent: #e5a253;
-  --band-button-bg: #f4ede1;
-  --band-button-fg: #1c1713;
+  --band-bg: #171310;
+  --band-text: #f5efe6;
+  --band-muted: #b8aa99;
+  --band-border: #332a22;
+  --band-accent: #f59e0b;
+  --band-button-bg: #f5efe6;
+  --band-button-fg: #0b0908;
 }
 
-/* Light: handmade patrika paper, sindoor vermilion, brass */
+/* Light: DESIGN.md warm cream, white surface, terracotta accent */
 [data-theme="light"] {
-  --bg-void: #f1eadb;
-  --bg-base: #f4eee1;
-  --bg-card: #fbf8f1;
-  --bg-card-hover: #fffdf8;
-  --bg-input: #efe7d8;
-  --bg-elevated: #fffdf8;
-  --bg-surface: #fbf8f1;
-  --bg-overlay: rgba(29, 24, 20, 0.44);
-  --bg-subtle: rgba(60, 42, 24, 0.045);
+  --bg-void: #fbf7f0;
+  --bg-base: #fbf7f0;
+  --bg-card: #ffffff;
+  --bg-card-hover: #fff9f2;
+  --bg-input: #f5efe6;
+  --bg-elevated: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-overlay: rgba(29, 26, 22, 0.44);
+  --bg-subtle: rgba(29, 26, 22, 0.04);
 
-  --accent: #a33a2a;
-  --accent-hover: #85271c;
-  --accent-fg: #fffaf3;
-  --accent-dim: rgba(163, 58, 42, 0.08);
-  --accent-border: rgba(163, 58, 42, 0.34);
+  --accent: #c2410c;
+  --accent-hover: #9a3412;
+  --accent-fg: #ffffff;
+  --accent-dim: #fff1e6;
+  --accent-border: rgba(194, 65, 12, 0.34);
 
   --gold-primary: #8b6a2f;
   --gold-vivid: #7d5c25;
@@ -154,28 +154,28 @@
   --amber: #7a4a10;
   --amber-dim: rgba(138, 84, 20, 0.12);
 
-  --text-high: #1e1914;
-  --text-mid: #544a3f;
-  --text-low: #5c5349;
+  --text-high: #1d1a16;
+  --text-mid: #6b6259;
+  --text-low: #6b6259;
 
-  --border-subtle: rgba(68, 48, 28, 0.14);
-  --border-card: #d9cbb5;
-  --border-card-hover: rgba(163, 58, 42, 0.34);
-  --border-focus: rgba(163, 58, 42, 0.68);
+  --border-subtle: #e3d9cc;
+  --border-card: #e3d9cc;
+  --border-card-hover: rgba(194, 65, 12, 0.36);
+  --border-focus: rgba(194, 65, 12, 0.72);
 
   --card-shadow: none;
-  --card-shadow-hover: 0 10px 24px rgba(64, 44, 22, 0.1);
+  --card-shadow-hover: 0 10px 24px rgba(29, 26, 22, 0.08);
   --body-bg-gradient: none;
 
-  --chart-bg: #fbf7ee;
-  --chart-border: rgba(139, 106, 47, 0.34);
+  --chart-bg: #ffffff;
+  --chart-border: #e3d9cc;
   --chart-badge-bg: transparent;
   --chart-badge-text: #7d5c25;
-  --chart-center-bg: #fffdf8;
-  --chart-center-stroke: rgba(139, 106, 47, 0.68);
+  --chart-center-bg: #fbf7f0;
+  --chart-center-stroke: rgba(139, 106, 47, 0.65);
   --chart-grid-stroke: rgba(139, 106, 47, 0.55);
-  --chart-pill-bg: #fffdf8;
-  --chart-pill-border: rgba(139, 106, 47, 0.34);
+  --chart-pill-bg: #fbf7f0;
+  --chart-pill-border: #e3d9cc;
   --chart-drop-shadow: none;
   --chart-kendra: rgba(163, 58, 42, 0.035);
   --chart-trikona: rgba(47, 109, 128, 0.045);
@@ -218,12 +218,10 @@ body {
   line-height: 1.58;
 }
 
-/* Paper grain stays. Radial glows go; starfield goes in paper light. */
-.starfield {
-  opacity: 0.45;
-}
+/* No starfield noise behind data in either theme. */
+.starfield,
 [data-theme="light"] .starfield {
-  display: none;
+  display: none !important;
 }
 
 /* Hide the OpenUI inspect drawer completely (it caused horizontal overflow). */

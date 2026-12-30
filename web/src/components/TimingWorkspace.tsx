@@ -289,7 +289,7 @@ export const TimingWorkspace: React.FC<Props> = ({
               type="button"
               onClick={() => onSubTabChange("transits")}
               className="chip"
-              style={{ fontSize: "11px", padding: "3px 9px", height: "auto" }}
+              style={{ fontSize: "12px", padding: "3px 9px", height: "auto" }}
               title={isNe ? "गोचर ट्याबमा हेर्नुहोस्" : "Inspect in Gochar tab"}
             >
               <strong>{item.role}: {planetName(item.lord)}</strong>
@@ -300,7 +300,7 @@ export const TimingWorkspace: React.FC<Props> = ({
               )}
               {item.transit && (
                 <span style={{ color: "var(--gold-vivid)" }}>
-                  {" "}→ {signName(item.transit.sign)} ({isNe ? `चन्द्र H${num(item.transit.house_from_moon)}` : `Moon H${item.transit.house_from_moon}`})
+                  {" "}to {signName(item.transit.sign)} ({isNe ? `चन्द्र H${num(item.transit.house_from_moon)}` : `Moon H${item.transit.house_from_moon}`})
                 </span>
               )}
             </button>

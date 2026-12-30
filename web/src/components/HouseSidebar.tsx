@@ -200,7 +200,7 @@ export const HouseSidebar: React.FC<Props> = ({ chart, house, onClose, onSelectH
                       </span>
                     )}
                   </div>
-                  <div style={{ fontSize: "11px", color: "var(--text-mid)", display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                  <div style={{ fontSize: "12px", color: "var(--text-mid)", display: "flex", flexWrap: "wrap", gap: "6px" }}>
                     <span>
                       {nakName(p.nakshatra)} · {isNe ? `पाद ${num(p.pada)}` : `Pada ${p.pada}`} ({planetName(p.nakshatra_lord)})
                     </span>
@@ -219,8 +219,8 @@ export const HouseSidebar: React.FC<Props> = ({ chart, house, onClose, onSelectH
                         <span>·</span>
                         <span style={{ color: "var(--cyan-vivid)" }}>
                           {isNe
-                            ? `दृष्टि → ${outAspects.map((h) => `H${num(h)}`).join(", ")}`
-                            : `Aspects → ${outAspects.map((h) => `H${h}`).join(", ")}`}
+                            ? `दृष्टि: ${outAspects.map((h) => `H${num(h)}`).join(", ")}`
+                            : `Aspects: ${outAspects.map((h) => `H${h}`).join(", ")}`}
                         </span>
                       </>
                     )}

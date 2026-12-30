@@ -135,16 +135,11 @@ export const KpView: React.FC<KpViewProps> = ({ chart }) => {
     <div className="view-stack">
       {planetRows.length > 0 && (
         <div className="card" style={{ overflow: "hidden" }}>
-          <div className="view-header" style={{ padding: "var(--space-4) var(--space-5)" }}>
-            <Eyebrow>Krishnamurti Paddhati</Eyebrow>
-            <h3 className="serif-section view-title" style={{ marginTop: "4px" }}>
-              KP Planetary Sub-Lords
-            </h3>
-            <p className="view-subtitle">
-              Sign Lord, Nakshatra Star Lord, and Sub-Lord for each planet
-              {kp.house_system ? ` · ${String(kp.house_system)} cusps` : ""}
+          {kp.house_system ? (
+            <p className="view-meta view-meta--muted" style={{ padding: "var(--space-3) var(--space-5) 0", margin: 0 }}>
+              {isNe ? `भाव पद्धति: ${String(kp.house_system)}` : `House system: ${String(kp.house_system)}`}
             </p>
-          </div>
+          ) : null}
           <div style={{ padding: "var(--space-3) var(--space-5) 0" }}>
             <TableToolsBar countLabel={countText(planetRows.length, basePlanetRows.length)} hint={sortHint}>
               {basePlanetRows.length > TOP_LIMIT && (

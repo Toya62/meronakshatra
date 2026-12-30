@@ -6,7 +6,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { Calendar, Clock, MapPin, Sparkles, X } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
-import { ActiveNativeBar } from "@/components/ActiveNativeBar";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { LagnaBoundaryBanner } from "@/components/LagnaBoundaryBanner";
 import { BirthForm } from "@/components/BirthForm";
 import { LandingHome } from "@/components/LandingHome";
@@ -354,9 +354,11 @@ export default function Home() {
         {plannerSection && (
           <PlannerNav active={plannerSection} onChange={handleWorkspaceChange} />
         )}
-        {chartData && !hideChartChrome && (
-          <ActiveNativeBar
-            birthData={birthData}
+        {!hideChartChrome && !landingVisible && (
+          <WorkspaceHeader
+            workspace={route.workspace}
+            subTab={route.subTab}
+            birthData={chartData ? birthData : undefined}
             chartData={chartData}
             isEditing={showBirthEditor}
             onEditBirth={() => setShowBirthEditor((v) => !v)}

@@ -82,19 +82,8 @@ export const PanchangaView: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      {/* Top Filter Bar */}
-      <div className="card" style={{ padding: "var(--space-4) var(--space-5)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-3)" }}>
-        <div>
-          <h2 style={{ fontSize: "var(--type-heading)", fontWeight: 700, display: "flex", alignItems: "center", gap: "var(--space-2)", color: "var(--text-high)" }}>
-            <Moon size={18} color="var(--gold-vivid)" aria-hidden="true" />
-            {t.panchanga.title}
-          </h2>
-          <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
-            {t.panchanga.subtitle}
-          </p>
-        </div>
-
-        <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+      <div className="view-toolbar">
+        <div className="view-toolbar-group" style={{ marginLeft: "auto" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
             <Calendar size={13} color="var(--text-mid)" aria-hidden="true" />
             <label htmlFor="panchanga-date-input" className="sr-only">

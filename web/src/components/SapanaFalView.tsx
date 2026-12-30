@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { MoonStar, Search, BookOpen } from "lucide-react";
+import { Search, BookOpen } from "lucide-react";
 import { fetchSapanaFal, SapanaEntry } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -56,18 +56,6 @@ export const SapanaFalView: React.FC = () => {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)" }}>
-      <header style={{ borderBottom: "1px solid var(--border-subtle)", paddingBottom: "var(--space-4)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-          <MoonStar size={20} color="var(--gold-vivid)" aria-hidden="true" />
-          <h2 className="serif-section" style={{ margin: 0, color: "var(--text-high)" }}>
-            {t.sapanaFal.title}
-          </h2>
-        </div>
-        <p style={{ margin: "6px 0 0", fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
-          {t.sapanaFal.subtitle}
-        </p>
-      </header>
-
       {/* Search + Category Filters */}
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
         <div style={{ position: "relative", maxWidth: "460px", width: "100%" }}>

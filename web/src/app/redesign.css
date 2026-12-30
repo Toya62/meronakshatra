@@ -1229,12 +1229,6 @@ html[data-restore="pending"] .app-restore-skeleton {
 
 /* Consultation on phones: conversation and input come before extra panels. */
 @media (max-width: 768px) {
-  .consult-page > .consult-header-card {
-    order: 1;
-  }
-  .consult-page > .consult-meta-bar {
-    order: 2;
-  }
   .consult-page > .consult-layout {
     order: 3;
   }

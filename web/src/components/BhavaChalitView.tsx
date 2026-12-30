@@ -30,23 +30,12 @@ export const BhavaChalitView: React.FC<Props> = ({ chart }) => {
   return (
     <div className="view-stack">
       <div className="card" style={{ overflow: "hidden" }}>
-        <div className="view-header" style={{ padding: "var(--space-4) var(--space-5)" }}>
-          <Eyebrow>{isNe ? "भाव चलित" : "Bhava Chalit (Placidus)"}</Eyebrow>
-          <h3 className="serif-section view-title" style={{ marginTop: "4px" }}>
-            {isNe ? "भाव चलित ग्रह स्थिति" : "Bhava Chalit House Shifts"}
-          </h3>
-          <p className="view-subtitle">
-            {isNe
-              ? "राशि कुण्डली (Whole Sign) र भाव चलित बीच ग्रहको भाव परिवर्तन।"
-              : "Compares each planet's Rasi house against its Placidus Bhava Chalit cusp house."}
-          </p>
-        </div>
         {entries.length === 0 ? (
           <div style={{ padding: "var(--space-5)", color: "var(--text-mid)", fontSize: "var(--type-small)" }}>
             Bhava Chalit data is not available for this chart.
           </div>
         ) : (
-          <div className="data-table-wrap">
+          <div className="data-table-wrap" style={{ paddingTop: "var(--space-2)" }}>
             <table className="data-table">
               <thead>
                 <tr>

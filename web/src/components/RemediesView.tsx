@@ -143,23 +143,10 @@ export const RemediesView: React.FC<Props> = ({ birth, onConsultClick, onCreateC
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: "var(--size-container-lg)", margin: "0 auto", width: "100%" }}>
-      {/* ── Header Banner ── */}
+      {/* Quick status pills and optional-remedy notice */}
       <div className="card" style={{ padding: "var(--space-5)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "var(--space-3)" }}>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-              <ShieldCheck size={22} color="var(--gold-vivid)" aria-hidden="true" />
-              <h2 style={{ fontSize: "var(--type-title)", fontWeight: 700, color: "var(--text-high)" }}>
-                {t.remedies.title}
-              </h2>
-            </div>
-            <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-1)" }}>
-              {t.remedies.subtitle}
-            </p>
-          </div>
-
-          {/* Quick status pills */}
-          <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}>
+        <div className="view-toolbar">
+          <div className="view-toolbar-group">
             <span className="chip" style={{ fontSize: "var(--type-micro)" }}>
               {lang === "ne" ? "लग्न:" : "Lagna:"} <strong style={{ color: "var(--gold-vivid)", marginLeft: "var(--space-0-5)" }}>{report.natal_lagna}</strong>
             </span>

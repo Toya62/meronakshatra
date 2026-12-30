@@ -179,37 +179,8 @@ export const AshtakavargaView: React.FC<Props> = ({ ashtakavarga }) => {
 
   return (
     <div className="card" style={{ padding: "var(--space-5)" }}>
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "var(--space-3)",
-          marginBottom: "var(--space-4)",
-        }}
-      >
-        <div>
-          <h3
-            style={{
-              fontSize: "var(--type-heading)",
-              fontWeight: 700,
-              display: "flex",
-              alignItems: "center",
-              gap: "var(--space-2)",
-              color: "var(--text-high)",
-            }}
-          >
-            <Grid3X3 size={18} color="var(--gold-vivid)" aria-hidden="true" />
-            {t.ashtakavarga.title}
-          </h3>
-          <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px" }}>
-            {t.ashtakavarga.subtitle}
-          </p>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
+      <div className="view-toolbar" style={{ marginBottom: "var(--space-4)" }}>
+        <div className="view-toolbar-group">
           <button
             type="button"
             onClick={() => setActiveTab("sav")}

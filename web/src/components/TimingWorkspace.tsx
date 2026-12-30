@@ -7,7 +7,6 @@ import { fetchSadeSatiScan, fetchTransits } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDateMode } from "@/context/DateModeContext";
 import { WorkspaceTabs, WorkspaceTabItem } from "@/components/WorkspaceTabs";
-import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { DashaView, type DashaViewHandle } from "@/components/DashaView";
 import { TransitsView } from "@/components/TransitsView";
 import { CalculationNote } from "@/components/CalculationNote";
@@ -210,7 +209,6 @@ export const TimingWorkspace: React.FC<Props> = ({
       className="timing-stack"
       style={{ "--timing-bar-h": `${showStickyBar ? stickyBarHeight : 0}px` } as React.CSSProperties}
     >
-      <WorkspaceHeader workspace="timing" subTab={activeSub} compact={Boolean(chartData)} />
       {stripItems.length > 0 && (
         <details className="card timing-summary" open>
           <summary>{t.dasha.timingSummary}</summary>

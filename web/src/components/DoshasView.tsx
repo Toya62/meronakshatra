@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { ErrorRetryState } from "@/ui/ErrorRetryState";
-import { ShieldAlert, CheckCircle2, Orbit, ArrowRight } from "lucide-react";
+import { CheckCircle2, Orbit, ArrowRight } from "lucide-react";
 import { BirthDataInput, SadeSatiScanReport } from "@/lib/types";
 import { DoshaCenterReport, fetchDoshas, fetchSadeSatiScan } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
@@ -89,18 +89,6 @@ export const DoshasView: React.FC<Props> = ({ birth, onOpenKalsarp, onCreateChar
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-6)" }}>
-      <header style={{ borderBottom: "1px solid var(--border-subtle)", paddingBottom: "var(--space-4)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-          <ShieldAlert size={20} color="var(--gold-vivid)" aria-hidden="true" />
-          <h2 className="serif-section" style={{ margin: 0, color: "var(--text-high)" }}>
-            {t.doshas.title}
-          </h2>
-        </div>
-        <p style={{ margin: "6px 0 0", fontSize: "var(--type-small)", color: "var(--text-mid)" }}>
-          {t.doshas.subtitle}
-        </p>
-      </header>
-
       {loading && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "var(--space-4)" }}>
           {[1, 2, 3].map((i) => (

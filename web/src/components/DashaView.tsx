@@ -17,6 +17,7 @@ import {
   fetchExtendedDashas,
 } from "@/lib/api";
 import { ErrorRetryState } from "@/ui/ErrorRetryState";
+import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/EmptyState";
 import { DashaPrintView } from "@/components/DashaPrintView";
 import {
@@ -1143,36 +1144,29 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
       {(system === "vimshottari" || (extSystem && !extLoading)) && (
         <>
           <div className="card timing-card">
-            <div className="timing-row-between">
-              <div>
-                <h2 className="timing-heading">
-                  <Clock size={18} color="var(--gold-vivid)" aria-hidden="true" />
-                  {systemTitle}
-                </h2>
-                <p className="timing-subtitle">{t.dasha.runningNow}</p>
-              </div>
+            <div className="view-toolbar">
               {system === "vimshottari" && (
                 <div className="timing-badge-row">
-                  <span className="badge badge-gold">
+                  <Badge tone="gold">
                     {t.dasha.birthNakshatra}: {nakLabel(dashas.birth_nakshatra)} (
                     {planetName(dashas.birth_nakshatra_lord)})
-                  </span>
-                  <span className="badge">
+                  </Badge>
+                  <Badge>
                     {t.dasha.balance}: {planetName(dashas.balance_lord)} (
                     {num(dashas.balance_years.toFixed(2))} {t.dasha.years})
-                  </span>
+                  </Badge>
                 </div>
               )}
               {system !== "vimshottari" && extSystem && (
                 <div className="timing-badge-row">
                   {system === "yogini" && extSystem.starting_yogini && (
-                    <span className="badge badge-gold">
+                    <Badge tone="gold">
                       {t.dasha.startingYogini}: {extSystem.starting_yogini}
-                    </span>
+                    </Badge>
                   )}
-                  <span className="badge">
+                  <Badge>
                     {t.dasha.cycleYears.replace("{years}", num(extSystem.total_cycle_years))}
-                  </span>
+                  </Badge>
                 </div>
               )}
             </div>

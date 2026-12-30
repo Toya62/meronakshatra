@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ShieldAlert, Clock, Award, Activity } from "lucide-react";
+import { ShieldAlert, Clock, Award } from "lucide-react";
 import {
   BirthDataInput,
   KalsarpInput,
@@ -121,25 +121,14 @@ export const KalsarpView: React.FC<Props> = ({ birth, onCreateChart }: Props) =>
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", maxWidth: "var(--size-container-lg)", margin: "0 auto", width: "100%" }}>
-      {/* ── Header Banner ── */}
+      {/* Reading summary */}
       <div className="card" style={{ padding: "var(--space-5)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "var(--space-3)" }}>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-              <Activity size={24} color="var(--gold-vivid)" />
-              <h2 style={{ fontSize: "var(--type-title)", fontWeight: 700, color: "var(--text-high)" }}>
-                {t.kalsarp.title}
-              </h2>
-            </div>
-            <p style={{ fontSize: "var(--type-small)", color: "var(--text-mid)", marginTop: "var(--space-1)" }}>
-              {t.kalsarp.subtitle}
-            </p>
-            <div style={{ marginTop: "var(--space-3)", fontSize: "var(--type-micro)", color: "var(--text-low)", fontFamily: "var(--font-mono)" }}>
-              {lang === "ne" ? "राहु" : "Rahu"}: {lang === "ne" ? (t.zodiac.signs[report.rahu_sign as keyof typeof t.zodiac.signs] || report.rahu_sign) : report.rahu_sign} ({lang === "ne" ? `भाव ${num(report.rahu_house)}` : `House ${report.rahu_house}`}) • {lang === "ne" ? "केतु" : "Ketu"}: {lang === "ne" ? (t.zodiac.signs[report.ketu_sign as keyof typeof t.zodiac.signs] || report.ketu_sign) : report.ketu_sign} ({lang === "ne" ? `भाव ${num(report.ketu_house)}` : `House ${report.ketu_house}`}) • {t.kalsarp.axisArc}: {report.axis_arc_degrees ? `${num(report.axis_arc_degrees.toFixed(2))}°` : "-"}
-            </div>
+        <div className="view-toolbar">
+          <div style={{ fontSize: "var(--type-micro)", color: "var(--text-low)", fontFamily: "var(--font-mono)", lineHeight: 1.6 }}>
+            {lang === "ne" ? "राहु" : "Rahu"}: {lang === "ne" ? (t.zodiac.signs[report.rahu_sign as keyof typeof t.zodiac.signs] || report.rahu_sign) : report.rahu_sign} ({lang === "ne" ? `भाव ${num(report.rahu_house)}` : `House ${report.rahu_house}`}) • {lang === "ne" ? "केतु" : "Ketu"}: {lang === "ne" ? (t.zodiac.signs[report.ketu_sign as keyof typeof t.zodiac.signs] || report.ketu_sign) : report.ketu_sign} ({lang === "ne" ? `भाव ${num(report.ketu_house)}` : `House ${report.ketu_house}`}) • {t.kalsarp.axisArc}: {report.axis_arc_degrees ? `${num(report.axis_arc_degrees.toFixed(2))}°` : "-"}
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+          <div className="view-toolbar-group">
             <span
               style={{
                 fontSize: "var(--type-micro)",

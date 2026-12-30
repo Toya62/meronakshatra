@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  Sun,
   Calendar,
   Briefcase,
   Plane,
@@ -151,33 +150,6 @@ export const MuhurthaView: React.FC<Props> = ({
 
    return (
      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-6)" }}>
-       {/* Header Banner */}
-       <div className="card" style={{ padding: "var(--space-5) var(--space-6)" }}>
-         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-1)" }}>
-           <div
-             style={{
-               width: "36px",
-               height: "36px",
-               borderRadius: "var(--radius-md)",
-               background: "linear-gradient(135deg, rgba(229,185,76,0.2) 0%, rgba(16,185,129,0.2) 100%)",
-               border: "1px solid rgba(229,185,76,0.35)",
-               display: "flex",
-               alignItems: "center",
-               justifyContent: "center",
-               flexShrink: 0,
-             }}
-           >
-             <Sun size={18} color="var(--gold-bright)" aria-hidden="true" />
-           </div>
-           <h2 style={{ fontSize: "1.4rem", fontWeight: 700, color: "var(--text-high)" }}>
-             {t.muhurtha.title}
-           </h2>
-         </div>
-          <p style={{ color: "var(--text-muted)", fontSize: "var(--type-body)", maxWidth: "860px", lineHeight: 1.5 }}>
-           {t.muhurtha.subtitle}
-         </p>
-       </div>
-
        {/* Time & Place Form */}
        <form onSubmit={handleSubmit} className="card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-4)" }} noValidate>
          {formError && (

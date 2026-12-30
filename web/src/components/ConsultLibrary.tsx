@@ -5,6 +5,9 @@ import { ArrowRight, BookOpen, ChevronDown, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { fetchRagLibrary } from "@/lib/api";
 import type { RagLibraryData } from "@/lib/types";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 
 interface Props {
   disabled?: boolean;
@@ -69,7 +72,7 @@ export const ConsultLibrary: React.FC<Props> = ({ disabled = false, onAsk }) => 
 
   return (
     <div className="tg-learn">
-      <section className="tg-learn-guide" aria-labelledby="consult-guide-title">
+      <Card as="section" padding="lg" className="tg-learn-guide" aria-labelledby="consult-guide-title">
         <p className="tg-eyebrow">{isNe ? "सुरुवाती मार्ग" : "Beginner path"}</p>
         <h3 id="consult-guide-title" className="tg-learn-title">
           {guide.title}
@@ -82,23 +85,24 @@ export const ConsultLibrary: React.FC<Props> = ({ disabled = false, onAsk }) => 
               <div className="tg-learn-copy">
                 <h4>{step.title}</h4>
                 <p>{step.body}</p>
-                <button
+                <Button
                   type="button"
-                  className="tg-learn-ask"
+                  variant="soft"
+                  size="sm"
                   onClick={() => onAsk(step.prompt)}
                   disabled={disabled}
                   aria-label={`${guide.tryStep}: ${step.title}`}
                 >
                   <span>{guide.tryStep}</span>
                   <ArrowRight size={14} aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             </li>
           ))}
         </ol>
-      </section>
+      </Card>
 
-      <section className="tg-library" aria-labelledby="consult-library-title">
+      <Card as="section" padding="lg" className="tg-library" aria-labelledby="consult-library-title">
         <div className="tg-library-head">
           <span className="tg-library-icon" aria-hidden="true">
             <BookOpen size={18} />
@@ -118,23 +122,25 @@ export const ConsultLibrary: React.FC<Props> = ({ disabled = false, onAsk }) => 
         ) : error && !library ? (
           <div className="tg-library-status is-error" role="alert">
             <span>{lib.error}</span>
-            <button type="button" className="tg-btn tg-btn-ghost tg-btn-sm" onClick={() => setReload((n) => n + 1)}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setReload((n) => n + 1)}>
               <RefreshCw size={14} aria-hidden="true" />
               {lib.retry}
-            </button>
+            </Button>
           </div>
         ) : library ? (
           <>
             <div className="tg-library-stats">
-              <span className="tg-library-stat">
+              <Badge tone="neutral">
                 <strong>{countText(library.total_works)}</strong> {lib.worksCount}
-              </span>
-              <span className="tg-library-stat">
+              </Badge>
+              <Badge tone="neutral">
                 <strong>{countText(library.total_chunks)}</strong> {lib.passagesCount}
-              </span>
+              </Badge>
             </div>
-            <button
+            <Button
               type="button"
+              variant={open ? "soft" : "secondary"}
+              size="sm"
               className="tg-library-toggle"
               aria-expanded={open}
               aria-controls="consult-library-list"
@@ -142,7 +148,7 @@ export const ConsultLibrary: React.FC<Props> = ({ disabled = false, onAsk }) => 
             >
               <span>{open ? lib.hide : lib.show}</span>
               <ChevronDown size={16} aria-hidden="true" className={open ? "is-open" : ""} />
-            </button>
+            </Button>
             {open && (
               <div id="consult-library-list" className="tg-library-body">
                 <ul className="tg-library-list">
@@ -150,12 +156,12 @@ export const ConsultLibrary: React.FC<Props> = ({ disabled = false, onAsk }) => 
                     <li key={work.work} className="tg-library-work">
                       <div className="tg-library-work-head">
                         <span className="tg-library-work-title">{work.work}</span>
-                        <span
-                          className={`tg-library-tag${/modern|compilation/i.test(work.category) ? " is-modern" : ""}`}
+                        <Badge
+                          tone={/modern|compilation/i.test(work.category) ? "gold" : "neutral"}
                           title={work.category}
                         >
                           {/modern|compilation/i.test(work.category) ? lib.modern : lib.classical}
-                        </span>
+                        </Badge>
                       </div>
                       <p className="tg-library-meta">
                         {work.translator ? `${lib.translatedBy}: ${work.translator}. ` : ""}
@@ -169,7 +175,7 @@ export const ConsultLibrary: React.FC<Props> = ({ disabled = false, onAsk }) => 
             )}
           </>
         ) : null}
-      </section>
+      </Card>
     </div>
   );
 };

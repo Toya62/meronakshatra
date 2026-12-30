@@ -10,7 +10,6 @@ import { PanchangaView } from "@/components/PanchangaView";
 import { MuhurthaView } from "@/components/MuhurthaView";
 import { RashiFalView } from "@/components/RashiFalView";
 import { ChartRequiredState } from "@/components/EmptyState";
-import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { PlannerToday } from "@/components/PlannerToday";
 import { PlannerPreview } from "@/components/PlannerPreview";
 import { isValidIanaTimeZone } from "@/lib/birthValidation";
@@ -119,7 +118,6 @@ export const TodayWorkspace: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      <WorkspaceHeader workspace="today" subTab={activeSub} />
       {tabsBar}
 
       {activeSub === "patro" && (

@@ -11,6 +11,7 @@ Sanskrit Devanagari nomenclature, and RAG corpus consultation as JSON or formatt
 from __future__ import annotations
 
 import base64
+import functools
 import hashlib
 import hmac
 import json
@@ -3148,7 +3149,8 @@ async def rag_ask_stream(
         _stream_end = object()
         try:
             stream, references, synthesizer = await anyio.to_thread.run_sync(
-                lambda: _rag_service.ask_stream(
+                functools.partial(
+                    _rag_service.ask_stream,
                     request.question,
                     index_dir=request.index_dir,
                     top_k=request.top_k,

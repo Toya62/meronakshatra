@@ -189,7 +189,7 @@ function LifeTimelineStrip({
               {shortTitle} · {labels.level}
             </h3>
             <span className="timing-muted timing-mono">
-              {fmtDate(zoomed.start)} → {fmtDate(zoomed.end)}
+              {fmtDate(zoomed.start)} to {fmtDate(zoomed.end)}
             </span>
           </div>
           <span className="today-marker" aria-label={`${labels.today}: ${fmtDate(today)}`}>
@@ -350,7 +350,7 @@ function PeriodDetailCard({
       : labels.ended;
 
   const handleCopy = async () => {
-    const text = `${detail.name} (${detail.level}): ${fmtDate(detail.start)} → ${fmtDate(detail.end)}${
+    const text = `${detail.name} (${detail.level}): ${fmtDate(detail.start)} to ${fmtDate(detail.end)}${
       ageText ? ` · ${ageText}` : ""
     }`;
     const ok = await copyText(text);
@@ -372,7 +372,7 @@ function PeriodDetailCard({
       </div>
       <h3 className="dasha-detail-title">{detail.name}</h3>
       <p className="timing-date dasha-detail-dates">
-        {fmtDate(detail.start)} → {fmtDate(detail.end)}
+        {fmtDate(detail.start)} to {fmtDate(detail.end)}
       </p>
       {ageText && <p className="timing-muted dasha-detail-age">{ageText}</p>}
       {running && (
@@ -983,7 +983,7 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
               </button>
             </div>
             <div className="timing-date">
-              {fmtDate(sd.start)} → {fmtDate(sd.end)}
+              {fmtDate(sd.start)} to {fmtDate(sd.end)}
             </div>
           </div>
         );
@@ -1019,7 +1019,7 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
                 {ageAt(root.start) && <span className="timing-muted">{ageAt(root.start)}</span>}
               </span>
               <span className="timing-date">
-                {fmtDate(root.start)} → {fmtDate(root.end)}
+                {fmtDate(root.start)} to {fmtDate(root.end)}
                 {root.durationYears
                   ? ` (${num(root.durationYears.toFixed(1))} ${t.dasha.years})`
                   : ""}
@@ -1049,7 +1049,7 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
                       )}
                     </span>
                     <span className="timing-date">
-                      {fmtDate(ad.start)} → {fmtDate(ad.end)}
+                      {fmtDate(ad.start)} to {fmtDate(ad.end)}
                     </span>
                   </div>
                   <button
@@ -1078,7 +1078,7 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
                             )}
                           </span>
                           <span className="timing-date">
-                            {fmtDate(pd.start)} → {fmtDate(pd.end)}
+                            {fmtDate(pd.start)} to {fmtDate(pd.end)}
                           </span>
                         </div>
                         <button
@@ -1215,7 +1215,7 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
                       <p className="timing-muted">{status}</p>
                     )}
                     <p className="timing-date">
-                      {fmtDate(card.start)} → {fmtDate(card.end)}
+                      {fmtDate(card.start)} to {fmtDate(card.end)}
                     </p>
                     {running && <p className="timing-muted">{status}</p>}
                   </div>
@@ -1345,7 +1345,7 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
                             {age && <span className="timing-muted">{age}</span>}
                           </span>
                           <span className="timing-date">
-                            {fmtDate(row.start)} → {fmtDate(row.end)}
+                            {fmtDate(row.start)} to {fmtDate(row.end)}
                             {row.durationYears
                               ? ` (${num(row.durationYears.toFixed(1))} ${t.dasha.years})`
                               : ""}
@@ -1390,7 +1390,7 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
                             );
                             const subDate = (
                               <span className="timing-date">
-                                {fmtDate(sub.start)} → {fmtDate(sub.end)}
+                                {fmtDate(sub.start)} to {fmtDate(sub.end)}
                               </span>
                             );
                             return (
@@ -1474,7 +1474,7 @@ export const DashaView = React.forwardRef<DashaViewHandle, Props>(function Dasha
                                       );
                                       const pdDate = (
                                         <span className="timing-date">
-                                          {fmtDate(pd.start)} → {fmtDate(pd.end)}
+                                          {fmtDate(pd.start)} to {fmtDate(pd.end)}
                                         </span>
                                       );
                                       return (

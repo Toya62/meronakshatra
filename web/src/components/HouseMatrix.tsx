@@ -97,7 +97,7 @@ export const HouseMatrix: React.FC<Props> = ({
                 type="button"
                 onClick={() => setFilter(f.id)}
                 className={`chip${filter === f.id ? " active" : ""}`}
-                style={{ fontSize: "11px", padding: "2px 8px", height: "auto" }}
+                style={{ fontSize: "12px", padding: "2px 8px", height: "auto" }}
                 aria-pressed={filter === f.id}
               >
                 {isNe ? f.ne : f.en}
@@ -198,7 +198,7 @@ export const HouseMatrix: React.FC<Props> = ({
           <span>·</span>
           <span>
             {signName(inspected.sign)} ({isNe ? "स्वामी" : "Lord"}: {planetName(inspected.lord)}
-            {inspected.lordHouse ? ` → H${num(inspected.lordHouse)}` : ""})
+            {inspected.lordHouse ? ` in H${num(inspected.lordHouse)}` : ""})
           </span>
           <span>·</span>
           <span>
@@ -213,8 +213,8 @@ export const HouseMatrix: React.FC<Props> = ({
               <span>·</span>
               <span style={{ color: "var(--cyan-vivid)" }}>
                 {isNe
-                  ? `दृष्टि → ${inspected.outAspects.map((h) => `H${num(h)}`).join(", ")}`
-                  : `Aspects → ${inspected.outAspects.map((h) => `H${h}`).join(", ")}`}
+                  ? `दृष्टि: ${inspected.outAspects.map((h) => `H${num(h)}`).join(", ")}`
+                  : `Aspects: ${inspected.outAspects.map((h) => `H${h}`).join(", ")}`}
               </span>
             </>
           )}

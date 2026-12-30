@@ -296,7 +296,7 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
               )}
               {sadePeriod && (
                 <p className="timing-date sade-period">
-                  {t.transits.period}: {fmtDate(sadePeriod.start)} → {fmtDate(sadePeriod.end)}
+                  {t.transits.period}: {fmtDate(sadePeriod.start)} to {fmtDate(sadePeriod.end)}
                 </p>
               )}
 
@@ -617,7 +617,7 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                           {isCurrent && <span className="badge badge-gold">{t.transits.now}</span>}
                         </span>
                         <span className="timing-date">
-                          {fmtDate(p.start)} → {fmtDate(p.end)}
+                          {fmtDate(p.start)} to {fmtDate(p.end)}
                         </span>
                       </div>
                     );
@@ -640,7 +640,7 @@ export const TransitsView: React.FC<Props> = ({ birth, initialReport, initialSca
                             {isCurrent && <span className="badge badge-gold">{t.transits.now}</span>}
                           </span>
                           <span className="timing-date">
-                            {fmtDate(w.start)} → {fmtDate(w.end)}
+                            {fmtDate(w.start)} to {fmtDate(w.end)}
                           </span>
                         </div>
                       );

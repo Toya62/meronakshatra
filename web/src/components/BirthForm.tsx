@@ -1019,7 +1019,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                   <div
                     role="alert"
                     style={{
-                      fontSize: "11px",
+                      fontSize: "12px",
                       color: "var(--amber)",
                       display: "flex",
                       alignItems: "center",
@@ -1201,7 +1201,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">{tz || L("Timezone not set", "समय क्षेत्र भरिएको छैन")}</span>
                 {tzInfo && (
-                  <span className={`badge ${tzInfo.is_dst ? "badge-amber" : "badge-cyan"} tabular-nums`} style={{ fontSize: "0.74rem" }}>
+                  <span className={`badge ${tzInfo.is_dst ? "badge-amber" : "badge-cyan"} tabular-nums`} style={{ fontSize: "0.75rem" }}>
                     UTC{tzInfo.utc_offset_str}
                     {/[A-Za-z]/.test(tzInfo.tz_abbreviation) ? ` · ${tzInfo.tz_abbreviation}` : ""}
                     {tzInfo.is_dst ? " (DST)" : ""}
@@ -1209,7 +1209,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                 )}
                 {hist.shouldVerify && (
                   tzVerified ? (
-                    <span className="badge badge-emerald" style={{ fontSize: "0.72rem", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                    <span className="badge badge-emerald" style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "4px" }}>
                       <ShieldCheck size={12} aria-hidden="true" />
                       {L("Offset verified", "समयान्तर जाँचिएको")}
                     </span>
@@ -1220,7 +1220,7 @@ export const BirthForm: React.FC<Props> = ({ initialData, onSubmit, onLoadSample
                       className="chip"
                       title={hist.reason}
                       style={{
-                        fontSize: "0.72rem",
+                        fontSize: "0.75rem",
                         padding: "2px 8px",
                         borderColor: "rgba(217, 119, 6, 0.45)",
                         color: "var(--amber)",

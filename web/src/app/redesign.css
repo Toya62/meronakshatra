@@ -41,17 +41,9 @@
   --btn-shadow-hover: 0 10px 22px -11px rgba(163, 58, 42, 0.6);
 }
 
-/* ── Ambient background wash ─────────────────────────────────────────────── */
-
+/* Ambient background wash removed per DESIGN.md (flat warm surfaces). */
 body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(58% 44% at 90% -6%, var(--wash-1), transparent 70%),
-    radial-gradient(46% 42% at -8% 32%, var(--wash-2), transparent 72%);
+  display: none !important;
 }
 
 html[data-theme="light"] .starfield {
@@ -131,7 +123,7 @@ html[data-theme="light"] .starfield {
 
 .cmdk-trigger kbd {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1;
   padding: 3px 5px;
   border: 1px solid var(--border-subtle);
@@ -234,7 +226,7 @@ html[data-theme="light"] .starfield {
 .cmdk-esc,
 .cmdk-footer kbd {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1;
   padding: 3px 6px;
   border: 1px solid var(--border-subtle);
@@ -254,9 +246,10 @@ html[data-theme="light"] .starfield {
 
 .cmdk-group {
   padding: 10px 10px 5px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 17px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-low);
 }
@@ -350,7 +343,7 @@ html[lang="ne"] .cmdk-group {
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-subtle);
   color: var(--text-low);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 
 .cmdk-footer kbd {
@@ -761,7 +754,7 @@ textarea:hover {
 .snap-label {
   color: var(--text-low);
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -791,7 +784,7 @@ html[lang="ne"] .snap-label {
   flex: 0 0 100%;
   margin-left: 45px;
   color: var(--accent);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -1372,7 +1365,7 @@ html[data-restore="pending"] .app-restore-skeleton {
     min-width: 32px;
     height: 34px !important;
     padding: 0 5px !important;
-    font-size: 11px !important;
+    font-size: 12px !important;
   }
   .header-actions .header-btn,
   .header-actions .header-icon-btn,

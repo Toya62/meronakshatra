@@ -341,7 +341,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
                   disabled={loadingChart}
                   onClick={() => handleRectify(delta)}
                   className="chip tabular-nums"
-                  style={{ fontSize: "11px", padding: "2px 7px", height: "auto" }}
+                  style={{ fontSize: "12px", padding: "2px 7px", height: "auto" }}
                 >
                   {delta > 0 ? `+${delta}m` : `${delta}m`}
                 </button>
@@ -352,7 +352,7 @@ export const KundaliWorkspace: React.FC<Props> = ({
                   disabled={loadingChart}
                   onClick={handleRectifyReset}
                   className="native-btn native-btn-accent tabular-nums"
-                  style={{ fontSize: "11px", padding: "2px 8px", height: "auto" }}
+                  style={{ fontSize: "12px", padding: "2px 8px", height: "auto" }}
                 >
                   <RotateCcw size={11} aria-hidden="true" />
                   <span>
@@ -365,8 +365,8 @@ export const KundaliWorkspace: React.FC<Props> = ({
             {placementDeltas.length > 0 && (
               <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }} aria-live="polite">
                 {placementDeltas.map((d) => (
-                  <span key={d.body} className="badge badge-amber" style={{ fontSize: "11px" }}>
-                    {d.body}: {d.from} → {d.to}
+                  <span key={d.body} className="badge badge-amber" style={{ fontSize: "12px" }}>
+                    {d.body}: {d.from} to {d.to}
                   </span>
                 ))}
               </div>

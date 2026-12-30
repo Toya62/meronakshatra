@@ -245,7 +245,7 @@ a.planner-chip:hover {
   display: block;
   margin-bottom: 6px;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -452,7 +452,7 @@ html[lang="ne"] .planner-eyebrow {
 }
 .score-ring-of {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   color: var(--text-mid);
   text-transform: uppercase;
@@ -605,7 +605,7 @@ html[lang="ne"] .score-ring-of {
   display: inline-block;
   margin-right: 6px;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-mid);
@@ -747,7 +747,7 @@ html[lang="ne"] .factor-polarity {
 .panchanga-cell dt {
   margin: 0 0 3px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-mid);
@@ -813,7 +813,7 @@ html[lang="ne"] .panchanga-cell dt {
   padding: 4px 0 2px;
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-mid);
@@ -884,7 +884,7 @@ html[lang="ne"] .cal-today-tag {
   font-family: var(--font-sans);
   letter-spacing: 0;
   text-transform: none;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 .cal-score {
   font-family: var(--font-mono);
@@ -999,7 +999,7 @@ html[lang="ne"] .cal-today-tag {
   border: 1px solid var(--border-card);
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--accent);
@@ -1008,7 +1008,7 @@ html[lang="ne"] .event-kind {
   font-family: var(--font-sans);
   letter-spacing: 0;
   text-transform: none;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 
 /* Day detail: static side panel on desktop, bottom sheet on phones */
@@ -1075,7 +1075,7 @@ html[lang="ne"] .event-kind {
 }
 .day-detail-score span {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-mid);
@@ -1083,7 +1083,7 @@ html[lang="ne"] .event-kind {
 .day-detail-section-title {
   margin: 0 0 8px;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-mid);
@@ -1316,7 +1316,7 @@ html[lang="ne"] .day-detail-section-title {
   left: 50%;
   transform: translateX(-50%);
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-mid);
@@ -1326,14 +1326,14 @@ html[lang="ne"] .goal-timeline-today span {
   font-family: var(--font-sans);
   letter-spacing: 0;
   text-transform: none;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 .goal-timeline-ends {
   display: flex;
   justify-content: space-between;
   margin-top: 8px;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--text-mid);
   font-variant-numeric: tabular-nums;
 }
@@ -1348,7 +1348,7 @@ html[lang="ne"] .goal-timeline-today span {
   display: block;
   margin-bottom: 4px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--accent);
@@ -1536,7 +1536,7 @@ html[lang="ne"] .goal-next-kind {
 .checkin-chart .chart-axis-label {
   fill: var(--text-mid);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
 }
 .checkin-chart .chart-bar {
   fill: color-mix(in srgb, var(--accent) 34%, transparent);
@@ -1728,7 +1728,7 @@ html[lang="ne"] .goal-next-kind {
   }
   .mobile-bottom-nav-btn {
     color: var(--text-mid) !important;
-    font-size: 11px;
+    font-size: 12px;
     gap: 2px;
   }
   .mobile-bottom-nav-btn.active {
@@ -1821,7 +1821,7 @@ html[lang="ne"] .goal-next-kind {
     min-width: 26px;
     height: 32px !important;
     padding: 0 5px !important;
-    font-size: 11px !important;
+    font-size: 12px !important;
   }
   .nav-more-btn {
     display: inline-flex !important;
@@ -1858,7 +1858,7 @@ html[lang="ne"] .goal-next-kind {
   .header-actions .header-user .header-user-short { display: inline !important; }
 }
 @media (max-width: 370px) {
-  .header-actions .header-signin-btn { padding: 6px 7px !important; font-size: 0.74rem !important; }
+  .header-actions .header-signin-btn { padding: 6px 7px !important; font-size: 0.75rem !important; }
   .header-actions .header-signin-btn svg { display: none; }
 }
 
@@ -1909,10 +1909,10 @@ html[lang="ne"] .goal-next-kind {
   .calendar-card { padding: 12px; border-radius: 18px; }
   .calendar-grid { gap: 4px; }
   .cal-cell { min-height: 60px; padding: 5px 4px; border-radius: 10px; }
-  .cal-daynum { font-size: 0.72rem; }
+  .cal-daynum { font-size: 0.75rem; }
   .cal-score { font-size: 0.92rem; }
-  .calendar-weekday { font-size: 0.64rem; letter-spacing: 0.02em; }
-  html[lang="ne"] .calendar-weekday { font-size: 0.72rem; }
+  .calendar-weekday { font-size: 0.75rem; letter-spacing: 0.02em; }
+  html[lang="ne"] .calendar-weekday { font-size: 0.75rem; }
   .cal-today-tag {
     display: inline-block;
     width: 6px;
@@ -1930,7 +1930,7 @@ html[lang="ne"] .goal-next-kind {
   .calendar-month { font-size: 1.16rem; }
   .goal-form { grid-template-columns: minmax(0, 1fr); padding: 16px; }
   .goals-grid { grid-template-columns: minmax(0, 1fr); }
-  .rating-btn { min-height: 54px; font-size: 0.7rem; }
+  .rating-btn { min-height: 54px; font-size: 0.75rem; }
   .rating-btn b { font-size: 0.9rem; }
 }
 @media (max-width: 520px) {
@@ -1946,7 +1946,7 @@ html[lang="ne"] .goal-next-kind {
 }
 @media (max-width: 360px) {
   .rating-options { gap: 4px; }
-  .rating-btn { font-size: 0.64rem; padding: 5px 1px; }
+  .rating-btn { font-size: 0.75rem; padding: 5px 1px; }
 }
 
 /* --- Light theme checks --------------------------------------------------- */

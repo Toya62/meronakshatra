@@ -358,7 +358,7 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
         <div style={{ marginTop: "12px", fontSize: "0.78rem", color: "var(--text-mid)" }}>
           {lang === "ne"
             ? "स्विस इफेमेरिसमा आधारित सटीक साढेसाती मितिहरूको लागि दोष केन्द्र हेर्नुहोस्।"
-            : "For exact Swiss Ephemeris Sade Sati dates and phases, open Match & Doshas → Dosha Center."}
+            : "For exact Swiss Ephemeris Sade Sati dates and phases, open Match & Doshas, Dosha Center."}
         </div>
       </div>
 
@@ -382,7 +382,7 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
                 </h3>
               </div>
               <p style={{ fontSize: "var(--type-micro)", color: "var(--text-mid)", marginTop: "2px", fontFamily: "var(--font-mono)" }}>
-                {num(selectedMd.start.slice(0, 10))} → {num(selectedMd.end.slice(0, 10))}
+                {num(selectedMd.start.slice(0, 10))} to {num(selectedMd.end.slice(0, 10))}
               </p>
             </div>
 
@@ -473,7 +473,7 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
 
                   <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", fontSize: "var(--type-micro)", color: "var(--text-mid)", fontFamily: "var(--font-mono)", whiteSpace: "nowrap" }}>
                     <span>{ad.start.slice(0, 10)}</span>
-                    <span style={{ color: "var(--text-low)" }}>→</span>
+                    <span style={{ color: "var(--text-low)" }}>to</span>
                     <span>{ad.end.slice(0, 10)}</span>
                   </div>
                 </div>
@@ -560,7 +560,7 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
 
                       <div
                         style={{
-                          fontSize: "0.72rem",
+                          fontSize: "0.75rem",
                           color: isCurrentPd ? "var(--emerald)" : "var(--text-mid)",
                           fontFamily: "var(--font-mono)",
                           whiteSpace: "nowrap",
@@ -568,7 +568,7 @@ export const TimelineView: React.FC<Props> = ({ birth, chart }) => {
                           flexShrink: 0,
                         }}
                       >
-                        {pd.start.slice(0, 10)} → {pd.end.slice(0, 10)}
+                        {pd.start.slice(0, 10)} to {pd.end.slice(0, 10)}
                       </div>
                     </div>
                   );

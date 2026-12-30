@@ -1,12 +1,19 @@
-meronakshatra.tech, nakshatra-light.duckdns.org {
+meronakshatra.tech {
     request_body {
         max_size 1MB
     }
     reverse_proxy frontend:3000
 }
 
-www.meronakshatra.tech {
+www.meronakshatra.tech, nakshatra-light.duckdns.org {
     redir https://meronakshatra.tech{uri} permanent
+}
+
+dev.meronakshatra.tech {
+    request_body {
+        max_size 1MB
+    }
+    reverse_proxy nakshatra-frontend-dev:3000
 }
 
 saarathi.dev {

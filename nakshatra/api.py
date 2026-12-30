@@ -696,6 +696,7 @@ else:
         "http://127.0.0.1:3000",
         "https://meronakshatra.tech",
         "https://www.meronakshatra.tech",
+        "https://dev.meronakshatra.tech",
         "https://nakshatra-light.duckdns.org",
         "https://toya62-nakshatra.hf.space",
     ]
